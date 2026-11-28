@@ -838,9 +838,10 @@
       },
       "android": {
         "name": "Android",
-        "body": "Android-appen er i test og kommer i Google Play. Indtil da virker webappen på telefonen.",
+        "body": "Hent appen som APK-fil, og installér den selv. Den kommer i Google Play.",
         "bodyLive": "Appen til din Android-telefon. Start og stop timeren, og se ugens timer.",
-        "button": "Hent den i Google Play"
+        "button": "Hent den i Google Play",
+        "apk": "Hent APK"
       },
       "mac": {
         "name": "macOS",
@@ -861,6 +862,7 @@
       }
     },
     "desktopNote": "Desktop-appen er gratis til personlig brug. Bruger du den til arbejde uden en TimeWren-konto, skal du have en licens.",
+    "selfHostNote": "Alle apps virker med TimeWren Cloud eller din egen server. Vil du bruge din egen, skriver du dens adresse, når du logger ind.",
     "desktopLink": "Desktop-appen og licensen"
   }
 }

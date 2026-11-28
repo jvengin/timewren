@@ -103,10 +103,19 @@ describe("TimeWren download page", () => {
     expect(html).not.toContain("id6812371822");
   });
 
-  it("shows Android as coming soon without a Play link", async () => {
+  it("offers the Android APK while Play is coming soon", async () => {
     const html = await render(UA.android);
     expect(html).toContain("Coming soon to Google Play");
     expect(html).not.toContain("play.google.com");
+    expect(html).toContain("Download APK");
+    expect(html).toContain("timewren-android-v");
+  });
+
+  it("says every app can use your own server", async () => {
+    const html = await render(UA.windows);
+    expect(html).toContain(
+      "Every app works with TimeWren Cloud or your own server",
+    );
   });
 
   it("gives Macs an iPad shortcut, since an iPad can send a Mac UA", async () => {

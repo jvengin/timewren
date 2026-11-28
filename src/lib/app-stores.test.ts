@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  androidApkUrl,
   appStoreBadge,
   appStoreUrl,
   playStoreUrl,
@@ -30,6 +31,18 @@ describe("app stores", () => {
       "https://play.google.com/store/apps/details?id=com.timewren.app",
     );
     expect(playStoreUrl("timetrack", live)).toBeUndefined();
+  });
+
+  it("offers the TimeWren APK only while Play is not live", () => {
+    expect(androidApkUrl("timewren")).toMatch(
+      /^https:\/\/github\.com\/mahope\/timetrack-releases\/releases\/download\/timewren-android-v[\d.]+\/TimeWren_[\d.]+_android\.apk$/,
+    );
+    expect(androidApkUrl("timetrack")).toBeUndefined();
+    const live = {
+      ...STORE_APPS,
+      timewren: { ...STORE_APPS.timewren, playLive: true },
+    };
+    expect(androidApkUrl("timewren", live)).toBeUndefined();
   });
 
   it("gives Safari's Smart App Banner the brand's app id", () => {

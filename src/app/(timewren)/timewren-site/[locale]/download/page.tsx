@@ -5,7 +5,7 @@ import {
   SiteShell,
   siteLocale,
 } from "@/components/timewren-site/SiteShell";
-import { playStoreUrl } from "@/lib/app-stores";
+import { androidApkUrl, playStoreUrl } from "@/lib/app-stores";
 import type { Locale } from "@/lib/brands/registry";
 import { sitePath } from "@/lib/brands/timewren-site";
 import { siteTranslator } from "@/lib/brands/timewren-site-copy";
@@ -65,18 +65,25 @@ function Actions({
       );
     case "android": {
       const play = playStoreUrl("timewren");
+      const apk = androidApkUrl("timewren");
       return (
         <div className="actions">
           {play ? (
             <a className="btn" href={play}>
               {t("download.platforms.android.button")}
             </a>
-          ) : (
+          ) : null}
+          {apk ? (
+            <a className="btn" href={apk}>
+              {t("download.platforms.android.apk")}
+            </a>
+          ) : null}
+          {play ? null : (
             <span className="status" data-state="coming">
               {t("download.comingSoon")}
             </span>
           )}
-          {!play && featured ? (
+          {!play && !apk && featured ? (
             <a className="btn btn-quiet" href={cloudSignupUrl()}>
               {t("download.platforms.web.cloud")}
             </a>
@@ -200,6 +207,12 @@ export default async function TimewrenDownload(props: SiteParams) {
           ))}
         </ul>
 
+        <p className="note">
+          {t("download.selfHostNote")}{" "}
+          <a href={sitePath("/self-hosting", locale)}>
+            {t("download.platforms.web.selfHost")}
+          </a>
+        </p>
         <p className="note">
           {t("download.desktopNote")}{" "}
           <a href={sitePath("/desktop", locale)}>{t("download.desktopLink")}</a>

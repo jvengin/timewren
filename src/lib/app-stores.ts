@@ -5,7 +5,8 @@
  *
  * Android is not public yet (closed/internal test, moving to another Play
  * account). Set `playLive: true` for a brand when its Play listing is public;
- * until then the pages show "coming soon" without a link.
+ * until then the pages show "coming soon" without a link, plus the APK
+ * (`apkUrl`) where a brand has one.
  *
  * App Store URLs have no country segment (/us/), so Apple sends visitors to
  * their own store.
@@ -19,6 +20,11 @@ interface StoreApp {
   playPackage: string;
   /** True once the Play listing is public. */
   playLive: boolean;
+  /**
+   * A signed APK on GitHub for installing without Play. Shown only while the
+   * Play listing is not public.
+   */
+  apkUrl?: string;
 }
 
 export const STORE_APPS: Record<StoreBrand, StoreApp> = {
@@ -31,6 +37,8 @@ export const STORE_APPS: Record<StoreBrand, StoreApp> = {
     appStoreId: "6832757501",
     playPackage: "com.timewren.app",
     playLive: false,
+    apkUrl:
+      "https://github.com/mahope/timetrack-releases/releases/download/timewren-android-v1.0.2/TimeWren_1.0.2_android.apk",
   },
 };
 
@@ -47,6 +55,15 @@ export function playStoreUrl(
   return app.playLive
     ? `https://play.google.com/store/apps/details?id=${app.playPackage}`
     : undefined;
+}
+
+/** The APK download, or undefined once Play is live or when there is none. */
+export function androidApkUrl(
+  brand: StoreBrand,
+  apps: Record<StoreBrand, StoreApp> = STORE_APPS,
+): string | undefined {
+  const app = apps[brand];
+  return app.playLive ? undefined : app.apkUrl;
 }
 
 /**

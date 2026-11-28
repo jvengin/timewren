@@ -838,9 +838,10 @@
       },
       "android": {
         "name": "Android",
-        "body": "The Android app is in testing and coming to Google Play. Until then, the web app works on your phone.",
+        "body": "Download the app as an APK and install it yourself. It is coming to Google Play.",
         "bodyLive": "The app for your Android phone. Start and stop the timer and see your week's hours.",
-        "button": "Get it on Google Play"
+        "button": "Get it on Google Play",
+        "apk": "Download APK"
       },
       "mac": {
         "name": "macOS",
@@ -861,6 +862,7 @@
       }
     },
     "desktopNote": "The desktop app is free for personal use. Work use without a TimeWren account needs a licence.",
+    "selfHostNote": "Every app works with TimeWren Cloud or your own server. To use your own, enter its address when you sign in.",
     "desktopLink": "Desktop app and licence"
   }
 }

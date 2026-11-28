@@ -854,9 +854,10 @@
       },
       "android": {
         "name": "Android",
-        "body": "La app para Android está en pruebas y llegará pronto a Google Play. Mientras tanto, la aplicación web funciona en tu móvil.",
+        "body": "Descarga la app como APK e instálala tú. Llegará pronto a Google Play.",
         "bodyLive": "La app para tu móvil Android. Inicia y detén el temporizador y consulta las horas de la semana.",
-        "button": "Disponible en Google Play"
+        "button": "Disponible en Google Play",
+        "apk": "Descargar APK"
       },
       "mac": {
         "name": "macOS",
@@ -877,6 +878,7 @@
       }
     },
     "desktopNote": "La app de escritorio es gratuita para uso personal. Para usarla en el trabajo sin una cuenta de TimeWren necesitas una licencia.",
+    "selfHostNote": "Todas las apps funcionan con TimeWren Cloud o con tu propio servidor. Para usar el tuyo, escribe su dirección al iniciar sesión.",
     "desktopLink": "App de escritorio y licencia"
   }
 }
