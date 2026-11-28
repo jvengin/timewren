@@ -109,7 +109,10 @@ async function run() {
             BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
             NEXT_PUBLIC_APP_URL: process.env.SCREENSHOT_BASE_URL,
             NEXT_PUBLIC_BRAND: brand,
-            MULTIBRAND_ENABLED: "1",
+            // Host routing only for the Cloud isolation check. With it on,
+            // sign-in binds to the brand of the host, and 127.0.0.1 resolves
+            // to TimeTrack, so the TimeWren demo login answered 401.
+            MULTIBRAND_ENABLED: brand === "timetrack" ? "1" : "0",
             TIMEWREN_APP_ENABLED: "1",
             MAIL_TRANSPORT: "log",
             NEXT_TELEMETRY_DISABLED: "1",
