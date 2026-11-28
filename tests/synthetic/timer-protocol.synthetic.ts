@@ -174,9 +174,14 @@ async function openDevice(browser: Browser, name: string): Promise<Device> {
         sameSite: "Lax",
       },
     ]);
-    // Ingen tredjeparts-scripts (analytics, ads) fra den syntetiske bruger
+    // Ingen tredjeparts-scripts (analytics, ads) fra den syntetiske bruger.
+    // Værten under test er tilladt, så checket også kan køre mod beta.
+    const appHost = new URL(APP).host;
     await context.route(
-      /^https:\/\/(?!app\.timetrack\.dk\/|timetrack\.dk\/)/,
+      (url) =>
+        url.protocol === "https:" &&
+        url.host !== appHost &&
+        url.host !== "timetrack.dk",
       (r) => r.abort(),
     );
     await context.tracing.start({ screenshots: true, snapshots: true });
