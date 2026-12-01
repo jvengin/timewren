@@ -1,0 +1,74 @@
+---
+title: "IA"
+description: "Usa las funciones de IA de TimeWren con un modelo local en Ollama, un proveedor europeo o tu propia clave, y controla qué se envía."
+---
+
+TimeWren tiene funciones de IA opcionales: el piloto automático de la hoja de horas, la ayuda de IA para "escribe lo que hiciste", tareas a partir de texto y correo, sugerencias de proyecto, priorización y clasificación de correos. Todas pasan por una capa neutral respecto al proveedor (Vercel AI SDK), así que tú eliges dónde se ejecuta el modelo.
+
+## Nada se envía sin consentimiento
+
+Los títulos del calendario, las tareas, los correos y las descripciones pueden ser datos personales. El servidor no envía texto a ningún modelo hasta que un propietario o administrador de la organización marca **La IA puede procesar los datos de la organización** en **Ajustes → IA**. Esto vale para cualquier proveedor, también para la clave personal de un miembro y para la IA del servidor. Al desmarcarlo, todas las llamadas de IA de la organización se detienen al momento, en todas las instancias del servidor. Los cambios quedan en el registro de auditoría de la organización. Actualizar no lo marca por ti: una organización que antes usaba IA con una clave personal tiene que activarlo una vez.
+
+## Elegir proveedor
+
+Un modelo puede venir de tres sitios, en este orden:
+
+1. **El modelo propio de la organización** (Ajustes → IA, "IA para la organización"): OpenAI, Anthropic, Mistral (UE) o un servidor local o compatible con OpenAI. Las claves se guardan cifradas.
+2. **La clave propia de un miembro** (Ajustes → IA, proveedores predefinidos).
+3. **La IA del servidor**, configurada con variables de entorno. Algunas funciones solo la usan con `AI_SYSTEM_FOR_ALL=true`.
+
+## IA solo con Ollama
+
+Así todas las llamadas de IA se quedan en tu propio servidor. El complemento de Compose añade un contenedor de Ollama en la red interna y apunta TimeWren hacia él.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull qwen2.5:3b
+```
+
+El complemento define estas variables, que también puedes definir tú si Ollama corre en otro sitio:
+
+```bash
+AI_PROVIDER=openai-compatible
+AI_BASE_URL=http://ollama:11434/v1
+AI_MODEL=qwen2.5:3b
+AI_SYSTEM_FOR_ALL=true
+AI_SYSTEM_ONLY=true
+AI_ALLOW_PRIVATE_URLS=true
+```
+
+Después entra como propietario de la organización, abre **Ajustes → IA** y marca el consentimiento. **Probar la conexión** envía una petición corta al modelo del servidor, para comprobar que responde.
+
+`AI_SYSTEM_ONLY=true` hace que el servidor use solo su propio modelo: las claves guardadas antes en la organización o por los miembros se ignoran, así que ningún texto llega a un proveedor en la nube, tampoco en una instancia que antes usaba claves en la nube.
+
+Tamaño: un modelo de 3B necesita unos 3 GB de RAM y funciona en CPU. En un servidor de 16 núcleos responde a una petición corta en pocos segundos; la primera llamada tras un reinicio tarda más mientras se carga el modelo. Un modelo mayor (7B a 8B) da mejores sugerencias de proyecto, pero necesita unos 6 GB y es más lento en CPU. Las mediciones están en el informe del spike enlazado abajo.
+
+## Un proveedor europeo
+
+Elige **Mistral (UE)** como proveedor de la organización y pega una clave de console.mistral.ai. El modelo por defecto es `mistral-small-latest`. O configúralo para todo el servidor:
+
+```bash
+AI_PROVIDER=mistral
+AI_API_KEY=tu-clave-de-mistral
+AI_MODEL=mistral-small-latest
+```
+
+## Direcciones privadas
+
+Por defecto, una URL configurada en la aplicación debe ser HTTPS pública, para que nadie pueda hacer que el servidor llame a servicios internos. En una instancia autoalojada donde el modelo está en una dirección privada, define `AI_ALLOW_PRIVATE_URLS=true`. Déjala desactivada en una instancia pública con muchos clientes.
+
+## Piloto automático de la hoja de horas
+
+**Tiempo → Sugerencias de hoy** propone los registros del día a partir de tus calendarios sincronizados (Google, Outlook, iCloud, CalDAV). Cada sugerencia muestra su origen, una puntuación de confianza y un motivo breve, y puedes aceptarla, editarla o descartarla. La puntuación usa tus reglas de calendario, registros anteriores con el mismo título y nombres de proyecto o cliente en el título; no necesita IA. Si la IA está permitida, **Mejorar con IA las sugerencias inseguras** envía al modelo solo los títulos inseguros y los nombres de proyecto (con claves cortas, sin ids, descripciones ni asistentes).
+
+Solo se sugieren reuniones que ya han terminado, así que una reunión más tarde que se cancela nunca se registra. La actividad del navegador y del escritorio aún no se recoge automáticamente. Como prototipo, **Add browser history** en la revisión acepta un `BrowserHistory.json` de Google Takeout: el archivo se lee solo en tu navegador y no se guarda, solo se envían los bloques del día (dominio, título de página, intervalo) y las sugerencias del navegador nunca se registran automáticamente. Las integraciones pueden enviar bloques de actividad por la API.
+
+El registro automático está desactivado por defecto. En **Ajustes → IA → Piloto automático** cada usuario puede activarlo con una confianza mínima; las sugerencias por encima se registran al abrir la revisión y cada noche a las 21:00 con la tarea cron `timesheet-autopilot`, también con la app cerrada. Si dos sugerencias se solapan, solo se registra la más segura. Una sugerencia nunca se registra automáticamente si el día ya tiene una entrada sin hora en el mismo proyecto o con el mismo texto. Una suposición de la IA por sí sola llega como mucho al 75 %, así que un umbral alto solo registra sugerencias basadas en tus propias reglas o tu historial.
+
+## Interruptor de emergencia
+
+`AI_ENGINE=openai-legacy` envía los proveedores compatibles con OpenAI por el cliente `openai` antiguo en lugar del AI SDK. Úsalo solo si la nueva capa da problemas con tu proveedor.
+
+## Mediciones
+
+La comparación de modelos detrás de estos valores está en el repositorio en `docs/research/2026-11-28-ai-sdk-spike.md`, con los datos en bruto al lado.

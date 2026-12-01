@@ -78,7 +78,7 @@ export const organizationRouter = router({
         note: input.note?.trim() || null,
       });
 
-      logOrgAudit(
+      void logOrgAudit(
         ctx.db,
         ctx.orgId,
         ctx.session.user.id,

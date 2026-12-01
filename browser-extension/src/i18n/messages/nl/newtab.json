@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Instellingen nieuw tabblad",
+    "title": "Instellingen overzicht",
     "close": "Instellingen sluiten",
-    "enable": "TimeTrack gebruiken op het nieuwe tabblad",
-    "enableHint": "Vervang het nieuwe tabblad van de browser door TimeTrack. Uit: je krijgt een eenvoudige pagina met een zoekveld",
-    "enableHintChrome": "Vervang het nieuwe tabblad van de browser door TimeTrack. Uit: je krijgt het eigen nieuwe tabblad van Chrome, altijd in de Google-versie, ook als je standaardzoekmachine een andere is",
     "appearance": "Uiterlijk",
     "theme": "Thema",
     "themeHint": "Kleurthema voor de extensie",
@@ -62,7 +59,7 @@
     "moveUpNamed": "{name} omhoog",
     "moveDown": "Omlaag",
     "moveDownNamed": "{name} omlaag",
-    "tip": "<b>Tip:</b> Sleep widgets direct op de pagina van het nieuwe tabblad om ze te verplaatsen, of gebruik hier de pijlen. Als er geen widgets zijn gekozen, worden standaard de klok, de timer en de snelle boeking getoond.",
+    "tip": "<b>Tip:</b> Sleep widgets direct in het overzicht om ze te verplaatsen, of gebruik hier de pijlen. Als er geen widgets zijn gekozen, worden standaard de klok, de timer en de snelle boeking getoond.",
     "saveClose": "Opslaan en sluiten"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Weekoverzicht van tijd",
     "workHours": "Werkuren {day}",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Zoeken op het web",
-    "submit": "Zoeken",
-    "error": "De zoekopdracht kon niet worden gestart. Typ in de adresbalk."
   }
 }

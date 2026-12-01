@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import {
+  ActivityTypeSelect,
+  useActivityChoice,
+} from "@/components/activity-types/ActivityTypeSelect";
 import { Modal } from "@/components/ui/Modal";
 import { ProjectSelect } from "@/components/ui/ProjectSelect";
 import { TaskSelect } from "@/components/ui/TaskSelect";
@@ -49,6 +53,7 @@ export function QuickTimeEntryModal({
   >(null);
   const descriptionRef = useRef<HTMLInputElement>(null);
   const utils = trpc.useUtils();
+  const activity = useActivityChoice(projectId || null, isOpen);
 
   const { isEnabled: isModuleEnabled, isPlaceholder: modulesPlaceholder } =
     useModules();
@@ -172,6 +177,7 @@ export function QuickTimeEntryModal({
     setSecondsInput(0);
     setProjectId("");
     setTaskId(null);
+    activity.reset();
     setContinueEntryId(null);
     setSelectedTemplateId("");
     setUsePrepaid(false);
@@ -256,6 +262,7 @@ export function QuickTimeEntryModal({
           projectId: projectId || undefined,
           clientId: clientId || undefined,
           taskId: taskId || undefined,
+          activityTypeId: activity.activityTypeId,
           prepaidPackageId:
             usePrepaid && selectedPackageId ? selectedPackageId : undefined,
           prepaidHoursOverride:
@@ -265,6 +272,7 @@ export function QuickTimeEntryModal({
         },
         (entry) => createMutation.mutateAsync(entry),
       );
+      activity.remember(projectId || null, activity.activityTypeId);
       if (outcome.kind === "queued") {
         toast.success(
           t("quick.savedOffline", { hours: roundedHours.toFixed(2) }),
@@ -467,6 +475,15 @@ export function QuickTimeEntryModal({
               />
             </div>
           )}
+
+          {/* Aktivitet (#1418) */}
+          <ActivityTypeSelect
+            id="quick-activity"
+            projectId={projectId || null}
+            value={activity.activityTypeId}
+            onChange={activity.setActivityTypeId}
+            enabled={isOpen}
+          />
 
           {/* Task */}
           <div>

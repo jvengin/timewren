@@ -3,12 +3,15 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
+  Check,
+  ExternalLink,
   Globe,
   Puzzle,
   Workflow,
   Zap,
 } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { CTASection } from "@/components/marketing/CTASection";
@@ -113,6 +116,103 @@ const otherIntegrations = [
     color: "emerald",
   },
 ];
+
+// Integrationer, som andre firmaer har bygget på det offentlige API og selv
+// vedligeholder. Teksten bygger på partnerens egen beskrivelse.
+const partnerIntegrations = [
+  {
+    name: "Logi AI",
+    logo: "/integrations/logi-ai.png",
+    href: "https://logiai.dk/",
+    linkLabel: "Gå til logiai.dk",
+    builtBy: "LogicNodes ApS",
+    description:
+      "LogicNodes beskriver Logi AI som en AI-assistent til virksomheder: medarbejderne skriver til Logi, og Logi gør arbejdet i de systemer, virksomheden bruger, for eksempel regnskabet, banken eller tidsregistreringen.",
+    capabilitiesIntro:
+      "Bruger din virksomhed både TimeTrack og Logi AI, kan du bede Logi om at arbejde med:",
+    capabilities: [
+      "Kunder og deres timepriser",
+      "Projekter på timepris eller fast pris",
+      "Tidsregistreringer: finde, registrere, rette og slette",
+      "Klippekort og de timer, der er tilbage",
+      "Fakturaer: se dem, lave kladder, sende og markere som betalt",
+      "Rapporter: ufaktureret tid, timer og omsætning pr. periode",
+    ],
+    setup:
+      "Opret en API-nøgle i TimeTrack under Indstillinger → API, og indsæt den i Logi AI. Logi kan kun det, nøglens rettigheder giver adgang til.",
+    dataNote:
+      "Logi AI er LogicNodes' eget produkt. Når du forbinder det, behandler LogicNodes dine TimeTrack-data efter din aftale med dem, og TimeTrack har ikke indflydelse på, hvordan de bruger dem.",
+  },
+];
+
+function PartnerCard({
+  name,
+  logo,
+  href,
+  linkLabel,
+  builtBy,
+  description,
+  capabilitiesIntro,
+  capabilities,
+  setup,
+  dataNote,
+}: (typeof partnerIntegrations)[number]) {
+  return (
+    <article className="grid gap-8 rounded-2xl border border-slate-200/60 bg-white p-6 sm:p-8 lg:grid-cols-2">
+      <div className="flex flex-col">
+        <div className="mb-4 flex items-center gap-4">
+          <Image
+            src={logo}
+            alt=""
+            width={48}
+            height={48}
+            className="h-12 w-12 rounded-xl"
+          />
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900">{name}</h3>
+            <p className="text-sm text-slate-500">
+              Bygget og vedligeholdt af {builtBy}
+            </p>
+          </div>
+        </div>
+        <p className="mb-4 text-slate-600">{description}</p>
+        <p className="mb-4 text-sm text-slate-600">
+          <span className="font-medium text-slate-900">
+            Sådan kommer du i gang:
+          </span>{" "}
+          {setup}
+        </p>
+        <p className="mb-6 text-sm text-slate-500">{dataNote}</p>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener"
+          className="mt-auto inline-flex items-center gap-1 self-start text-sm font-medium text-brand-700 hover:text-brand-800"
+        >
+          {linkLabel}
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">(åbner i en ny fane)</span>
+        </a>
+      </div>
+      <div>
+        <p className="mb-3 text-sm font-medium text-slate-900">
+          {capabilitiesIntro}
+        </p>
+        <ul className="space-y-2">
+          {capabilities.map((item) => (
+            <li key={item} className="flex gap-2 text-sm text-slate-600">
+              <Check
+                className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
+                aria-hidden="true"
+              />
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </article>
+  );
+}
 
 const colorMap: Record<string, { bg: string; icon: string; border: string }> = {
   orange: {
@@ -271,6 +371,21 @@ export default function IntegrationsPage() {
           <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {otherIntegrations.map((integration) => (
               <IntegrationCard key={integration.name} {...integration} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Partner integrations, built and maintained by third parties */}
+      <section id="partnere" className="bg-slate-50 px-4 py-24 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <SectionHeader
+            title="Bygget af partnere"
+            subtitle="Integrationer, som andre firmaer har bygget på TimeTracks API og selv vedligeholder"
+          />
+          <div className="mt-16 grid gap-6">
+            {partnerIntegrations.map((integration) => (
+              <PartnerCard key={integration.name} {...integration} />
             ))}
           </div>
         </div>

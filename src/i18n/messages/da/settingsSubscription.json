@@ -40,6 +40,8 @@
     "draft": "Kladde",
     "void": "Annulleret",
     "uncollectible": "Mislykkedes",
+    "creditnote": "Kreditnota",
+    "credited": "Krediteret",
     "unknown": "Ukendt"
   },
   "history": {
@@ -49,6 +51,7 @@
     "columnAmount": "Beløb",
     "columnStatus": "Status",
     "columnPdf": "PDF",
+    "pdfFailed": "Kunne ikke hente PDF. Prøv igen.",
     "empty": "Ingen betalinger endnu. Betalingshistorik vises her når du har gennemført din første betaling."
   },
   "toast": {

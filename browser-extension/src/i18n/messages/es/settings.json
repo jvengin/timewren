@@ -41,11 +41,11 @@
   },
   "newTab": {
     "title": "Nueva pestaña",
-    "enable": "Abrir TimeTrack en las pestañas nuevas",
-    "enableHint": "Si lo desactivas, verás una página sencilla con un cuadro de búsqueda",
-    "enableHintChrome": "Si lo desactivas, verás la nueva pestaña propia de Chrome, siempre en su versión de Google, aunque tu buscador predeterminado sea otro",
-    "widgetsHint": "Elige los widgets en los ajustes de la nueva pestaña",
-    "activeWidgets": "Widgets activos: {count}"
+    "useAsNewTab": "Usar TimeTrack como nueva pestaña",
+    "useAsNewTabHint": "Las pestañas nuevas muestran el resumen. El navegador pide acceso a tus pestañas y primero verás un momento su propia página.",
+    "permissionDenied": "Sin acceso a tus pestañas, las pestañas nuevas no pueden mostrar el resumen.",
+    "companionHint": "Para tener TimeTrack en las pestañas nuevas de Chrome, instala la pequeña extensión TimeTrack New Tab. Esta extensión nunca modifica tu pestaña nueva.",
+    "companionLink": "Obtener TimeTrack New Tab"
   },
   "calendar": {
     "title": "Calendario",
@@ -57,7 +57,7 @@
   "goal": {
     "title": "Objetivo diario",
     "hours": "Objetivo diario de horas",
-    "hoursHint": "Se usa en la barra de progreso diario de la ventana emergente y de la nueva pestaña"
+    "hoursHint": "Se usa en la barra de progreso diario de la ventana emergente y del resumen"
   },
   "reminder": {
     "title": "Recordatorio diario",

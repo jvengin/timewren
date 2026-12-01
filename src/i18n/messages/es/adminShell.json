@@ -26,7 +26,11 @@
     "onboardingFunnel": "Embudo de incorporación",
     "scenarios": "Escenarios",
     "security": "Seguridad",
-    "gdpr": "RGPD"
+    "gdpr": "RGPD",
+    "retention": "Retención (cohortes)",
+    "supportTemplates": "Plantillas de respuesta",
+    "cronJobs": "Tareas cron",
+    "betaSignups": "Registros beta"
   },
   "sections": {
     "insights": "Información",
@@ -95,19 +99,69 @@
     "auto": "(actualización automática {seconds} s)",
     "refresh": "Actualizar"
   },
-  "legacy": {
-    "adminPanel": "Panel de administración",
-    "supporterPanel": "Panel de soporte",
-    "adminDesc": "Tienes acceso completo de administrador. Todas las acciones se registran automáticamente.",
-    "supporterDesc": "Tienes acceso de soporte. Puedes ayudar a los usuarios, pero tu acceso a datos sensibles es limitado.",
-    "auditActive": "Registro de auditoría activo",
-    "tabs": {
-      "overview": "Resumen",
-      "email": "Correo electrónico",
-      "analytics": "Analítica",
-      "finance": "Finanzas",
-      "traffic": "Tráfico",
-      "betaSignups": "Registros beta"
+  "compliance": {
+    "desc": {
+      "security": "Actividad de inicio de sesión, acciones de seguridad y estado de marcas (últimos 14 días)",
+      "gdpr": "Exportación y eliminación de datos. RGPD art. 12: como máximo 30 días para responder.",
+      "activity": "Todas las acciones de administración se registran como pista de auditoría"
     }
+  },
+  "growth": {
+    "subtitle": "Atribución, recorrido del cliente, embudo de onboarding y escenarios de ingresos",
+    "tabs": {
+      "overview": "Resumen"
+    },
+    "links": {
+      "users": "Lista de usuarios",
+      "analytics": "Análisis detallado"
+    }
+  },
+  "growthWidget": {
+    "title": "Ingresos y crecimiento",
+    "details": "Detalles →",
+    "vsLastMonth": "MRR de suscripciones frente al mes anterior",
+    "arr": "ARR (proyectado)",
+    "arrHint": "MRR × 12",
+    "arpuHint": "por suscripción activa",
+    "churn": "Churn",
+    "canceled": "{count} canceladas",
+    "active": "Activas",
+    "trial": "Prueba",
+    "pastDue": "Pago pendiente",
+    "retention": "Retenidas",
+    "retentionHint": "Suscripciones activas frente a activas más canceladas",
+    "discountNote": "{loss}/mes se va en descuentos ({avg} de media). Sin descuentos, el MRR sería {full}."
+  },
+  "dashboard": {
+    "subtitle": "Resumen de {brand}",
+    "totalUsers": "Usuarios en total",
+    "newThisMonth": "Nuevos este mes",
+    "activeSubscriptions": "Suscripciones activas",
+    "today": "Hoy",
+    "openTickets": "{count, plural, one {# ticket abierto} other {# tickets abiertos}}",
+    "trialsEnding": "La prueba termina en 7 días",
+    "noneTrialsEnding": "Ninguna prueba termina la próxima semana",
+    "notActivated": "Sin empezar (3-14 días, sin tiempo)",
+    "noneNotActivated": "Todos los usuarios nuevos han registrado tiempo",
+    "pastDue": "Pago fallido",
+    "nonePastDue": "Nadie con pagos pendientes",
+    "byBrand": "Por marca",
+    "col": {
+      "brand": "Marca",
+      "signups7": "Nuevos, 7 días",
+      "signups30": "Nuevos, 30 días",
+      "activated": "Activados",
+      "active": "De pago",
+      "trialing": "Prueba",
+      "pastDue": "Pendiente"
+    },
+    "activationHint": "Activados = parte de los usuarios que se dieron de alta hace entre 37 y 7 días y registraron tiempo en los 7 días siguientes a su alta. Todos en el grupo han tenido sus 7 días. Las cuentas del equipo (admin y supporter) no cuentan. El paso «Activados» del embudo cuenta todas las altas de siempre (all-time), así que las dos cifras no son directamente comparables.",
+    "recentSignups": "Registros recientes",
+    "recentChanges": "Cambios recientes",
+    "seeAll": "Ver todo",
+    "unnamed": "Sin nombre",
+    "noSignups": "No hay registros nuevos",
+    "noActivity": "Aún no hay cambios",
+    "system": "Sistema"
   }
 }

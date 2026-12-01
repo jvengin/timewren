@@ -4,13 +4,16 @@
 //! svar, og resten af appen (regler og mønstre i `tt-matcher`) virker uændret.
 //!
 //! Rækkefølgen af kilder:
-//! 1. Indbygget lokal model (cargo-feature `local-llm`, llama.cpp i egen proces).
+//! 1. Apples Foundation Models (cargo-feature `apple-fm`, macOS 26+), når Apple
+//!    Intelligence er klar, ellers den indbyggede lokale model (cargo-feature
+//!    `local-llm`, llama.cpp i egen proces).
 //! 2. Lokale servere, som [`discovery`] finder (Ollama, LM Studio, Jan, llamafile).
 //! 3. Cloud (OpenAI, Anthropic, Gemini, OpenRouter) med brugerens egen nøgle, kun
 //!    efter opt-in. Rå titler forlader kun maskinen i det tilfælde.
 //!
 //! Alle kald er blokerende og skal køres på GPUI's background executor.
 
+pub mod apple_fm;
 pub mod chain;
 pub mod config;
 pub mod cpu;
@@ -20,6 +23,8 @@ mod http;
 pub mod idle;
 #[cfg(feature = "local-llm")]
 pub mod local;
+#[cfg(feature = "matcher")]
+pub mod matcher;
 pub mod models;
 pub mod ollama;
 pub mod prompt;

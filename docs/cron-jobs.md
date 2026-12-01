@@ -30,7 +30,63 @@ Cron jobs køres via en dedikeret **cron sidecar container** (`cron/Dockerfile`)
 
 ---
 
-## Cron Jobs (13 total)
+## Cronjobs
+
+Tidsplanerne følger `Europe/Copenhagen` og kommer fra [cron-sidecarens crontab](../cron/entrypoint.sh).
+Ejer angiver det kodeområde, der skal undersøges, hvis jobbet fejler.
+Se [cronjobs uden betaling](cron-uden-betaling.md) for forskelle mellem TimeTrack Cloud og selvhostede instanser.
+
+| Endpoint | Tidsplan | Ejer | Formål |
+| --- | --- | --- | --- |
+| `/api/cron/data-export` | `*/2 * * * *` | Dataportabilitet | Behandler eksportkøen. |
+| `/api/cron/import` | `*/2 * * * *` | Dataportabilitet | Behandler større importer fra køen. |
+| `/api/cron/timer-cleanup` | `*/5 * * * *` | Tid | Rydder fastlåste stop-intentioner efter fem minutter. |
+| `/api/cron/webhook-retry` | `*/5 * * * *` | Integrationer | Prøver forfaldne webhookleveringer igen med backoff. |
+| `/api/cron/email-sync` | `*/5 * * * *` | Mail | Henter IMAP-beskeder til opgavekøen. |
+| `/api/cron/refresh-tokens` | `*/5 * * * *` | Regnskab | Fornyer Dinero-tokens tæt på udløb. |
+| `/api/cron/calendar-sync` | `*/15 * * * *` | Kalender | Synkroniserer aktive kalenderforbindelser. |
+| `/api/cron/invoice-sync` | `*/15 * * * *` | Regnskab | Synkroniserer fakturastatus fra Billy og Dinero. |
+| `/api/cron/end-of-day` | `*/15 * * * *` | Notifikationer | Sender dagsoversigt på brugerens lokale tidspunkt. |
+| `/api/cron/idle-warning` | `*/15 * * * *` | Tid | Advarer om timere, der har kørt for længe. |
+| `/api/cron/stability-watch` | `*/15 * * * *` | Drift | Finder stabilitetsfejl og udeblevne cronjobs og alarmerer ved tilstandsskift. |
+| `/api/cron/recurring` | `0 * * * *` | Tid | Opretter tidsregistreringer fra gentagelsesskabeloner. |
+| `/api/cron/migration-drift` | `30 * * * *` | Drift | Kontrollerer afvigelser i databasens migrationshistorik. |
+| `/api/cron/demo-cleanup` | `15 * * * *` | Drift | Sletter demokonti efter 24 timer, kun med `DEMO_MODE=1`. |
+| `/api/cron/scheduled-rates` | `5 0 * * *` | Tid | Anvender forfaldne satsændringer. |
+| `/api/cron/daily-digest` | `0 8 * * *` | Notifikationer | Opsummerer dagens opgaver og gårsdagens aktivitet. |
+| `/api/cron/webhook-cleanup` | `0 3 * * *` | Integrationer | Rydder gamle webhookleveringer, timerhændelser og cronlog. |
+| `/api/cron/calendar-webhook-renew` | `0 3 * * *` | Kalender | Fornyer udløbende kalender-webhookabonnementer. |
+| `/api/cron/prepaid-alerts` | `0 9 * * *` | Klippekort | Advarer om lav saldo eller udløb. |
+| `/api/cron/budget-alerts` | `45 8 * * *` | Projekter | Advarer om projekter, der nærmer sig eller har overskredet budgettet. |
+| `/api/cron/invoice-overdue` | `15 6 * * *` | Fakturering | Markerer sendte fakturaer med overskredet betalingsfrist. |
+| `/api/cron/report-schedules` | `5 7 * * *` | Rapporter | Sender planlagte rapporter. |
+| `/api/cron/manager-digest` | `30 5 * * *` | Enterprise | Sender ledere deres planlagte opsummering. |
+| `/api/cron/compliance-forecast` | `0 6 * * 5` | Enterprise | Varsler om næste uges forventede arbejdstids- og hviletidsbrud. |
+| `/api/cron/seat-reconciliation` | `20 7 * * *` | Abonnementer | Afstemmer fakturerede pladser med organisationernes behov. |
+| `/api/cron/store-billing-sweep` | `15 5 * * *` | Abonnementer | Kontrollerer butikskøb for statusændringer ved tabte notifikationer. |
+| `/api/cron/alunta-duplicate-subs` | `40 6 * * *` | Abonnementer | Finder dubletter blandt Alunta-abonnementer. |
+| `/api/cron/client-status-report` | `10 8 * * *` | Rapporter | Sender tilvalgte kundeoversigter ved månedsskiftet med mulighed for indhentning. |
+| `/api/cron/prepaid-renewals` | `45 6 * * *` | Klippekort | Behandler forfaldne fornyelser. |
+| `/api/cron/recurring-invoices` | `50 6 * * *` | Fakturering | Opretter kladder fra forfaldne fakturaskabeloner. |
+| `/api/cron/invoice-reminders` | `40 7 * * *` | Fakturering | Behandler planlagte betalingspåmindelser. |
+| `/api/cron/churn-playbooks` | `30 8 * * *` | Abonnementer | Behandler fastholdelsesforløb. |
+| `/api/cron/ai-suggestions` | `30 8 * * 1-5` | Opgaver | Genererer planlagte AI-forslag på hverdage. |
+| `/api/cron/deadline-alerts` | `0 9 * * *` | Opgaver | Sender påmindelser om deadlines. |
+| `/api/cron/drip-emails` | `0 9 * * *` | Abonnementer | Sender onboarding- og livscyklusmails med højst én pr. bruger om dagen. |
+| `/api/cron/inactivity-check` | `0 10 * * *` | Notifikationer | Påminder brugere efter 14–29 dages inaktivitet. |
+| `/api/cron/dunning` | `0 10 * * *` | Abonnementer | Følger op på mislykkede abonnementsbetalinger. |
+| `/api/cron/unbilled-reminder` | `0 10 * * *` | Fakturering | Påminder om ufaktureret tid efter brugerens valgte hyppighed. |
+| `/api/cron/coverage-reminder` | `30 6 * * *` | Tid | Advarer, når gårsdagens dækningsgrad var under brugerens tærskel. |
+| `/api/cron/trial-reminder` | `0 9 * * *` | Abonnementer | Påminder om kommende udløb af prøveperiode. |
+| `/api/cron/trial-expire` | `0 2 * * *` | Abonnementer | Afslutter forfaldne prøveperioder. |
+| `/api/cron/weekly-summary` | `0 8 * * 1` | Rapporter | Opsummerer ugentlig aktivitet og omsætning. |
+| `/api/cron/admin-digest` | `0 8 * * 1` | Drift | Sender den ugentlige driftsoversigt til administratorerne. |
+| `/api/cron/timesheet-reminder` | `0 12 * * 5` | Enterprise | Påminder om aflevering af timesedlen. |
+| `/api/cron/timesheet-autopilot` | `0 21 * * *` | Tid | Fører sikre tidsseddelforslag for i dag og i går for brugere med autoføring slået til, i hver af deres organisationer. Kun regler og historik, ingen AI. |
+| `/api/cron/vacation-year-rollover` | `30 4 * * *` | Enterprise | Håndterer udløbne ferieår uden overførsel. |
+| `/api/cron/period-closing` | `45 4 * * *` | Enterprise | Opgør senest afsluttede måned eller kvartal. |
+| `/api/cron/monthly-summary` | `0 9 1 * *` | Rapporter | Opsummerer månedens fakturaer og klippekort. |
+| `/api/cron/vacation-accrual` | `15 4 1 * *` | Enterprise | Bogfører ferieoptjening for den foregående måned. |
 
 ### Compliance forecast (#513)
 
@@ -54,166 +110,35 @@ module's existing rules for holidays, deviations and whole-day absence.
 Open-ended absence is only known through today. The message is advisory and
 does not prevent changing a plan or recording time.
 
-### Hvert 5. minut
-
-#### Timer Cleanup
-
-Rydder op i stale timer stopping-intents ældre end 5 minutter.
-
-```bash
-*/5 * * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/timer-cleanup
-```
-
-#### Webhook Retry
-
-Forsøger at gensende fejlede webhook deliveries, højst webhookens `retryCount` forsøg per delivery (standard 3).
+### Genforsøg af webhookleveringer
 
 - **Backoff:** næste forsøg ligger tidligst 1, 5, 30, 120 og derefter 360 min efter forrige fejl (`scheduled_for`). En fejlet levering kan derfor stå urørt i lang tid uden at cron'en er gået i stå.
 - **Claim:** hver kørsel tager højst 50 forfaldne leveringer med `FOR UPDATE SKIP LOCKED` og skubber `scheduled_for` 15 min frem som lease, så overlappende kørsler ikke leverer de samme rækker. Leveringerne sendes 5 ad gangen.
 - **SSRF-værn:** redirects følges ikke (3xx tæller som fejl), og fejler DNS-opslaget af webhook-URL'en, afvises leveringen. Svar-body læses højst 16 KB inden for timeouten.
 
-```bash
-*/5 * * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/webhook-retry
-```
+### Webhook Cleanup
 
-#### Email Sync
+Sletter gamle webhook delivery logs (succesfulde: 30 dage, fejlede: 90 dage)
+og `timer_events` ældre end 30 dage.
 
-Processer email-to-task køen via IMAP. Henter emails og konverterer til opgaver.
+Sletter også cronjobbenes egen log (`cron_job_logs`) ældre end
+`CRON_LOG_RETENTION_DAYS` (standard 90 dage, mindst 62, så tavshedstjekket for
+det månedlige job stadig ser sidste kørsel). Adminsidens cronoversigt
+(`getCronJobsOverview`) kigger ikke længere tilbage end samme grænse og slår
+op i indexet `cron_job_logs_job_name_started_at_idx` (migration 0166, #1367).
+Et job uden kørsel i vinduet vises som "Ingen kørsel i N dage", ikke "Aldrig
+kørt": ældre kørsler er slettet, så oversigten kan ikke se, om jobbet nogensinde
+har kørt.
 
-```bash
-*/5 * * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/email-sync
-```
+Forespørgselsplanen (EXPLAIN ANALYZE, PostgreSQL 18, 40 job med kørsel hvert
+15. minut i 90 dage, ca. 345.000 rækker): seneste kørsel pr. job er en
+`Index Scan Backward` og 24-timerstallene en `Bitmap Index Scan`, begge på
+`cron_job_logs_job_name_started_at_idx`, uden sekventiel scanning (0,35 ms).
+Før #1367 lavede oversigten sekventielle scanninger af hele tabellen (ca. 90 ms
+på 296.000 rækker). Databasetesten `src/lib/admin/__tests__/cron-overview.dbtest.ts`
+fejler, hvis planen ikke bruger indexet; `CRON_OVERVIEW_EXPLAIN=1` udskriver
+planen.
 
-### Hvert 15. minut
-
-#### Calendar Sync
-
-Synkroniserer Google Calendar for alle brugere med aktiv forbindelse. Implementerer exponential backoff ved fejl.
-
-```bash
-*/15 * * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/calendar-sync
-```
-
-#### Invoice Sync
-
-Synkroniserer fakturastatus fra Billy/Dinero regnskabssystemer.
-
-```bash
-*/15 * * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/invoice-sync
-```
-
-### Hver time
-
-#### Recurring Time Entries
-
-Genererer tidsregistreringer fra recurring templates.
-
-```bash
-0 * * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/recurring
-```
-
-#### Demo Cleanup (demo only, hourly)
-
-Kun for den offentlige demo (`DEMO_MODE=1`, se [demo.md](demo.md)): sletter
-demokonti ældre end 24 timer med deres organisation og alle data. På alle
-andre instanser er jobbet en no-op, der ikke rører databasen.
-
-```bash
-15 * * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/demo-cleanup
-```
-
-### Dagligt
-
-#### Prepaid Alerts (kl. 09:00)
-
-Sender advarsler om klippekort med lav saldo eller udløb.
-
-```bash
-0 9 * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/prepaid-alerts
-45 8 * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/budget-alerts
-```
-
-#### Drip Emails (kl. 09:00)
-
-Sender personlige lifecycle/onboarding emails fra Mads. Maks 1 email per bruger per dag. Prioriteret rækkefølge: win-back 60d > win-back 30d > upgrade reminder > klippekort tips > first month stats > AI features > extension tips > need help > getting started. Dedup via sentEmails-tabellen.
-
-```bash
-0 9 * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/drip-emails
-```
-
-#### Inactivity Check (kl. 10:00)
-
-Sender påmindelser til inaktive brugere (14-29 dage uden aktivitet). 30+ dage håndteres af drip-emails cron.
-
-```bash
-0 10 * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/inactivity-check
-```
-
-#### Webhook Cleanup (kl. 03:00)
-
-Sletter gamle webhook delivery logs. Succesfulde: 30 dage, fejlede: 90 dage.
-
-```bash
-0 3 * * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/webhook-cleanup
-```
-
-### Ugentligt (mandag)
-
-#### Weekly Summary (kl. 08:00)
-
-Sender ugentlig opsummering med aktivitet og omsætning.
-
-```bash
-0 8 * * 1 curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/weekly-summary
-```
-
-#### Unbilled Reminder (kl. 10:00)
-
-Påminder om ufakturerede timer.
-
-```bash
-0 10 * * 1 curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/unbilled-reminder
-```
-
-### Månedligt (d. 1)
-
-#### Monthly Summary (kl. 09:00)
-
-Sender månedlig opsummering med fakturaer og klippekort-statistik.
-
-```bash
-0 9 1 * * curl -sf -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/monthly-summary
-```
-
----
-
-## Oversigt
-
-| Job                                                                                             | Schedule       | Endpoint                        |
-| ----------------------------------------------------------------------------------------------- | -------------- | ------------------------------- |
-| Timer Cleanup                                                                                   | `*/5 * * * *`  | `/api/cron/timer-cleanup`       |
-| Webhook Retry                                                                                   | `*/5 * * * *`  | `/api/cron/webhook-retry`       |
-| Email Sync                                                                                      | `*/5 * * * *`  | `/api/cron/email-sync`          |
-| Calendar Sync                                                                                   | `*/15 * * * *` | `/api/cron/calendar-sync`       |
-| Invoice Sync                                                                                    | `*/15 * * * *` | `/api/cron/invoice-sync`        |
-| Recurring                                                                                       | `0 * * * *`    | `/api/cron/recurring`           |
-| Demo Cleanup (demo only, hourly)                                                                | `15 * * * *`   | `/api/cron/demo-cleanup`        |
-| Planlagte satsændringer                                                                         | `5 0 * * *`    | `/api/cron/scheduled-rates`     |
-| Prepaid Alerts                                                                                  | `0 9 * * *`    | `/api/cron/prepaid-alerts`      |
-| Budget Alerts                                                                                   | `45 8 * * *`   | `/api/cron/budget-alerts`       |
-| Drip Emails                                                                                     | `0 9 * * *`    | `/api/cron/drip-emails`         |
-| Inactivity Check                                                                                | `0 10 * * *`   | `/api/cron/inactivity-check`    |
-| Webhook Cleanup (+ `timer_events` > 30 dage)                                                    | `0 3 * * *`    | `/api/cron/webhook-cleanup`     |
-| Weekly Summary                                                                                  | `0 8 * * 1`    | `/api/cron/weekly-summary`      |
-| Unbilled Reminder                                                                               | `0 10 * * 1`   | `/api/cron/unbilled-reminder`   |
-| Dækningsgrad-påmindelse (#679)                                                                  | `30 6 * * *`   | `/api/cron/coverage-reminder`   |
-| Periodeafslutning (#518)                                                                        | `45 4 * * *`   | `/api/cron/period-closing`      |
-| Køb i appen: sikkerhedsnet for tabte butiksnotifikationer (mørk uden `STORE_BILLING_ENABLED=1`) | `15 5 * * *`   | `/api/cron/store-billing-sweep` |
-| Monthly Summary                                                                                 | `0 9 1 * *`    | `/api/cron/monthly-summary`     |
-
-Alle endpoints kræver header: `Authorization: Bearer $CRON_SECRET`
-
----
 
 ## Fejlfinding
 

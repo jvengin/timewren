@@ -1,6 +1,6 @@
 import { withCronLogging } from "@/lib/cron/log-cron-run";
 import { db } from "@/lib/db";
-import { deactivateEndedEmployments } from "@/lib/enterprise/employment";
+import { deactivateEndedEmployments } from "@/lib/enterprise/employment-deactivation";
 import { runVacationYearRollover } from "@/lib/enterprise/vacation-accrual";
 
 // Cron schedule: 30 4 * * * (dagligt, ~06:30 dansk tid)

@@ -342,7 +342,10 @@ export async function executeOp(
     case "timer.stop":
       return replayStop(op, api, hooks);
     case "time.create":
-      await api.createEntry(op.entry);
+      // Markeret som afspilning: en aktivitet der er arkiveret eller ikke
+      // længere tilladt imens, droppes på serveren i stedet for at give en
+      // permanent afvisning af allerede registreret tid (#1418).
+      await api.createEntry({ ...op.entry, offlineReplay: true });
       return { kind: "done" };
   }
 }

@@ -127,3 +127,78 @@ addons.mozilla.org. Jobbet springes over, indtil disse secrets findes:
 Bemærk: AMO beder normalt om kildekoden, når udvidelsen er bygget med en
 bundler. Den skal i så fald uploades manuelt i AMO's Developer Hub første gang,
 indtil workflowet også sender en kildekode-zip med (`--upload-source-code`).
+
+## TimeTrack Ny fane (Chrome)
+
+Fra 2.9.0 rører udvidelsen ikke Chromes nye fane. Den skal i stedet vises af en
+lille, selvstændig udvidelse, **TimeTrack Ny fane** (`companion-newtab/`), som
+bliver sin egen post i Chrome Web Store. Chrome Web Store tillader kun, at nye
+faner ændres med `chrome_url_overrides`, og så skal det være udvidelsens eneste
+formål, så det må ikke ligge i TimeTrack-udvidelsen. Udgivelsen af
+TimeTrack-udvidelsen (workflowet ovenfor) rører ikke Ny fane-udvidelsen. Den er
+ikke udgivet, og 2.9.0 er ikke koblet til den; se nedenfor.
+
+Version: `companion-newtab/manifest.json` (1.0.0). Zip:
+`npm run package:companion` giver `release/timetrack-newtab-v<version>.zip` uden
+`key`. Butikstekster og begrundelse for tilladelser:
+`store-assets/STORE_LISTING_NEWTAB.md`.
+
+### Første udgivelse (rækkefølgen er vigtig)
+
+TimeTrack 2.9.0 udkommer **uden** kobling til Ny fane-udvidelsen. Den findes
+endnu ikke i butikken og har derfor intet id, og udviklings-id'et
+(`scripts/dev-ids.mjs`) må aldrig udgives. 2.9.0 har ingen
+`web_accessible_resources`, og Chrome-indstillingerne siger intet om nye faner
+(`NEWTAB_COMPANION_AVAILABLE` er `false` i `src/lib/newtab-companion.ts`).
+CHANGELOG, dokumentationen og hjemmesiden siger, at Ny fane-udvidelsen
+**kommer**, ikke at den findes.
+
+Koblingen kommer i to skridt, i denne rækkefølge:
+
+1. **2.9.0 udgives som den er** (afsnittet ovenfor). Før noget bygges eller
+   uploades, kører workflowet `npm run check:release-ids`, som fejler, hvis
+   udviklings-id'et står i `manifest.json`.
+2. **Opret Ny fane-posten som udkast** (a). `npm run package:companion`, og
+   upload zippen som en **ny post** i Developer Dashboard. Gem den som udkast, og
+   send den ikke til review. Butikken giver posten sit eget id. Tag id'et og den
+   offentlige nøgle (_Package → View public key_).
+3. **2.9.1: sæt id og nøgle ind** (b), og udgiv den (c).
+   - Nøglen erstatter udviklingsnøglen i `companion-newtab/manifest.json`
+     (`key`).
+   - Id'et kommer ind i `manifest.json` som
+     `"web_accessible_resources": [{"resources": ["newtab.html"], "extension_ids": ["<butiksid>"]}]`
+     (posten findes ikke i 2.9.0).
+   - `npm run test:build` fejler, hvis de to ikke passer sammen
+     (`scripts/extension-id.mjs` regner id'et ud fra nøglen) eller hvis
+     udviklings-id'et er med. `npm run check:release-ids` og
+     `scripts/verify-newtab.mjs` kører som før; verify bruger `key` fra
+     manifestet, så den følger den nye nøgle.
+   - Den offentlige nøgle står på linje 7 i manifestet, og `.gitleaksignore` har
+     en post for den linje. Står nøglen på en anden linje efter ændringen, skal
+     posten rettes til den linje.
+   - Noten i Chrome-indstillingerne er stadig skjult: butikssiden er ikke
+     offentlig endnu.
+   - Udgiv 2.9.1 som alle andre versioner (workflowet ovenfor), og **vent, til
+     den er godkendt og live i butikken**.
+4. **Send Ny fane-udvidelsen til review** (d). Pak og upload den igen (nu med den
+   rigtige nøgle i manifestet, som pakkescriptet fjerner), fyld "Privacy
+   practices" ud efter `STORE_LISTING_NEWTAB.md`, og skriv testoplysningerne i
+   dashboardets felt til testinstruktioner (_Test instructions_). Anmelderen
+   skal bruge TimeTrack 2.9.1 eller nyere fra butikken, ikke 2.9.0.
+5. **Når Ny fane-udvidelsen er udgivet** (2.9.2 eller senere): sæt
+   `NEWTAB_COMPANION_AVAILABLE` til `true`, peg `NEWTAB_COMPANION_URL` på
+   butiksiden (`https://chromewebstore.google.com/detail/<id>`), sæt et link til
+   den på afsnittet "Ny fane" i
+   `src/app/(marketing)/browser-extension/page.tsx`, og ret "kommer" til
+   "findes" i dokumentationen og hjemmesiden. `scripts/verify-newtab.mjs` læser
+   konstanten og kontrollerer så, at noten og linket vises.
+
+Hvis koblingen kommer i en anden version end 2.9.1, skal versionsnummeret rettes
+i Ny fane-udvidelsens tekster: `companion-newtab/_locales/*/messages.json` og
+`newtab.html` (beskeden "mangler eller er for gammel"), og
+`store-assets/STORE_LISTING_NEWTAB.md`. `npm run test:build` kontrollerer, at
+beskeden nævner 2.9.1.
+
+Senere: lav en workflow-kørsel til Ny fane-udvidelsen (tag
+`extension-newtab-vX.Y.Z`) på samme måde som `extension-publish.yml`, hvis den
+skal opdateres jævnligt. Den ændrer sig næsten aldrig.

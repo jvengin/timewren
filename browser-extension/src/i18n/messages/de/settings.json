@@ -41,11 +41,11 @@
   },
   "newTab": {
     "title": "Neuer Tab",
-    "enable": "TimeTrack in neuen Tabs öffnen",
-    "enableHint": "Ausgeschaltet bekommst du eine einfache Seite mit Suchfeld",
-    "enableHintChrome": "Ausgeschaltet bekommst du die eigene Seite „Neuer Tab“ von Chrome, immer in der Google-Version, auch wenn deine Standardsuchmaschine eine andere ist",
-    "widgetsHint": "Widgets in den Einstellungen im neuen Tab auswählen",
-    "activeWidgets": "Aktive Widgets: {count}"
+    "useAsNewTab": "TimeTrack als neuen Tab verwenden",
+    "useAsNewTabHint": "Neue Tabs zeigen die Übersicht. Der Browser fragt nach Zugriff auf deine Tabs, und du siehst zuerst kurz seine eigene Seite.",
+    "permissionDenied": "Ohne Zugriff auf deine Tabs können neue Tabs die Übersicht nicht zeigen.",
+    "companionHint": "Möchtest du TimeTrack in neuen Tabs in Chrome haben, installierst du die kleine Erweiterung TimeTrack New Tab. Diese Erweiterung verändert deinen neuen Tab nie.",
+    "companionLink": "TimeTrack New Tab holen"
   },
   "calendar": {
     "title": "Kalender",
@@ -57,7 +57,7 @@
   "goal": {
     "title": "Tagesziel",
     "hours": "Tägliches Stundenziel",
-    "hoursHint": "Wird in der Tagesfortschrittsleiste im Popup und im neuen Tab verwendet"
+    "hoursHint": "Wird in der Tagesfortschrittsleiste im Popup und in der Übersicht verwendet"
   },
   "reminder": {
     "title": "Tägliche Erinnerung",

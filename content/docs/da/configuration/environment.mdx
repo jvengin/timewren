@@ -101,7 +101,7 @@ Transporten vælges i denne rækkefølge: `MAIL_TRANSPORT`, hvis den er sat til 
 | `RESEND_WEBHOOK_SECRET` | ingen | nej | nej | Svix-signeringshemmelighed til Resends leverings-webhooks (`/api/webhooks/resend`). |
 | `RESEND_AUDIENCE_ID` | ingen | nej | nej | Resend-audience til tilmeldinger til nyhedsbrevet. |
 | `ADMIN_NOTIFICATION_EMAIL` | ingen | nej | nej | Modtager admin-alarmer og -oversigter, kommasepareret. En adresse, der er gemt i admin-indstillingerne, har forrang. |
-| `ADMIN_DISCORD_WEBHOOK_URL` | ingen | nej | nej | Discord-webhook til admin-alarmer og feedback fra appen. En URL, der er gemt i admin-indstillingerne, har forrang. |
+| `ADMIN_DISCORD_WEBHOOK_URL` | ingen | nej | nej | Discord-webhook til admin-alarmer og feedback fra appen. Skal være `https://discord.com/api/webhooks/<id>/<token>` (eller det samme på `discordapp.com`); andre værter afvises. En URL, der er gemt i admin-indstillingerne, har forrang. |
 | `FEEDBACK_TO_EMAIL` | ingen | nej | nej | Modtager feedback fra appen på mail. Tom: Feedback går kun til Discord-webhooken. |
 
 ## Fillager
@@ -178,6 +178,14 @@ Billy kræver intet her: Hver bruger indsætter sin egen Billy API-nøgle i appe
 | Variabel | Standard | Påkrævet | Build time | Beskrivelse |
 | --- | --- | --- | --- | --- |
 | `OPENAI_API_KEY` | ingen | nej | nej | Slår AI-forslag og kategorisering til. |
+| `AI_PROVIDER` | `openai` | nej | nej | Serverens egen AI-udbyder: `openai`, `anthropic`, `mistral` eller `openai-compatible` (Ollama, vLLM, LM Studio). Se [AI](/da/docs/configuration/ai). |
+| `AI_BASE_URL` | ingen | nej | nej | Adressen på serverens model, fx `http://ollama:11434/v1`. Påkrævet for `openai-compatible`. |
+| `AI_MODEL` | pr. udbyder (`gpt-4o-mini` for OpenAI) | nej | nej | Modelnavn for serverens AI, fx `qwen2.5:3b`. |
+| `AI_API_KEY` | `OPENAI_API_KEY` for OpenAI | nej | nej | Nøgle til serverens AI-udbyder. Ikke nødvendig for en lokal server. |
+| `AI_SYSTEM_FOR_ALL` | `false` | nej | nej | Sæt til `true` for at lade alle AI-funktioner bruge serverens AI, også dem der ellers kræver en personlig nøgle eller en nøgle for organisationen. Til self-hostede instanser med en lokal model. |
+| `AI_SYSTEM_ONLY` | `false` | nej | nej | Sæt til `true` for kun at bruge serverens AI. Nøgler gemt på organisationer eller af brugere ignoreres, så ingen tekst når en cloududbyder. Sættes af `docker-compose.ollama.yml`. |
+| `AI_ALLOW_PRIVATE_URLS` | `false` | nej | nej | Sæt til `true` for at lade brugere og organisationer pege AI på private adresser eller almindelig HTTP, fx en lokal Ollama. Lad den være slået fra på en offentlig instans med mange kunder. |
+| `AI_ENGINE` | `ai-sdk` | nej | nej | Sæt til `openai-legacy` for at køre OpenAI-kompatible udbydere gennem den ældre `openai`-klient i stedet for AI SDK. En nødbremse, mens det nye lag falder på plads. |
 | `AI_CACHE_TTL_MS` | `60000` | nej | nej | Levetid for cachede AI-resultater i millisekunder. |
 | `AI_HIGH_CONFIDENCE_THRESHOLD` | `0.8` | nej | nej | Den sikkerhed, hvorfra et AI-forslag tæller som høj sikkerhed. |
 | `MESSAGEBIRD_API_KEY` | ingen | nej | nej | Slår sms-login via MessageBird til. |
@@ -199,6 +207,8 @@ Valkey er valgfrit. Det giver rate limits, der deles mellem processer, og synkro
 | `REALTIME_ENABLED` | `true` i Docker-imaget | nej | nej | Serverflag for timerhændelser i realtid. Realtid kræver også `VALKEY_URL`. Sæt `false` for at slå det fra uden et nyt build. |
 | `NEXT_PUBLIC_REALTIME_ENABLED` | ingen | nej | ja | Klientflag, skal være `true` ved build. Både denne og `REALTIME_ENABLED` skal være `true`. Det færdigbyggede image sætter den ikke. |
 | `BUILD_PROFILE` | `full` | nej | ja | Build-argument og variabel til `npm run build`. `selfhost` udelader Clouds marketingsite og TimeWrens hjemmeside fra buildet (kortere build, mindre image); det færdigbyggede image bruger den. `full` bygger også de marketingsider, som `NEXT_PUBLIC_MARKETING_URL` slår til. |
+| `REACT_COMPILER` | `annotation` | nej | ja | Build-argument og variabel til `npm run build`. React Compilers tilstand: `annotation` kompilerer kun komponenter markeret med `"use memo"`, `infer` kompilerer alle komponenter, den kan analysere, og `off` slår den fra. Andre værdier får buildet til at fejle. |
+| `REACT_COMPILER_RUST` | ikke sat | nej | ja | Build-variabel. `1` bruger også Next.js' eksperimentelle Rust-udgave af React Compiler. Ignoreres ved `REACT_COMPILER=off`. |
 | `ELECTRIC_URL` | ingen | nej | nej | Eksperimentel ElectricSQL-shape-proxy til timeren. Gør intet, medmindre begge variabler er sat. Endpointene svarer så 503, og klienterne falder tilbage. |
 | `ELECTRIC_SECRET` | ingen | nej | nej | Hemmelighed til ElectricSQL-proxyen. |
 
@@ -214,7 +224,7 @@ Intet sendes til vedligeholderne, medmindre du sætter disse. Se også [Fejlfind
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | ingen | nej | ja | Webstedets id i Umami. |
 | `PLAUSIBLE_BASE_URL` | `https://plausible.io` | nej | nej | Plausible-host, som admin-siden med statistik bruger. |
 | `PLAUSIBLE_SITE_ID` | ingen | nej | nej | Plausible-site-ID til admin-siden med statistik. |
-| `PLAUSIBLE_API_KEY` | ingen | nej | nej | Plausible API-nøgle. Admin-siden med statistik kræver denne og `PLAUSIBLE_SITE_ID`. |
+| `PLAUSIBLE_API_KEY` | ingen | nej | nej | Plausible API-nøgle. Admin-siden med statistik kræver denne og `PLAUSIBLE_SITE_ID` (for begge brands) eller et brands `plausibleSiteId` i `BRANDS_CONFIG`. |
 | `NEXT_PUBLIC_SENTRY_DSN` | ingen | nej | ja | Sentry-DSN til fejl. Tom: Sentry rapporterer intet. |
 | `NEXT_PUBLIC_SENTRY_BROWSER_ENABLED` | slået til | nej | ja | `false` slår Sentry fra i browseren. |
 | `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | afledt af hosten | nej | ja | Miljønavn, der sendes med browserfejl. |
@@ -238,6 +248,7 @@ Alle er valgfrie. Standardværdierne er dem, TimeWren bruger, medmindre du ændr
 | `MAX_MONETARY_AMOUNT` | `100000000` | nej | nej | Øvre grænse for et enkelt pengebeløb. |
 | `PDF_ENGINE` | `react-pdf` | nej | nej | Renderer til faktura-PDF'er. `takumi` er et eksperimentelt alternativ. |
 | `CHURN_PLAYBOOKS_DISABLED` | ingen | nej | nej | `1` slår cronjobbet med churn-playbooks fra. |
+| `CRON_LOG_RETENTION_DAYS` | `90` | nej | nej | Antal dage, cronjobbenes kørselshistorik gemmes i `cron_job_logs`. Det daglige job `webhook-cleanup` sletter ældre rækker, og adminpanelets cronoversigt kigger ikke længere tilbage. Værdier under 62 dage (to gange det længste jobinterval) hæves til 62. |
 | `MIGRATE_ON_START` | `1` i Compose | nej | nej | `1` kører databasemigreringer ved hver opstart. Uden den springes migreringer over (uden for Compose er standarden slået fra). Se [Opgradering](/da/docs/operations/upgrading). |
 | `MIGRATION_LOCK_TIMEOUT_MS` | `300000` | nej | nej | Hvor længe en container, der starter, venter på, at en anden bliver færdig med at migrere. Ugyldige værdier giver standardværdien. |
 | `SEED_DEMO_ORGS` | `false` | nej | nej | `true` opretter en demo-organisation ved opstart. |
@@ -346,3 +357,10 @@ Til en lokal opsætning uden Docker (`npm run dev`) lægger du `DATABASE_URL` i 
 | `TT_MODEL_PATH` | ingen | nej | nej | Afspiller ét modeksempel igen, for eksempel `4:2:1`, sammen med `TT_MODEL_SEED`. |
 | `TT_MODEL_DEBUG` | ingen | nej | nej | Når den er sat, skriver timermodeltesten ekstra debug-output. |
 | `TT_QUERY_COUNT` | ingen | nej | nej | `1` tæller databaseforespørgsler pr. tRPC-forespørgsel. Ignoreres, når `NODE_ENV` er `production`. |
+
+## Driftsindstillinger
+
+| Variable | Default | Required | Build time | Description |
+| --- | --- | --- | --- | --- |
+| `UPDATE_CHECK` | til | no | no | Sæt til `off` for at slå opdateringstjekket fra og låse indstillingen. Tjekket kører kun i builds med `BUILD_PROFILE=selfhost`. |
+| `BACKUP_STATUS_FILE` | ingen | no | no | Sti i appens container til en markørfil, hvis ændringstidspunkt angiver seneste fuldførte backup. |

@@ -58,6 +58,37 @@ function CategoryRow({
   );
 }
 
+/**
+ * The score as a small badge. The user list passes scores it fetched for the
+ * whole page (`admin.getUserHealthScores`, #1370); `undefined` shows the
+ * loading placeholder, `null` (no score) shows nothing.
+ */
+export function UserHealthBadge({
+  health,
+}: {
+  health: { score: number; label: string } | null | undefined;
+}) {
+  const t = useTranslations("adminUsers");
+  if (health === null) return null;
+  if (!health) {
+    return (
+      <span className="inline-flex h-5 w-12 animate-pulse rounded-full bg-gray-100" />
+    );
+  }
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${scoreBgClass(health.score)}`}
+      title={t("health.badgeTitle", {
+        score: health.score,
+        label: health.label,
+      })}
+    >
+      <Heart className="h-3 w-3" />
+      {health.score}
+    </span>
+  );
+}
+
 export function UserHealthScore({
   userId,
   variant = "full",
@@ -68,23 +99,7 @@ export function UserHealthScore({
   });
 
   if (variant === "badge") {
-    if (isLoading || !data) {
-      return (
-        <span className="inline-flex h-5 w-12 animate-pulse rounded-full bg-gray-100" />
-      );
-    }
-    return (
-      <span
-        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${scoreBgClass(data.score)}`}
-        title={t("health.badgeTitle", {
-          score: data.score,
-          label: data.label,
-        })}
-      >
-        <Heart className="h-3 w-3" />
-        {data.score}
-      </span>
-    );
+    return <UserHealthBadge health={isLoading ? undefined : data} />;
   }
 
   if (isLoading) {

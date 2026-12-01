@@ -81,9 +81,7 @@
   "cron": {
     "title": "Cron-taken",
     "refresh": "Vernieuwen",
-    "never": "Nooit",
     "badge": {
-      "neverRun": "Nooit gedraaid",
       "silent": "Stil",
       "error": "Fout",
       "partial": "Gedeeltelijk",

@@ -23,7 +23,8 @@
     "onboardingFunnel": "新手引导漏斗",
     "scenarios": "场景",
     "security": "安全",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "betaSignups": "内测报名"
   },
   "sections": {
     "insights": "洞察",
@@ -91,20 +92,5 @@
     "updated": "更新于 {ago}",
     "auto": "（每 {seconds} 秒自动刷新）",
     "refresh": "刷新"
-  },
-  "legacy": {
-    "adminPanel": "管理面板",
-    "supporterPanel": "支持人员面板",
-    "adminDesc": "你拥有完整的管理员权限。所有操作都会自动记录。",
-    "supporterDesc": "你拥有支持人员权限。你可以帮助用户，但对敏感数据的访问受到限制。",
-    "auditActive": "审计日志已启用",
-    "tabs": {
-      "overview": "概览",
-      "email": "邮件",
-      "analytics": "分析",
-      "finance": "财务",
-      "traffic": "流量",
-      "betaSignups": "内测报名"
-    }
   }
 }

@@ -1,8 +1,13 @@
 import { ArrowDown, ArrowUp, Check, X } from "lucide-react";
 import { useModalDialog } from "../../hooks/useModalDialog";
+import { useNewTabSetting } from "../../hooks/useNewTabSetting";
 import { renderRich, useT } from "../../i18n";
-import { nativeNewTabUrl } from "../../lib/native-newtab";
+import { NEWTAB_COMPANION_AVAILABLE } from "../../lib/newtab-companion";
+import { NewTabCompanionNote } from "../../popup/components/NewTabCompanionNote";
 import { useSettingsStore } from "../../stores/settingsStore";
+
+// Kun Firefox-buildet har valget "Brug TimeTrack som ny fane"
+const IS_FIREFOX = import.meta.env.MODE === "firefox";
 
 interface NewTabSettingsProps {
   onClose: () => void;
@@ -17,6 +22,58 @@ const AVAILABLE_WIDGETS = [
   { id: "prepaidStatus" },
   { id: "weeklyChart" },
 ];
+
+/** Firefox: "Brug TimeTrack som ny fane", slået fra fra start. */
+function NewTabSwitch() {
+  const { t } = useT();
+  const newTab = useNewTabSetting();
+  return (
+    <div className="p-4 bg-[var(--color-surface-sunken)] rounded-[14px]">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div
+            id="newtab-use-as-new-tab-label"
+            className="font-medium text-[var(--color-text-primary)]"
+          >
+            {t("settings.newTab.useAsNewTab")}
+          </div>
+          <div className="text-sm text-[var(--color-text-muted)]">
+            {t("settings.newTab.useAsNewTabHint")}
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={newTab.checked}
+          aria-labelledby="newtab-use-as-new-tab-label"
+          onClick={() => void newTab.setEnabled(!newTab.checked)}
+          className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${
+            newTab.checked
+              ? "bg-[var(--tt-gran)]"
+              : "bg-[var(--color-border-strong)]"
+          }`}
+        >
+          {/* BRAND.md: slukket spor --tt-kant, tændt --tt-gran */}
+          <div
+            className={`absolute top-1 left-0 w-5 h-5 rounded-full transition-transform ${
+              newTab.checked
+                ? "translate-x-6 bg-[var(--color-on-primary)]"
+                : "translate-x-1 bg-[var(--color-surface-base)]"
+            }`}
+          />
+        </button>
+      </div>
+      {newTab.denied && (
+        <p
+          role="status"
+          className="mt-2 text-sm text-[var(--color-warning-text)]"
+        >
+          {t("settings.newTab.permissionDenied")}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function NewTabSettings({ onClose }: NewTabSettingsProps) {
   const { t } = useT();
@@ -43,10 +100,6 @@ export function NewTabSettings({ onClose }: NewTabSettingsProps) {
     newWidgets.splice(idx, 1);
     newWidgets.splice(newIdx, 0, widgetId);
     updateSettings({ newTabWidgets: newWidgets });
-  };
-
-  const toggleNewTab = () => {
-    updateSettings({ newTabEnabled: !settings.newTabEnabled });
   };
 
   // Sort widgets: active ones first (in their order), then inactive ones
@@ -93,45 +146,16 @@ export function NewTabSettings({ onClose }: NewTabSettingsProps) {
 
         {/* Content */}
         <div className="p-4 space-y-6 overflow-y-auto max-h-[calc(90vh-120px)]">
-          {/* Enable/Disable Toggle */}
-          <div className="flex items-center justify-between gap-3 p-4 bg-[var(--color-surface-sunken)] rounded-[14px]">
-            <div>
-              <div
-                id="newtab-enabled-label"
-                className="font-medium text-[var(--color-text-primary)]"
-              >
-                {t("newtab.settingsDialog.enable")}
-              </div>
-              <div className="text-sm text-[var(--color-text-muted)]">
-                {t(
-                  nativeNewTabUrl()
-                    ? "newtab.settingsDialog.enableHintChrome"
-                    : "newtab.settingsDialog.enableHint",
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={settings.newTabEnabled}
-              aria-labelledby="newtab-enabled-label"
-              onClick={toggleNewTab}
-              className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${
-                settings.newTabEnabled
-                  ? "bg-[var(--tt-gran)]"
-                  : "bg-[var(--color-border-strong)]"
-              }`}
-            >
-              {/* BRAND.md: slukket spor --tt-kant, tændt --tt-gran */}
-              <div
-                className={`absolute top-1 left-0 w-5 h-5 rounded-full transition-transform ${
-                  settings.newTabEnabled
-                    ? "translate-x-6 bg-[var(--color-on-primary)]"
-                    : "translate-x-1 bg-[var(--color-surface-base)]"
-                }`}
-              />
-            </button>
-          </div>
+          {/* Firefox: valget "Brug TimeTrack som ny fane". Chrome-buildet
+              rører aldrig en ny fane; dér hører den lille udvidelse
+              "TimeTrack Ny fane" til (Chrome Web Store-reglerne). */}
+          {IS_FIREFOX ? (
+            <NewTabSwitch />
+          ) : (
+            NEWTAB_COMPANION_AVAILABLE && (
+              <NewTabCompanionNote size="overview" />
+            )
+          )}
 
           {/* Theme Selection */}
           <div>
@@ -180,19 +204,16 @@ export function NewTabSettings({ onClose }: NewTabSettingsProps) {
                   <div
                     key={widget.id}
                     className={`flex items-center gap-2 p-3 rounded-[14px] border transition-all ${
-                      !settings.newTabEnabled
-                        ? "opacity-50 cursor-not-allowed bg-[var(--color-surface-sunken)] border-[var(--color-border-subtle)]"
-                        : isSelected
-                          ? "bg-primary-50 border-primary-600"
-                          : "bg-[var(--color-surface-elevated)] border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)]"
+                      isSelected
+                        ? "bg-primary-50 border-primary-600"
+                        : "bg-[var(--color-surface-elevated)] border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)]"
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => toggleWidget(widget.id)}
-                      disabled={!settings.newTabEnabled}
                       aria-pressed={isSelected}
-                      className="flex items-center gap-3 flex-1 min-w-0 text-left disabled:cursor-not-allowed"
+                      className="flex items-center gap-3 flex-1 min-w-0 text-left"
                     >
                       <div
                         aria-hidden="true"
@@ -215,7 +236,7 @@ export function NewTabSettings({ onClose }: NewTabSettingsProps) {
                     </button>
 
                     {/* Reorder buttons */}
-                    {isSelected && settings.newTabEnabled && (
+                    {isSelected && (
                       <div className="flex flex-col gap-0.5 flex-shrink-0">
                         <button
                           type="button"

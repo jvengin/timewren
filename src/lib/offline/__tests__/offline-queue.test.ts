@@ -362,6 +362,27 @@ describe("offline-kø: rækkefølge", () => {
     expect(store.items).toEqual([]);
   });
 
+  it("markerer en afspillet manuel oprettelse, så serveren dropper en forældet aktivitet (#1418)", async () => {
+    const server = new FakeServer();
+    const store = new MemoryStore();
+    store.add({
+      kind: "time.create",
+      opId: "33333333-3333-4333-8333-333333333333",
+      entry: entry({
+        description: "Manuel",
+        activityTypeId: "44444444-4444-4444-8444-444444444444",
+      }),
+    });
+
+    await drainQueue(store, server.api, later);
+
+    expect(server.entries).toHaveLength(1);
+    expect(server.entries[0]).toMatchObject({
+      offlineReplay: true,
+      activityTypeId: "44444444-4444-4444-8444-444444444444",
+    });
+  });
+
   it("lader et element i backoff blokere resten (et stop overhaler aldrig sin start)", async () => {
     const server = new FakeServer();
     const store = new MemoryStore();

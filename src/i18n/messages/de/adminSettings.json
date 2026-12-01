@@ -100,5 +100,30 @@
     "delete": "Löschen",
     "created": "Changelog erstellt",
     "deleted": "Changelog gelöscht"
+  },
+  "instance": {
+    "title": "Instanz",
+    "description": "Version und welche Dienste diese Installation eingerichtet hat",
+    "version": "Version",
+    "unknownVersion": "unbekannt (APP_VERSION ist nicht gesetzt)",
+    "demo": "Demomodus",
+    "on": "An",
+    "off": "Aus",
+    "mail": {
+      "label": "Mailversand",
+      "hint": "Ohne SMTP oder Resend erhalten Nutzer keine Mails"
+    },
+    "billing": {
+      "label": "Abrechnung",
+      "hint": "Aus = keine Pläne, Testphasen oder Limits"
+    },
+    "marketing": {
+      "label": "Marketingseiten",
+      "hint": "Öffentliche Startseite, Preise und Roadmap"
+    },
+    "analytics": {
+      "label": "Traffic-Analyse",
+      "hint": "Plausible-Zahlen unter Analyse"
+    }
   }
 }

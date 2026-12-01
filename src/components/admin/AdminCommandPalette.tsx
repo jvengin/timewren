@@ -2,84 +2,27 @@
 
 import { Command } from "cmdk";
 import {
-  Activity,
   ArrowRight,
-  LayoutDashboard,
   Loader2,
-  Mail,
-  MailQuestion,
   Map as MapIcon,
-  MessageSquare,
-  MessageSquareHeart,
-  Monitor,
   Search,
-  Settings,
   Sparkles,
   Ticket,
   Users,
-  Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useDebounce } from "@/hooks/useDebounce";
+import { ADMIN_EXTRA_PAGES, ADMIN_NAV, canAccess } from "@/lib/admin/nav";
 import { trpc } from "@/providers/trpc-provider";
+import { useAdminContext } from "./AdminContext";
+import { ADMIN_NAV_ICONS } from "./admin-nav-icons";
 
 interface AdminCommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-const NAV_ITEMS = [
-  { labelKey: "nav.dashboard", href: "/admin", icon: LayoutDashboard },
-  { labelKey: "nav.users", href: "/admin/users", icon: Users },
-  { labelKey: "nav.support", href: "/admin/support", icon: MessageSquare },
-  { labelKey: "nav.finance", href: "/admin/finance", icon: Wallet },
-  { labelKey: "nav.growth", href: "/admin/growth", icon: ArrowRight },
-  { labelKey: "nav.analytics", href: "/admin/analytics", icon: ArrowRight },
-  { labelKey: "nav.broadcasts", href: "/admin/broadcasts", icon: Mail },
-  { labelKey: "nav.monitoring", href: "/admin/monitoring", icon: Monitor },
-  { labelKey: "nav.stability", href: "/admin/stabilitet", icon: Monitor },
-  { labelKey: "nav.webhooks", href: "/admin/webhooks", icon: ArrowRight },
-  {
-    labelKey: "nav.emailForwarding",
-    href: "/admin/email-forwarding",
-    icon: MailQuestion,
-  },
-  { labelKey: "nav.compliance", href: "/admin/compliance", icon: ArrowRight },
-  {
-    labelKey: "nav.onboardingFunnel",
-    href: "/admin/growth?tab=funnel",
-    icon: ArrowRight,
-  },
-  {
-    labelKey: "nav.scenarios",
-    href: "/admin/growth?tab=scenarios",
-    icon: ArrowRight,
-  },
-  {
-    labelKey: "nav.security",
-    href: "/admin/compliance?tab=security",
-    icon: ArrowRight,
-  },
-  {
-    labelKey: "nav.gdpr",
-    href: "/admin/compliance?tab=gdpr",
-    icon: ArrowRight,
-  },
-  {
-    labelKey: "nav.activity",
-    href: "/admin/compliance?tab=activity",
-    icon: Activity,
-  },
-  {
-    labelKey: "nav.helpFeedback",
-    href: "/admin/help-feedback",
-    icon: MessageSquareHeart,
-  },
-  { labelKey: "nav.roadmap", href: "/admin/roadmap", icon: MapIcon },
-  { labelKey: "nav.settings", href: "/admin/settings", icon: Settings },
-];
 
 const TYPE_ICONS = {
   user: Users,
@@ -96,6 +39,11 @@ export function AdminCommandPalette({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 200);
+  const { role, capabilities } = useAdminContext();
+  const navItems = [
+    ...ADMIN_NAV.flatMap((section) => section.items),
+    ...ADMIN_EXTRA_PAGES,
+  ].filter((item) => canAccess(item, role, capabilities));
 
   const { data: searchResults, isFetching } = trpc.admin.search.global.useQuery(
     { query: debouncedQuery },
@@ -232,22 +180,25 @@ export function AdminCommandPalette({
               heading={t("palette.jumpTo")}
               className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-gray-400"
             >
-              {NAV_ITEMS.map((item) => (
-                <Command.Item
-                  key={item.href}
-                  value={`nav ${t(item.labelKey)}`}
-                  onSelect={() => navigate(item.href)}
-                  className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm aria-selected:bg-brand-50 aria-selected:text-brand-900"
-                >
-                  <item.icon className="h-4 w-4 shrink-0 text-gray-400" />
-                  <span className="flex-1 text-gray-900">
-                    {t(item.labelKey)}
-                  </span>
-                  <span className="hidden shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 sm:inline">
-                    {t("palette.page")}
-                  </span>
-                </Command.Item>
-              ))}
+              {navItems.map((item) => {
+                const Icon = ADMIN_NAV_ICONS[item.icon];
+                return (
+                  <Command.Item
+                    key={item.href}
+                    value={`nav ${t(item.labelKey)}`}
+                    onSelect={() => navigate(item.href)}
+                    className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm aria-selected:bg-brand-50 aria-selected:text-brand-900"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-gray-400" />
+                    <span className="flex-1 text-gray-900">
+                      {t(item.labelKey)}
+                    </span>
+                    <span className="hidden shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 sm:inline">
+                      {t("palette.page")}
+                    </span>
+                  </Command.Item>
+                );
+              })}
             </Command.Group>
           </Command.List>
 

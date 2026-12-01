@@ -295,7 +295,6 @@ async function captureExtension() {
                 showSiteSuggestions: true,
                 showPrepaidStatus: true,
                 compactMode: false,
-                newTabEnabled: true,
                 newTabWidgets: [
                   "clock",
                   "todayStats",

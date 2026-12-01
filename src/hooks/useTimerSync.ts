@@ -59,7 +59,10 @@ import {
   shouldQueueTimerWrites,
   useOfflineQueueStore,
 } from "@/stores/offlineQueueStore";
-import { useTimerStore } from "@/stores/timerStore";
+import {
+  activityResetForRemoteProject,
+  useTimerStore,
+} from "@/stores/timerStore";
 import { useTimerElectricSync } from "./useTimerElectricSync";
 import { useTimerRealtime } from "./useTimerRealtime";
 import { useTimerTabOwner } from "./useTimerTabOwner";
@@ -443,6 +446,7 @@ export function useTimerSync() {
           ) {
             applyingServerStateRef.current = true;
             useTimerStore.setState({
+              ...activityResetForRemoteProject(result.details.projectId),
               projectId: result.details.projectId,
               clientId: result.details.clientId,
               taskId: result.details.taskId,
@@ -1135,6 +1139,7 @@ export function useTimerSync() {
           ) {
             applyingServerStateRef.current = true;
             useTimerStore.setState({
+              ...activityResetForRemoteProject(serverData.projectId),
               projectId: serverData.projectId || null,
               clientId: serverData.clientId || null,
               taskId: serverData.taskId ?? own.taskId,
@@ -1195,6 +1200,7 @@ export function useTimerSync() {
               prevServerRunningRef.current = true;
               applyingServerStateRef.current = true;
               useTimerStore.setState({
+                ...activityResetForRemoteProject(serverData.projectId),
                 isRunning: true,
                 projectId: serverData.projectId || null,
                 clientId: serverData.clientId || null,
@@ -1346,6 +1352,7 @@ export function useTimerSync() {
             const anchor = Date.now() - serverElapsed * 1000;
             applyingServerStateRef.current = true;
             useTimerStore.setState({
+              ...activityResetForRemoteProject(serverData.projectId),
               isRunning: true,
               projectId: serverData.projectId || null,
               clientId: serverData.clientId || null,
@@ -1590,6 +1597,7 @@ export function useTimerSync() {
             );
 
             useTimerStore.setState({
+              ...activityResetForRemoteProject(serverData.projectId),
               isRunning: false,
               projectId: serverData.projectId || null,
               clientId: serverData.clientId || null,

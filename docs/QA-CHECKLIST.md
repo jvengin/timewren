@@ -415,7 +415,8 @@ Se sektionerne nedenfor — tests markeret med `🤖 NY TEST` bør tilføjes.
 | 18.2 | Popup render     | 🖐️ Manuel: Load extension i Chrome → popup åbner              | []     |
 | 18.3 | Timer start/stop | 🖐️ Manuel: Extension popup → play/stop                        | []     |
 | 18.4 | Site-mapping     | 🖐️ Manuel: Besøg URL → extension foreslår projekt             | []     |
-| 18.5 | New tab          | 🖐️ Manuel: Nyt faneblad → widgets vises                       | []     |
+| 18.5 | Oversigt         | 🖐️ Manuel: Knappen Oversigt i popup'en → widgets vises        | []     |
+| 18.5b | Ny fane         | 🖐️ Manuel: Ny fane er browserens egen (Chrome og Firefox, valget slået fra) | []     |
 | 18.6 | Synk med webapp  | 🖐️ Manuel: Start timer i extension → vises i webapp           | []     |
 
 ---

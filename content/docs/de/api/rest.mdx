@@ -50,6 +50,12 @@ Jeder Schlüssel trägt einen oder mehrere Scopes. Ein Scope hat die Form `<reso
 
 Die Berechtigungen sind `read`, `write` und `all`. `write` und `all` enthalten beide `read`. Der Scope `*` gewährt alles. Fehlende Scopes liefern `403` mit `Missing required scope: <resource>:<permission>`.
 
+## Abonnement und das Modul Public API
+
+Jede Anfrage setzt voraus, dass das Modul `public_api` für die Organisation des Schlüssels aktiviert ist. Schaltet ein Owner oder Admin es unter Einstellungen → Module aus, liefert jeder Aufruf `403` mit dem Code `MODULE_DISABLED`, auch `GET`.
+
+Schreiben erfordert ein aktives Abonnement nach derselben Regel wie in der App: ein bezahlter Plan, der Gratis-Plan, eine laufende Testphase oder eine Zahlung innerhalb der Kulanzfrist. Ohne liefern `POST`, `PUT`, `PATCH` und `DELETE` `402` mit dem Code `SUBSCRIPTION_REQUIRED`, und nichts wird geändert. Das gilt auch für `POST /invoices/from-time-entries` mit `dryRun`. Lesen funktioniert weiterhin, wenn Testphase oder Abonnement abgelaufen sind, sodass du deine eigenen Daten immer abrufen kannst.
+
 ## Rate-Limits
 
 Authentifizierte Anfragen sind auf 300 pro Minute und Benutzer begrenzt. Jede Antwort enthält `X-RateLimit-Limit`, `X-RateLimit-Remaining` und `X-RateLimit-Reset` (ein Unix-Zeitstempel in Sekunden). Wird das Limit erreicht, bekommst du `429` mit einem Header `Retry-After` in Sekunden. Fehlgeschlagene Authentifizierungsversuche sind zusätzlich pro IP-Adresse begrenzt.
@@ -100,7 +106,7 @@ Fehler haben alle dieselbe Form:
 }
 ```
 
-`details` listet die fehlerhaften Felder auf. Es ist bei Validierungsfehlern (`422`) immer vorhanden, und auch manche `400`-Antworten enthalten es, zum Beispiel eine ungültige Kombination von Stundenpaket-Feldern bei `POST /time-entries` oder `PATCH /time-entries/{id}`. Behandle es bei jedem Fehler als optional. Weitere Codes, die du sehen wirst: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429) und `INTERNAL_SERVER_ERROR` (500). Unerwartete Fehler enthalten nie Stacktraces.
+`details` listet die fehlerhaften Felder auf. Es ist bei Validierungsfehlern (`422`) immer vorhanden, und auch manche `400`-Antworten enthalten es, zum Beispiel eine ungültige Kombination von Stundenpaket-Feldern bei `POST /time-entries` oder `PATCH /time-entries/{id}`. Behandle es bei jedem Fehler als optional. Weitere Codes, die du sehen wirst: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `SUBSCRIPTION_REQUIRED` (402), `FORBIDDEN` (403), `MODULE_DISABLED` (403), `NOT_FOUND` (404), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429) und `INTERNAL_SERVER_ERROR` (500). Unerwartete Fehler enthalten nie Stacktraces.
 
 ## OpenAPI und die eingebaute Dokumentation
 

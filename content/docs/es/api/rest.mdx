@@ -50,6 +50,12 @@ Cada clave lleva uno o más scopes. Un scope es `<resource>:<permission>`:
 
 Los permisos son `read`, `write` y `all`. `write` y `all` incluyen ambos `read`. El scope `*` concede todo. Los scopes que faltan devuelven `403` con `Missing required scope: <resource>:<permission>`.
 
+## Suscripción y el módulo Public API
+
+Cada petición requiere que el módulo `public_api` esté activado para la organización de la clave. Si un propietario o administrador lo desactiva en Ajustes → Módulos, todas las llamadas devuelven `403` con el código `MODULE_DISABLED`, también `GET`.
+
+Escribir requiere una suscripción activa, con la misma regla que la aplicación: un plan de pago, el plan gratuito, una prueba en curso o un pago dentro del periodo de gracia. Sin ella, `POST`, `PUT`, `PATCH` y `DELETE` devuelven `402` con el código `SUBSCRIPTION_REQUIRED` y no se cambia nada. Esto incluye `POST /invoices/from-time-entries` con `dryRun`. La lectura sigue funcionando cuando la prueba o la suscripción ha caducado, así que siempre puedes obtener tus propios datos.
+
 ## Límites de frecuencia
 
 Las peticiones autenticadas están limitadas a 300 por minuto y usuario. Cada respuesta lleva `X-RateLimit-Limit`, `X-RateLimit-Remaining` y `X-RateLimit-Reset` (una marca de tiempo Unix en segundos). Cuando se alcanza el límite, recibes `429` con una cabecera `Retry-After` en segundos. Los intentos de autenticación fallidos están además limitados por dirección IP.
@@ -100,7 +106,7 @@ Los errores comparten una misma forma:
 }
 ```
 
-`details` lista los campos que fallan. Siempre aparece en los errores de validación (`422`), y algunas respuestas `400` también lo incluyen, por ejemplo una combinación no válida de campos de horas prepagadas en `POST /time-entries` o `PATCH /time-entries/{id}`. Trátalo como opcional en cualquier error. Otros códigos que verás: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429) e `INTERNAL_SERVER_ERROR` (500). Los errores inesperados nunca incluyen stack traces.
+`details` lista los campos que fallan. Siempre aparece en los errores de validación (`422`), y algunas respuestas `400` también lo incluyen, por ejemplo una combinación no válida de campos de horas prepagadas en `POST /time-entries` o `PATCH /time-entries/{id}`. Trátalo como opcional en cualquier error. Otros códigos que verás: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `SUBSCRIPTION_REQUIRED` (402), `FORBIDDEN` (403), `MODULE_DISABLED` (403), `NOT_FOUND` (404), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429) e `INTERNAL_SERVER_ERROR` (500). Los errores inesperados nunca incluyen stack traces.
 
 ## OpenAPI y la documentación integrada
 

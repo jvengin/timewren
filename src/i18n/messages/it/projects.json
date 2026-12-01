@@ -35,7 +35,6 @@
     "saveFailed": "Impossibile salvare i tipi di attività",
     "title": "Attività consentite",
     "description": "I collaboratori registrano il tempo per tipo di attività sotto il progetto nel foglio ore. Non selezionarne nessuna per consentire tutti i tipi di attività dell'organizzazione.",
-    "none": "L'organizzazione non ha ancora tipi di attività. Creali in Enterprise → Impostazioni.",
     "saving": "Salvataggio…",
     "save": "Salva attività",
     "allAllowedHint": "Tutti i tipi di attività sono consentiti",

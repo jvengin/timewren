@@ -81,9 +81,7 @@
   "cron": {
     "title": "Tarefas cron",
     "refresh": "Atualizar",
-    "never": "Nunca",
     "badge": {
-      "neverRun": "Nunca executada",
       "silent": "Silenciosa",
       "error": "Erro",
       "partial": "Parcial",

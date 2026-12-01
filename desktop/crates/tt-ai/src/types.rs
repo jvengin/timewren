@@ -81,6 +81,8 @@ impl ParsedAnswer {
 pub enum ProviderKind {
     /// Indbygget model i appens egen proces.
     LocalModel,
+    /// Apples Foundation Models (macOS 26+, Apple Intelligence). På maskinen.
+    AppleFoundationModel,
     Ollama,
     LmStudio,
     Jan,
@@ -98,6 +100,7 @@ impl ProviderKind {
     pub fn label(self) -> &'static str {
         match self {
             Self::LocalModel => "Indbygget model",
+            Self::AppleFoundationModel => "Apple Intelligence",
             Self::Ollama => "Ollama",
             Self::LmStudio => "LM Studio",
             Self::Jan => "Jan",

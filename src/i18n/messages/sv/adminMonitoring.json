@@ -81,9 +81,7 @@
   "cron": {
     "title": "Cron-jobb",
     "refresh": "Uppdatera",
-    "never": "Aldrig",
     "badge": {
-      "neverRun": "Aldrig körd",
       "silent": "Tyst",
       "error": "Fel",
       "partial": "Delvis",

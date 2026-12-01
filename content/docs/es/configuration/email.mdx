@@ -68,6 +68,8 @@ Funcionar sin correo y sin verificación significa que cualquiera que pueda acce
 
 ## Comprobar que el correo funciona
 
+Una vez configurado SMTP o Resend, abre Admin → Configuración → Instancia y elige **Enviar correo de prueba**. El mensaje se envía a la dirección de correo del administrador que ha iniciado sesión.
+
 Reinicia la aplicación después de cambiar `.env` (`docker compose up -d`) y después provoca un correo, por ejemplo invitando a un usuario o registrando una segunda cuenta. Observa el log:
 
 ```bash

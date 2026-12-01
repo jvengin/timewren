@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useModalDialog } from "../../hooks/useModalDialog";
+import { useNewTabSetting } from "../../hooks/useNewTabSetting";
 import {
   type LanguageSetting,
   LOCALES,
@@ -24,11 +25,12 @@ import {
   localeOptionLabel,
   useT,
 } from "../../i18n";
-import { nativeNewTabUrl } from "../../lib/native-newtab";
+import { NEWTAB_COMPANION_AVAILABLE } from "../../lib/newtab-companion";
 import { useOfflineStore } from "../../stores/offlineStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useSiteStore } from "../../stores/siteStore";
 import { InlineConfirm } from "./InlineConfirm";
+import { NewTabCompanionNote } from "./NewTabCompanionNote";
 import { ServerConnection } from "./ServerConnection";
 
 const IS_FIREFOX = import.meta.env.MODE === "firefox";
@@ -62,6 +64,44 @@ const reviewUrl = (locale: Locale) =>
 
 interface SettingsPanelProps {
   onClose: () => void;
+}
+
+/** Firefox: "Brug TimeTrack som ny fane", slået fra fra start. */
+function NewTabToggle() {
+  const { t } = useT();
+  const newTab = useNewTabSetting();
+  return (
+    <>
+      <label className="flex items-center justify-between p-3 bg-[var(--color-surface-sunken)] rounded-lg cursor-pointer">
+        <div className="flex items-center gap-3">
+          <LayoutGrid
+            size={18}
+            className="shrink-0 text-[var(--color-text-secondary)]"
+          />
+          <div>
+            <p className="text-sm font-medium text-[var(--color-text-primary)]">
+              {t("settings.newTab.useAsNewTab")}
+            </p>
+            <p className="text-xs text-[var(--color-text-tertiary)]">
+              {t("settings.newTab.useAsNewTabHint")}
+            </p>
+          </div>
+        </div>
+        <input
+          type="checkbox"
+          checked={newTab.checked}
+          onChange={(e) => void newTab.setEnabled(e.target.checked)}
+          className="w-5 h-5 shrink-0"
+        />
+      </label>
+
+      {newTab.denied && (
+        <p role="status" className="text-xs text-[var(--color-warning-text)]">
+          {t("settings.newTab.permissionDenied")}
+        </p>
+      )}
+    </>
+  );
 }
 
 export function SettingsPanel({ onClose }: SettingsPanelProps) {
@@ -376,50 +416,19 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
           )}
 
           {/* New Tab */}
-          {vis.nyfane && (
+          {vis.nyfane && (IS_FIREFOX || NEWTAB_COMPANION_AVAILABLE) && (
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-[var(--color-text-primary)]">
                 {t("settings.newTab.title")}
               </h3>
 
-              <label className="flex items-center justify-between p-3 bg-[var(--color-surface-sunken)] rounded-lg cursor-pointer">
-                <div className="flex items-center gap-3">
-                  <LayoutGrid
-                    size={18}
-                    className="shrink-0 text-[var(--color-text-secondary)]"
-                  />
-                  <div>
-                    <p className="text-sm font-medium text-[var(--color-text-primary)]">
-                      {t("settings.newTab.enable")}
-                    </p>
-                    <p className="text-xs text-[var(--color-text-tertiary)]">
-                      {t(
-                        nativeNewTabUrl()
-                          ? "settings.newTab.enableHintChrome"
-                          : "settings.newTab.enableHint",
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={settings.newTabEnabled}
-                  onChange={(e) =>
-                    updateSettings({ newTabEnabled: e.target.checked })
-                  }
-                  className="w-5 h-5 shrink-0"
-                />
-              </label>
-
-              {settings.newTabEnabled && (
-                <div className="ml-4 pl-4 border-l-2 border-[var(--color-border-default)] text-xs text-[var(--color-text-tertiary)]">
-                  <p>{t("settings.newTab.widgetsHint")}</p>
-                  <p className="mt-1">
-                    {t("settings.newTab.activeWidgets", {
-                      count: (settings.newTabWidgets || []).length,
-                    })}
-                  </p>
-                </div>
+              {/* Firefox: valget "Brug TimeTrack som ny fane". Chrome-buildet
+                  rører aldrig en ny fane; dér hører den lille udvidelse
+                  "TimeTrack Ny fane" til (Chrome Web Store-reglerne). */}
+              {IS_FIREFOX ? (
+                <NewTabToggle />
+              ) : (
+                <NewTabCompanionNote size="popup" />
               )}
             </div>
           )}

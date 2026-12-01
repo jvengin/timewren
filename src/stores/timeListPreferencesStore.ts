@@ -7,6 +7,7 @@ export type TimeListGroupBy =
   | "project"
   | "tag"
   | "task"
+  | "activity"
   | "none";
 
 export interface TimeListDefaultFilters {

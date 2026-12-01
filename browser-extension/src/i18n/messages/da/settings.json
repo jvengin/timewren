@@ -41,11 +41,11 @@
   },
   "newTab": {
     "title": "Ny fane",
-    "enable": "Åbn TimeTrack på nye faner",
-    "enableHint": "Slået fra får du en enkel side med søgefelt",
-    "enableHintChrome": "Slået fra får du Chromes egen nye fane, altid i Googles udgave, også hvis din standardsøgemaskine er en anden",
-    "widgetsHint": "Vælg widgets under indstillingerne på ny fane",
-    "activeWidgets": "Aktive widgets: {count}"
+    "useAsNewTab": "Brug TimeTrack som ny fane",
+    "useAsNewTabHint": "Nye faner viser oversigten. Browseren beder om adgang til dine faner, og du ser kort dens egen side først.",
+    "permissionDenied": "Uden adgang til fanerne kan nye faner ikke vise oversigten.",
+    "companionHint": "Vil du have TimeTrack på nye faner i Chrome, installerer du den lille udvidelse TimeTrack Ny fane. Denne udvidelse rører ikke din nye fane.",
+    "companionLink": "Få TimeTrack Ny fane"
   },
   "calendar": {
     "title": "Kalender",
@@ -57,7 +57,7 @@
   "goal": {
     "title": "Dagligt mål",
     "hours": "Dagligt timemål",
-    "hoursHint": "Bruges i dagens fremgangslinje i popup'en og på ny fane"
+    "hoursHint": "Bruges i dagens fremgangslinje i popup'en og på oversigten"
   },
   "reminder": {
     "title": "Daglig påmindelse",

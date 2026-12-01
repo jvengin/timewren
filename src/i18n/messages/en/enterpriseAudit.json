@@ -58,6 +58,7 @@
     "dpa_accepted": "Data processing agreement accepted",
     "mcp_app_connected": "AI app connected",
     "mcp_app_revoked": "AI app disconnected",
+    "ai_settings_updated": "AI settings changed",
     "work_plan_created": "Work plan created",
     "work_plan_updated": "Work plan changed",
     "work_plan_archived": "Work plan archived",

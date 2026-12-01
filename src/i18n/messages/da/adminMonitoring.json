@@ -1,4 +1,37 @@
 {
+  "statusNow": {
+    "title": "Status lige nu",
+    "green": "Normal",
+    "amber": "Kræver opmærksomhed",
+    "red": "Kritisk",
+    "off": "Inaktiv",
+    "info": "Information",
+    "loading": "Indlæser status…",
+    "unavailable": "Den aktuelle status er utilgængelig.",
+    "cron": {
+      "label": "Planlagte kørsler",
+      "details": "{silent} tavse, {failedCrons} fejlede, {partialCrons} delvise"
+    },
+    "mail": {
+      "label": "Mail · seneste 24 timer",
+      "details": "{bounces} afviste af {sentMails} sendte, {complaints} klager"
+    },
+    "billing": {
+      "label": "Betalingswebhooks · seneste 24 timer",
+      "details": "{failedWebhooks} fejlede, {reviewWebhooks} til gennemgang"
+    },
+    "stability": {
+      "label": "Åbne stabilitetsfund",
+      "details": "{findings} åbne, {criticalFindings} kritiske"
+    },
+    "electric": {
+      "label": "Electric"
+    },
+    "desktop": {
+      "label": "Desktop-synkronisering",
+      "details": "{staleDesktop} af {recentDesktop} enheder, der var aktive de seneste 7 dage, har ikke synkroniseret i 24 timer"
+    }
+  },
   "page": {
     "title": "Monitoring",
     "healthy": "{score}% sund",
@@ -12,10 +45,12 @@
       "activeSessions": "Aktive sessions",
       "sessions24h": "Sessions sidste 24t",
       "activeTimers": "Aktive timers",
-      "emailsSent7d": "Emails sendt (7d)"
+      "emailsSent7d": "Emails sendt (7d)",
+      "emailsSent24h": "Sendte mails (24 timer)"
     },
     "cronHealth": {
       "title": "Cron Job Health (7 dage)",
+      "title24h": "Cronstatus (24 timer)",
       "runs": "Koersler",
       "ok": "ok",
       "errors": "fejl",
@@ -81,9 +116,8 @@
   "cron": {
     "title": "Cron-jobs",
     "refresh": "Opdater",
-    "never": "Aldrig",
     "badge": {
-      "neverRun": "Aldrig kørt",
+      "noRunInWindow": "Ingen kørsel i {days} dage",
       "silent": "Stille",
       "error": "Fejl",
       "partial": "Delvis",

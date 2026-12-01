@@ -1,0 +1,26 @@
+{
+  "extName": {
+    "message": "TimeTrack New Tab",
+    "description": "The extension's name in the Chrome Web Store"
+  },
+  "extDescription": {
+    "message": "Shows the overview from the TimeTrack extension when you open a new tab in Chrome.",
+    "description": "Short description (132 characters at most)"
+  },
+  "frameTitle": {
+    "message": "TimeTrack overview",
+    "description": "Title of the frame with the overview (for screen readers)"
+  },
+  "missingTitle": {
+    "message": "The TimeTrack extension is missing or too old",
+    "description": "Heading when the TimeTrack extension cannot be found or is older than 2.9.1"
+  },
+  "missingText": {
+    "message": "This new tab shows the overview from the TimeTrack extension, but it cannot be found or it is too old. Install or turn on the TimeTrack extension and update it to version 2.9.1 or later, then open a new tab again.",
+    "description": "Explanation when the TimeTrack extension is not installed, turned off or older than 2.9.1 (the first version that allows this extension)"
+  },
+  "missingLink": {
+    "message": "Open TimeTrack in the Chrome Web Store",
+    "description": "Link to the TimeTrack extension"
+  }
+}

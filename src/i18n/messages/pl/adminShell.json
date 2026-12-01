@@ -23,7 +23,8 @@
     "onboardingFunnel": "Lejek wdrożenia",
     "scenarios": "Scenariusze",
     "security": "Bezpieczeństwo",
-    "gdpr": "RODO"
+    "gdpr": "RODO",
+    "betaSignups": "Zapisy na beta"
   },
   "sections": {
     "insights": "Wglądy",
@@ -91,20 +92,5 @@
     "updated": "Zaktualizowano {ago}",
     "auto": "(automatyczne odświeżanie co {seconds} s)",
     "refresh": "Odśwież"
-  },
-  "legacy": {
-    "adminPanel": "Panel administratora",
-    "supporterPanel": "Panel wsparcia",
-    "adminDesc": "Masz pełny dostęp administratora. Wszystkie działania są rejestrowane automatycznie.",
-    "supporterDesc": "Masz dostęp wsparcia. Możesz pomagać użytkownikom, ale twój dostęp do danych wrażliwych jest ograniczony.",
-    "auditActive": "Dziennik audytu aktywny",
-    "tabs": {
-      "overview": "Przegląd",
-      "email": "E-mail",
-      "analytics": "Analityka",
-      "finance": "Finanse",
-      "traffic": "Ruch",
-      "betaSignups": "Zapisy na beta"
-    }
   }
 }

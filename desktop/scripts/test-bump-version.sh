@@ -37,8 +37,10 @@ n_lock=$(diff "$work/lock.before" "$work/repo/Cargo.lock" | grep -c '^>' || true
 n_toml=$(diff "$work/toml.before" "$work/repo/crates/tt-app/Cargo.toml" | grep -c '^>' || true)
 if [[ "$n_lock" == 1 && "$n_toml" == 1 ]]; then ok "kun én linje ændret i hver fil"
 else bad "ændrede linjer: lock=$n_lock toml=$n_toml"; fi
-# Afhængigheder med version = "..." i Cargo.toml er urørte.
-if grep -q 'gpui-kit = { version = "=0.8.1" }' "$work/repo/crates/tt-app/Cargo.toml"; then
+# Afhængigheder med version = "..." i Cargo.toml er urørte (sammenlignet med
+# kopien før, så testen ikke skal rettes ved hver gpui-kit-opdatering).
+dep_before=$(grep '^gpui-kit = { version = "=' "$work/toml.before" || true)
+if [[ -n "$dep_before" ]] && grep -qxF "$dep_before" "$work/repo/crates/tt-app/Cargo.toml"; then
   ok "afhængigheder urørte"; else bad "afhængigheder ændret"; fi
 
 # 2. Forudgivelse og derefter den endelige version.

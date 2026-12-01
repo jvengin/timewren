@@ -5,7 +5,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createElement } from "react";
 import { InvoiceEmail } from "@/components/email/InvoiceEmail";
 import { tr } from "@/i18n/server-text";
-import { requireInvoiceRouteAccess } from "@/lib/auth/route-guards";
+import {
+  requireInvoiceRouteAccess,
+  routeCanAccessClient,
+} from "@/lib/auth/route-guards";
 import { db } from "@/lib/db";
 import { invoices, sentEmails } from "@/lib/db/schema";
 import { mailT } from "@/lib/email/locale";
@@ -102,10 +105,25 @@ export async function POST(
           ? eq(invoices.organizationId, orgId)
           : eq(invoices.userId, userId),
       ),
-      columns: { id: true, invoiceNumber: true },
+      columns: { id: true, invoiceNumber: true, clientId: true },
       with: { client: { columns: { email: true } } },
     });
     if (!preInvoice) {
+      return NextResponse.json(
+        { error: await tr("serverErrors", "common.invoiceNotFound") },
+        { status: 404 },
+      );
+    }
+
+    // Per-member client access, as invoices.getById: same answer as an
+    // unknown id, so a restricted member cannot probe other clients.
+    if (
+      !(await routeCanAccessClient({
+        userId,
+        orgId,
+        clientId: preInvoice.clientId,
+      }))
+    ) {
       return NextResponse.json(
         { error: await tr("serverErrors", "common.invoiceNotFound") },
         { status: 404 },

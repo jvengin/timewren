@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { eq, sql } from "drizzle-orm";
-import { isAIEnabled, parseEmailToTask } from "@/lib/ai";
+import { isAIAvailable, parseEmailToTask } from "@/lib/ai";
 import { detectInjectionAttempt } from "@/lib/ai/sanitize";
 import { classifyEmail } from "@/lib/ai/task-parser";
 import { resolvePrimaryOrgId } from "@/lib/auth/active-org";
@@ -176,10 +176,11 @@ export async function processInboundEmail(
   }
 
   // Check user's AI autonomy setting
+  // Mailindhold er kundedata: kun med org-samtykke og en model (#1355)
   let useAI =
-    isAIEnabled() &&
     user.aiAutonomyLevel !== "manual" &&
-    user.aiEmailProcessing !== false;
+    user.aiEmailProcessing !== false &&
+    (await isAIAvailable(user.id));
 
   // Run rule-based classification for baseline priority/deadline extraction.
   // Note: isActionable is intentionally NOT checked here — inbound emails are

@@ -1,46 +1,153 @@
-import { and, avg, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  EXPECTED_INTERVAL_MINUTES,
-  EXPECTED_JOB_NAMES,
-  isJobSilent,
-} from "@/lib/cron/expected-schedule";
+  type CronOverviewDbRow,
+  cronOverviewQuery,
+  toCronOverview,
+} from "@/lib/admin/cron-overview";
+import {
+  emailProblemFilter,
+  summarizeEmailStatuses,
+} from "@/lib/admin/email-health";
+import {
+  classifyStatusNow,
+  DESKTOP_RECENT_HOURS,
+  DESKTOP_STALE_HOURS,
+  probeElectric,
+  STATUS_HOUR_MS,
+} from "@/lib/admin/status-now";
+import { EXPECTED_JOB_NAMES, isJobSilent } from "@/lib/cron/expected-schedule";
+import {
+  cronLogCutoff,
+  getCronLogRetentionDays,
+} from "@/lib/cron/log-retention";
 import {
   cronJobLogs,
-  emailDeliveryLogs,
+  desktopDevices,
+  emailEvents,
+  sentEmails,
   sessions,
+  stabilityFindings,
   timerStates,
+  webhookEvents,
 } from "@/lib/db/schema";
-import { parseDbTimestamp } from "@/lib/time/db-timestamp";
 import { adminProcedure, router, supporterProcedure } from "../../trpc";
 import { logAdminAction } from "./shared";
 
 export const adminMonitoringRouter = router({
+  getStatusNow: adminProcedure.query(async ({ ctx }) => {
+    const now = Date.now();
+    const ago = (hours: number) => new Date(now - hours * STATUS_HOUR_MS);
+    const since = ago(24);
+    const [runs, mail, sent, billing, stability, desktop, electric] =
+      await Promise.all([
+        // Same bounded LATERAL lookup as the cron overview (#1367): one
+        // index probe per job on (job_name, started_at) inside the retention
+        // window, instead of sorting every logged run on each refresh.
+        ctx.db.execute(
+          cronOverviewQuery(
+            EXPECTED_JOB_NAMES,
+            new Date(now),
+            cronLogCutoff(new Date(now)),
+          ),
+        ),
+        ctx.db
+          .select({
+            status: emailEvents.eventType,
+            total:
+              sql<number>`count(distinct ${emailEvents.resendEmailId})`.mapWith(
+                Number,
+              ),
+          })
+          .from(emailEvents)
+          .where(
+            and(
+              gte(emailEvents.occurredAt, since),
+              inArray(emailEvents.eventType, ["bounced", "complained"]),
+            ),
+          )
+          .groupBy(emailEvents.eventType),
+        ctx.db
+          .select({ total: count() })
+          .from(sentEmails)
+          .where(gte(sentEmails.sentAt, since)),
+        ctx.db
+          .select({ status: webhookEvents.status, total: count() })
+          .from(webhookEvents)
+          .where(
+            and(
+              gte(webhookEvents.processedAt, since),
+              inArray(webhookEvents.source, ["stripe", "alunta"]),
+              inArray(webhookEvents.status, ["error", "needs_review"]),
+            ),
+          )
+          .groupBy(webhookEvents.status),
+        ctx.db
+          .select({ severity: stabilityFindings.severity, total: count() })
+          .from(stabilityFindings)
+          .where(eq(stabilityFindings.status, "open"))
+          .groupBy(stabilityFindings.severity),
+        ctx.db
+          .select({
+            recent: count(),
+            stale:
+              sql<number>`count(*) filter (where ${lt(desktopDevices.lastSyncAt, ago(DESKTOP_STALE_HOURS))})`.mapWith(
+                Number,
+              ),
+          })
+          .from(desktopDevices)
+          .where(gte(desktopDevices.lastSyncAt, ago(DESKTOP_RECENT_HOURS))),
+        probeElectric(),
+      ]);
+
+    const jobs = toCronOverview(
+      EXPECTED_JOB_NAMES,
+      runs as unknown as CronOverviewDbRow[],
+    );
+    const silent = jobs.filter(({ jobName, lastRunAt }) => {
+      // ai-suggestions runs Monday to Friday.
+      if (jobName === "ai-suggestions" && lastRunAt)
+        return now - lastRunAt.getTime() > 96 * STATUS_HOUR_MS;
+      return isJobSilent(jobName, lastRunAt);
+    }).length;
+    const counts = {
+      silent,
+      failedCrons: jobs.filter((job) => job.lastStatus === "error").length,
+      partialCrons: jobs.filter((job) => job.lastStatus === "partial").length,
+      bounces: mail.find((row) => row.status === "bounced")?.total ?? 0,
+      sentMails: sent[0]?.total ?? 0,
+      complaints: mail.find((row) => row.status === "complained")?.total ?? 0,
+      failedWebhooks: billing.find((row) => row.status === "error")?.total ?? 0,
+      reviewWebhooks:
+        billing.find((row) => row.status === "needs_review")?.total ?? 0,
+      findings: stability.reduce((total, row) => total + row.total, 0),
+      criticalFindings:
+        stability.find((row) => row.severity === "critical")?.total ?? 0,
+      electric,
+      recentDesktop: desktop[0]?.recent ?? 0,
+      staleDesktop: desktop[0]?.stale ?? 0,
+    };
+    return { ...classifyStatusNow(counts), counts };
+  }),
+
   // ============================================
   // Cron Job Monitoring
-  // Supporters can view
   // ============================================
 
-  getCronJobLogs: supporterProcedure
+  getCronJobLogs: adminProcedure
     .input(
       z.object({
         limit: z.number().min(1).max(100).default(50),
         offset: z.number().min(0).default(0),
         jobName: z.string().optional(),
         status: z.enum(["success", "error", "partial"]).optional(),
+        // The cron page's run panel polls every 30 s and needs only the
+        // latest runs: skip the audit row, COUNT(*) and DISTINCT job_name,
+        // which scan the whole table (same bounded read as before #1365).
+        runsOnly: z.boolean().default(false),
       }),
     )
     .query(async ({ ctx, input }) => {
-      // Log this action
-      await logAdminAction(
-        ctx.db,
-        ctx.session.user.id,
-        "view_cron_job_logs",
-        null,
-        { limit: input.limit, jobName: input.jobName },
-        ctx.headers,
-      );
-
       const conditions = [];
       if (input.jobName) {
         conditions.push(eq(cronJobLogs.jobName, input.jobName));
@@ -52,13 +159,36 @@ export const adminMonitoringRouter = router({
       const whereClause =
         conditions.length > 0 ? and(...conditions) : undefined;
 
-      const logs = await ctx.db
-        .select()
-        .from(cronJobLogs)
-        .where(whereClause)
-        .orderBy(desc(cronJobLogs.startedAt))
-        .limit(input.limit)
-        .offset(input.offset);
+      const readLogs = () =>
+        ctx.db
+          .select()
+          .from(cronJobLogs)
+          .where(whereClause)
+          .orderBy(desc(cronJobLogs.startedAt))
+          .limit(input.limit)
+          .offset(input.offset);
+
+      if (input.runsOnly) {
+        return {
+          logs: await readLogs(),
+          total: null,
+          jobNames: null,
+          limit: input.limit,
+          offset: input.offset,
+        };
+      }
+
+      // Log this action
+      await logAdminAction(
+        ctx.db,
+        ctx.session.user.id,
+        "view_cron_job_logs",
+        null,
+        { limit: input.limit, jobName: input.jobName },
+        ctx.headers,
+      );
+
+      const logs = await readLogs();
 
       const totalQuery = ctx.db.select({ count: count() }).from(cronJobLogs);
       const totalCount = whereClause
@@ -74,102 +204,6 @@ export const adminMonitoringRouter = router({
         logs,
         total: totalCount[0]?.count ?? 0,
         jobNames: jobNames.map((j) => j.jobName),
-        limit: input.limit,
-        offset: input.offset,
-      };
-    }),
-
-  // ============================================
-  // Email Delivery Stats
-  // Supporters can view
-  // ============================================
-
-  getEmailDeliveryStats: supporterProcedure
-    .input(
-      z.object({
-        limit: z.number().min(1).max(100).default(50),
-        offset: z.number().min(0).default(0),
-        templateType: z.string().optional(),
-        status: z.enum(["sent", "delivered", "bounced", "failed"]).optional(),
-        daysBack: z.number().min(1).max(90).default(7),
-      }),
-    )
-    .query(async ({ ctx, input }) => {
-      // Log this action
-      await logAdminAction(
-        ctx.db,
-        ctx.session.user.id,
-        "view_email_delivery_stats",
-        null,
-        { limit: input.limit, templateType: input.templateType },
-        ctx.headers,
-      );
-
-      const conditions = [
-        gte(
-          emailDeliveryLogs.sentAt,
-          new Date(Date.now() - input.daysBack * 24 * 60 * 60 * 1000),
-        ),
-      ];
-      if (input.templateType) {
-        conditions.push(eq(emailDeliveryLogs.templateType, input.templateType));
-      }
-      if (input.status) {
-        conditions.push(eq(emailDeliveryLogs.status, input.status));
-      }
-
-      const whereClause = and(...conditions);
-
-      const logs = await ctx.db
-        .select({
-          id: emailDeliveryLogs.id,
-          to: emailDeliveryLogs.to,
-          subject: emailDeliveryLogs.subject,
-          templateType: emailDeliveryLogs.templateType,
-          status: emailDeliveryLogs.status,
-          errorMessage: emailDeliveryLogs.errorMessage,
-          sentAt: emailDeliveryLogs.sentAt,
-          deliveredAt: emailDeliveryLogs.deliveredAt,
-          bouncedAt: emailDeliveryLogs.bouncedAt,
-        })
-        .from(emailDeliveryLogs)
-        .where(whereClause)
-        .orderBy(desc(emailDeliveryLogs.sentAt))
-        .limit(input.limit)
-        .offset(input.offset);
-
-      // Get aggregated stats
-      const [totalCount, statusCounts] = await Promise.all([
-        ctx.db
-          .select({ count: count() })
-          .from(emailDeliveryLogs)
-          .where(whereClause),
-        ctx.db
-          .select({
-            status: emailDeliveryLogs.status,
-            count: count(),
-          })
-          .from(emailDeliveryLogs)
-          .where(whereClause)
-          .groupBy(emailDeliveryLogs.status),
-      ]);
-
-      // Get template types for filter
-      const templateTypes = await ctx.db
-        .selectDistinct({ templateType: emailDeliveryLogs.templateType })
-        .from(emailDeliveryLogs);
-
-      return {
-        logs,
-        total: totalCount[0]?.count ?? 0,
-        stats: {
-          sent: statusCounts.find((s) => s.status === "sent")?.count ?? 0,
-          delivered:
-            statusCounts.find((s) => s.status === "delivered")?.count ?? 0,
-          bounced: statusCounts.find((s) => s.status === "bounced")?.count ?? 0,
-          failed: statusCounts.find((s) => s.status === "failed")?.count ?? 0,
-        },
-        templateTypes: templateTypes.map((t) => t.templateType),
         limit: input.limit,
         offset: input.offset,
       };
@@ -242,12 +276,12 @@ export const adminMonitoringRouter = router({
       // Email delivery last 24h
       ctx.db
         .select({
-          status: emailDeliveryLogs.status,
+          status: sentEmails.latestStatus,
           count: count(),
         })
-        .from(emailDeliveryLogs)
-        .where(gte(emailDeliveryLogs.sentAt, twentyFourHoursAgo))
-        .groupBy(emailDeliveryLogs.status),
+        .from(sentEmails)
+        .where(gte(sentEmails.sentAt, twentyFourHoursAgo))
+        .groupBy(sentEmails.latestStatus),
       // Active sessions
       ctx.db
         .select({ count: count() })
@@ -260,10 +294,8 @@ export const adminMonitoringRouter = router({
     const cronErrorCount = Number(cronErrors?.count ?? 0);
 
     const emailTotal = emailResults.reduce((s, r) => s + Number(r.count), 0);
-    const emailFailed = emailResults.find((r) => r.status === "failed");
-    const emailBounced = emailResults.find((r) => r.status === "bounced");
-    const emailFailCount =
-      Number(emailFailed?.count ?? 0) + Number(emailBounced?.count ?? 0);
+    const emailSummary = summarizeEmailStatuses(emailResults);
+    const emailFailCount = emailSummary.failed + emailSummary.bounced;
 
     const cronHealthPct =
       cronTotal > 0
@@ -294,44 +326,6 @@ export const adminMonitoringRouter = router({
     };
   }),
 
-  getCronJobHealth: supporterProcedure.query(async ({ ctx }) => {
-    const result = await ctx.db.execute(sql`
-      SELECT
-        job_name,
-        COUNT(*) as total_runs,
-        COUNT(*) FILTER (WHERE status = 'success') as successes,
-        COUNT(*) FILTER (WHERE status = 'error') as errors,
-        AVG(duration_ms) as avg_duration,
-        MAX(started_at) as last_run
-      FROM cron_job_logs
-      WHERE started_at >= NOW() - INTERVAL '7 days'
-      GROUP BY job_name
-      ORDER BY job_name
-    `);
-
-    return (
-      result as unknown as Array<{
-        job_name: string;
-        total_runs: number;
-        successes: number;
-        errors: number;
-        avg_duration: number;
-        last_run: Date | string | null;
-      }>
-    ).map((r) => ({
-      jobName: r.job_name,
-      totalRuns: Number(r.total_runs),
-      successes: Number(r.successes),
-      errors: Number(r.errors),
-      successRate:
-        Number(r.total_runs) > 0
-          ? Math.round((Number(r.successes) / Number(r.total_runs)) * 100)
-          : 0,
-      avgDurationMs: Math.round(Number(r.avg_duration ?? 0)),
-      lastRun: parseDbTimestamp(r.last_run),
-    }));
-  }),
-
   getErrorSummary: supporterProcedure
     .input(z.object({ daysBack: z.number().min(1).max(90).default(7) }))
     .query(async ({ ctx, input }) => {
@@ -358,20 +352,15 @@ export const adminMonitoringRouter = router({
           .groupBy(cronJobLogs.jobName, cronJobLogs.errorMessage),
         ctx.db
           .select({
-            status: emailDeliveryLogs.status,
+            status: sentEmails.latestStatus,
             count: count(),
-            lastOccurrence: sql<Date>`MAX(${emailDeliveryLogs.sentAt})`.mapWith(
-              emailDeliveryLogs.sentAt,
+            lastOccurrence: sql<Date>`MAX(${sentEmails.sentAt})`.mapWith(
+              sentEmails.sentAt,
             ),
           })
-          .from(emailDeliveryLogs)
-          .where(
-            and(
-              gte(emailDeliveryLogs.sentAt, since),
-              inArray(emailDeliveryLogs.status, ["failed", "bounced"]),
-            ),
-          )
-          .groupBy(emailDeliveryLogs.status),
+          .from(sentEmails)
+          .where(and(gte(sentEmails.sentAt, since), emailProblemFilter))
+          .groupBy(sentEmails.latestStatus),
       ]);
 
       return {
@@ -396,136 +385,28 @@ export const adminMonitoringRouter = router({
 
   /**
    * Returns one row per *expected* cron job (from EXPECTED_INTERVAL_MINUTES).
-   * Includes last-run time, 24-hour run/error counts, avg duration, and a
-   * "isSilent" flag for jobs that haven't run within 2× their expected interval.
+   * Includes last-run time, 24-hour run/success/error counts, success rate,
+   * avg duration, and a "isSilent" flag for jobs that haven't run within 2×
+   * their expected interval. Shared by the cron page and the health tab on
+   * the monitoring page (#1365).
    */
   getCronJobsOverview: adminProcedure.query(async ({ ctx }) => {
-    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-
-    // Per-job aggregates for the last 24 h
-    const recentStats = await ctx.db
-      .select({
-        jobName: cronJobLogs.jobName,
-        runsLast24h: count(),
-        errorsLast24h: sql<number>`COUNT(*) FILTER (WHERE ${cronJobLogs.status} = 'error')`,
-        avgDurationMs: avg(cronJobLogs.durationMs),
-      })
-      .from(cronJobLogs)
-      .where(gte(cronJobLogs.startedAt, twentyFourHoursAgo))
-      .groupBy(cronJobLogs.jobName);
-
-    // Latest run (any time) per job
-    const latestRuns = await ctx.db
-      .select({
-        jobName: cronJobLogs.jobName,
-        lastRunAt: sql<Date>`MAX(${cronJobLogs.startedAt})`.mapWith(
-          cronJobLogs.startedAt,
-        ),
-      })
-      .from(cronJobLogs)
-      .groupBy(cronJobLogs.jobName);
-
-    // Latest status per job — fetch the single most recent row per job name
-    const latestStatuses = await ctx.db
-      .select({
-        jobName: cronJobLogs.jobName,
-        status: cronJobLogs.status,
-        startedAt: cronJobLogs.startedAt,
-        errorMessage: cronJobLogs.errorMessage,
-      })
-      .from(cronJobLogs)
-      .where(
-        sql`(${cronJobLogs.jobName}, ${cronJobLogs.startedAt}) IN (
-          SELECT job_name, MAX(started_at)
-          FROM cron_job_logs
-          GROUP BY job_name
-        )`,
-      );
-
-    // Index by job name
-    const statsByJob = Object.fromEntries(
-      recentStats.map((r) => [r.jobName, r]),
-    );
-    const latestRunByJob = Object.fromEntries(
-      latestRuns.map((r) => [r.jobName, r.lastRunAt]),
-    );
-    const latestStatusByJob = Object.fromEntries(
-      latestStatuses.map((r) => [r.jobName, r]),
-    );
-
-    return EXPECTED_JOB_NAMES.map((jobName) => {
-      const stats = statsByJob[jobName];
-      const lastRunAt = latestRunByJob[jobName] ?? null;
-      const latestStatus = latestStatusByJob[jobName] ?? null;
-      const expectedIntervalMinutes = EXPECTED_INTERVAL_MINUTES[jobName] ?? 0;
-
-      return {
-        jobName,
-        expectedIntervalMinutes,
-        lastRunAt: lastRunAt ? new Date(lastRunAt) : null,
-        lastStatus: latestStatus?.status ?? null,
-        lastErrorMessage: latestStatus?.errorMessage ?? null,
-        runsLast24h: Number(stats?.runsLast24h ?? 0),
-        errorsLast24h: Number(stats?.errorsLast24h ?? 0),
-        avgDurationMs: stats?.avgDurationMs
-          ? Math.round(Number(stats.avgDurationMs))
-          : null,
-        isSilent: isJobSilent(jobName, lastRunAt ? new Date(lastRunAt) : null),
-        isEverRun: lastRunAt !== null,
-      };
-    });
-  }),
-
-  /**
-   * Returns the last N log rows for a specific cron job.
-   */
-  getCronJobRuns: adminProcedure
-    .input(
-      z.object({
-        jobName: z.string(),
-        limit: z.number().min(1).max(100).default(50),
-      }),
-    )
-    .query(async ({ ctx, input }) => {
-      return ctx.db
-        .select()
-        .from(cronJobLogs)
-        .where(eq(cronJobLogs.jobName, input.jobName))
-        .orderBy(desc(cronJobLogs.startedAt))
-        .limit(input.limit);
-    }),
-
-  // =========================================================================
-  // Calendar Health Overview
-  // =========================================================================
-
-  getCalendarHealth: supporterProcedure.query(async ({ ctx }) => {
-    const allConnections = await ctx.db.query.calendarConnections.findMany();
-
+    // One bounded query: two index probes per job on (job_name, started_at)
+    // inside the retention window (#1367), instead of three GROUP BYs where
+    // two read every row ever logged. Polled every 30 s by the cron page.
     const now = new Date();
-    const healthy = allConnections.filter((c) => c.syncEnabled && !c.syncError);
-    const errored = allConnections.filter(
-      (c) => c.syncEnabled && !!c.syncError,
+    const windowDays = getCronLogRetentionDays();
+    const rows = await ctx.db.execute(
+      cronOverviewQuery(
+        EXPECTED_JOB_NAMES,
+        now,
+        cronLogCutoff(now, windowDays),
+      ),
     );
-    const disabled = allConnections.filter((c) => !c.syncEnabled);
-    const inBackoff = allConnections.filter(
-      (c) => c.syncDisabledUntil && new Date(c.syncDisabledUntil) > now,
+    return toCronOverview(
+      EXPECTED_JOB_NAMES,
+      rows as unknown as CronOverviewDbRow[],
+      windowDays,
     );
-
-    return {
-      total: allConnections.length,
-      healthy: healthy.length,
-      errored: errored.length,
-      disabled: disabled.length,
-      inBackoff: inBackoff.length,
-      errors: errored.map((c) => ({
-        userId: c.userId,
-        provider: c.provider,
-        providerAccountId: c.providerAccountId,
-        error: c.syncError,
-        failures: c.consecutiveSyncFailures || 0,
-        lastSynced: c.lastSynced,
-      })),
-    };
   }),
 });

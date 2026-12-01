@@ -10,6 +10,7 @@ import {
   prepaidUsage,
   recurringInvoices,
 } from "@/lib/db/schema";
+import { clientVatTreatmentSql } from "@/lib/invoices/client-vat-treatment";
 import { draftInvoiceNumber } from "@/lib/invoices/draft-number";
 import { getOrgLanguage } from "@/lib/org/region.server";
 import { generateRecurringInvoiceInTx } from "@/lib/recurring-invoices/generate";
@@ -177,6 +178,7 @@ export async function renewPackageInTx(
         status: "draft",
         issueDate: now,
         dueDate: addDays(now, clientRow?.paymentTermsDays ?? 14),
+        vatTreatment: clientVatTreatmentSql(locked.clientId),
         notes:
           opts?.invoiceNote ??
           `Automatisk fornyelse af klippekort "${locked.name}"`,

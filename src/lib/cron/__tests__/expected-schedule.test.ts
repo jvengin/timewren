@@ -66,8 +66,8 @@ describe("isJobSilent", () => {
 // ─── EXPECTED_INTERVAL_MINUTES ────────────────────────────────────────────────
 
 describe("EXPECTED_INTERVAL_MINUTES", () => {
-  it("contains all 48 expected job names", () => {
-    expect(EXPECTED_JOB_NAMES).toHaveLength(48);
+  it("contains all 49 expected job names", () => {
+    expect(EXPECTED_JOB_NAMES).toHaveLength(49);
     expect(EXPECTED_INTERVAL_MINUTES["compliance-forecast"]).toBe(7 * 24 * 60);
   });
 

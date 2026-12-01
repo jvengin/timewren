@@ -47,6 +47,10 @@
       "label": "Tags",
       "description": "Organisér tidsregistreringer, projekter og kunder"
     },
+    "settings_activity-types": {
+      "label": "Aktivitetstyper",
+      "description": "Faste opgavetyper til tidsregistrering på alle kunder"
+    },
     "enterprise_settings": {
       "label": "Enterprise-indstillinger",
       "description": "Arbejdstid, fravær, ferie, løn og login"

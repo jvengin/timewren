@@ -81,9 +81,7 @@
   "cron": {
     "title": "Zadania cron",
     "refresh": "Odśwież",
-    "never": "Nigdy",
     "badge": {
-      "neverRun": "Nigdy nie uruchomiono",
       "silent": "Brak aktywności",
       "error": "Błąd",
       "partial": "Częściowo",

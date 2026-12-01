@@ -5,14 +5,33 @@ import {
   desc,
   eq,
   gte,
-  lt,
   lte,
   notInArray,
+  type SQL,
   type SQLWrapper,
   sql,
   sum,
 } from "drizzle-orm";
 import { z } from "zod";
+import { type BrandFilter, brandFilterSchema } from "@/lib/admin/brand-filter";
+import { brandCondition } from "@/lib/admin/brand-filter-sql";
+import {
+  ACTIVATION_WINDOW_DAYS,
+  activatedSql,
+  signupPopulation,
+  signupWindowStart,
+} from "@/lib/admin/metric-definitions";
+import {
+  assembleRetentionCohorts,
+  cohortMonths,
+  type RetentionCohortRow,
+  retentionCohortsQuery,
+} from "@/lib/admin/retention-cohorts";
+import {
+  auditDetailsForRole,
+  ipForRole,
+  nameForRole,
+} from "@/lib/admin/supporter-view";
 import { sessionOrganizationIdSql } from "@/lib/auth/active-org";
 import {
   adminActivityLogs,
@@ -31,7 +50,10 @@ import {
   users,
 } from "@/lib/db/schema";
 import { syntheticUserIds } from "@/lib/synthetic-users";
-import { excludeTestOrganization, excludeTestUsers } from "@/lib/test-accounts";
+import {
+  excludeDemoAndTestUsers,
+  excludeTestOrganization,
+} from "@/lib/test-accounts";
 import {
   addMonthsToDateStr,
   copenhagenDayStart,
@@ -43,15 +65,34 @@ import { parseDbTimestamp } from "@/lib/time/db-timestamp";
 import { adminProcedure, router, supporterProcedure } from "../../trpc";
 import { logAdminAction } from "./shared";
 
-const metricsInput = z
-  .object({ includeTestAccounts: z.boolean().optional() })
-  .optional();
+/** Every metric procedure takes the test-account and brand filters. */
+const metricFilterFields = {
+  includeTestAccounts: z.boolean().optional(),
+  brand: brandFilterSchema,
+};
+const metricsInput = z.object(metricFilterFields).optional();
 const metricsProcedure = supporterProcedure.input(metricsInput);
 
-function accountFilters(input?: { includeTestAccounts?: boolean }) {
+function withBrand(population: SQL, brand: SQL | undefined): SQL {
+  return brand ? sql`(${population} and ${brand})` : population;
+}
+
+function accountFilters(input?: {
+  includeTestAccounts?: boolean;
+  brand?: BrandFilter;
+}) {
   const include = input?.includeTestAccounts;
   return {
-    realUsers: excludeTestUsers(include),
+    // Usage, revenue and engagement metrics: demo rows are always out, test
+    // accounts unless the filter is on, and only the selected brand's users
+    // (users.brand). Staff stay in: their own work is real usage.
+    realUsers: withBrand(
+      excludeDemoAndTestUsers(include),
+      brandCondition(input?.brand),
+    ),
+    // Sign-up, activation and cohort counts: the sign-up population
+    // (metric-definitions.ts), which also leaves staff out (#1382)
+    signupUsers: signupPopulation(include, input?.brand),
     realOrganization: (id: SQLWrapper) => excludeTestOrganization(id, include),
   };
 }
@@ -66,7 +107,7 @@ export const adminAnalyticsRouter = router({
   // ============================================
 
   getSystemStats: metricsProcedure.query(async ({ ctx, input }) => {
-    const { realUsers, realOrganization } = accountFilters(input);
+    const { realUsers, signupUsers, realOrganization } = accountFilters(input);
     // Log this action
     await logAdminAction(
       ctx.db,
@@ -94,10 +135,7 @@ export const adminAnalyticsRouter = router({
       // Flagged users
       flaggedUserCount,
     ] = await Promise.all([
-      ctx.db
-        .select({ count: count() })
-        .from(users)
-        .where(and(eq(users.isDemo, false), realUsers)),
+      ctx.db.select({ count: count() }).from(users).where(realUsers),
       ctx.db
         .select({ count: sql<number>`count(distinct ${organizations.id})` })
         .from(sessions)
@@ -109,7 +147,6 @@ export const adminAnalyticsRouter = router({
         .where(
           and(
             gte(sessions.createdAt, new Date(Date.now() - 30 * 86_400_000)),
-            eq(users.isDemo, false),
             realUsers,
             realOrganization(organizations.id),
           ),
@@ -118,57 +155,27 @@ export const adminAnalyticsRouter = router({
         .select({ count: count() })
         .from(clients)
         .leftJoin(users, eq(clients.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(clients.organizationId),
-          ),
-        ),
+        .where(and(realUsers, realOrganization(clients.organizationId))),
       ctx.db
         .select({ count: count() })
         .from(projects)
         .leftJoin(users, eq(projects.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(projects.organizationId),
-          ),
-        ),
+        .where(and(realUsers, realOrganization(projects.organizationId))),
       ctx.db
         .select({ count: count() })
         .from(tasks)
         .leftJoin(users, eq(tasks.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(tasks.organizationId),
-          ),
-        ),
+        .where(and(realUsers, realOrganization(tasks.organizationId))),
       ctx.db
         .select({ count: count() })
         .from(timeEntries)
         .leftJoin(users, eq(timeEntries.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(timeEntries.organizationId),
-          ),
-        ),
+        .where(and(realUsers, realOrganization(timeEntries.organizationId))),
       ctx.db
         .select({ count: count() })
         .from(invoices)
         .leftJoin(users, eq(invoices.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(invoices.organizationId),
-          ),
-        ),
+        .where(and(realUsers, realOrganization(invoices.organizationId))),
       // Platform GMV (users' paid client invoices), excluding demo users
       // so seed / test data doesn't skew the number.
       ctx.db
@@ -178,7 +185,6 @@ export const adminAnalyticsRouter = router({
         .where(
           and(
             eq(invoices.status, "paid"),
-            eq(users.isDemo, false),
             realUsers,
             realOrganization(invoices.organizationId),
           ),
@@ -192,18 +198,13 @@ export const adminAnalyticsRouter = router({
               users.createdAt,
               copenhagenDayStart(monthStartDateStr(copenhagenToday())),
             ),
-            and(eq(users.isDemo, false), realUsers),
+            signupUsers,
           ),
         ),
       ctx.db
         .select({ count: count() })
         .from(users)
-        .where(
-          and(
-            eq(users.isFlagged, true),
-            and(eq(users.isDemo, false), realUsers),
-          ),
-        ),
+        .where(and(eq(users.isFlagged, true), realUsers)),
     ]);
 
     return {
@@ -233,6 +234,8 @@ export const adminAnalyticsRouter = router({
         adminUserId: z.string().optional(),
         targetUserId: z.string().optional(),
         action: z.string().optional(),
+        // Hide read-only views (view_*, list_*) to see what was changed.
+        excludeViews: z.boolean().optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -264,6 +267,11 @@ export const adminAnalyticsRouter = router({
       }
       if (input.action) {
         conditions.push(eq(adminActivityLogs.action, input.action));
+      }
+      if (input.excludeViews) {
+        conditions.push(
+          sql`left(${adminActivityLogs.action}, 5) NOT IN ('view_', 'list_')`,
+        );
       }
 
       const whereClause =
@@ -302,9 +310,23 @@ export const adminAnalyticsRouter = router({
       return {
         logs: logs.map((log) => ({
           ...log,
-          admin: log.adminId ? { id: log.adminId, name: log.adminName } : null,
+          // Same masking as the user timeline (#1374), e.g. targetEmail.
+          details: auditDetailsForRole(log.details, ctx.userRole),
+          ipAddress: ipForRole(log.ipAddress, ctx.userRole),
+          targetUserName: nameForRole(log.targetUserName, ctx.userRole),
+          // The actor's name is free text too and can be an address.
+          adminName: nameForRole(log.adminName, ctx.userRole),
+          admin: log.adminId
+            ? {
+                id: log.adminId,
+                name: nameForRole(log.adminName, ctx.userRole),
+              }
+            : null,
           targetUser: log.targetUserId
-            ? { id: log.targetUserId, name: log.targetUserName }
+            ? {
+                id: log.targetUserId,
+                name: nameForRole(log.targetUserName, ctx.userRole),
+              }
             : null,
         })),
         total: totalCount[0]?.count ?? 0,
@@ -383,12 +405,13 @@ export const adminAnalyticsRouter = router({
   getUserGrowthData: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         monthsBack: z.number().min(1).max(24).default(12),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const realUsers = excludeTestUsers(input.includeTestAccounts);
+      // Sign-ups: the sign-up population (no staff)
+      const { signupUsers: realUsers } = accountFilters(input);
       // Log this action
       await logAdminAction(
         ctx.db,
@@ -417,12 +440,7 @@ export const adminAnalyticsRouter = router({
           count: count(),
         })
         .from(users)
-        .where(
-          and(
-            gte(users.createdAt, startDate),
-            and(eq(users.isDemo, false), realUsers),
-          ),
-        )
+        .where(and(gte(users.createdAt, startDate), realUsers))
         .groupBy(sql`TO_CHAR(${copenhagenDateSql(users.createdAt)}, 'YYYY-MM')`)
         .orderBy(
           sql`TO_CHAR(${copenhagenDateSql(users.createdAt)}, 'YYYY-MM')`,
@@ -523,7 +541,7 @@ export const adminAnalyticsRouter = router({
   getRevenueTrends: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         monthsBack: z.number().min(1).max(24).default(12),
       }),
     )
@@ -565,7 +583,7 @@ export const adminAnalyticsRouter = router({
             eq(invoices.status, "paid"),
             gte(invoices.paidDate, startDate),
             realOrganization(invoices.organizationId),
-            and(eq(users.isDemo, false), realUsers),
+            realUsers,
           ),
         )
         .groupBy(
@@ -585,7 +603,7 @@ export const adminAnalyticsRouter = router({
   getActiveUserCounts: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         daysBack: z.number().min(1).max(365).default(30),
       }),
     )
@@ -709,7 +727,7 @@ export const adminAnalyticsRouter = router({
         )`.as("hasTimeEntries"),
       })
       .from(users)
-      .where(and(eq(users.isDemo, false), realUsers));
+      .where(realUsers);
 
     const buckets = {
       brand_new: [] as typeof rows,
@@ -816,14 +834,16 @@ export const adminAnalyticsRouter = router({
   getAttributionBreakdown: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         daysBack: z.number().min(1).max(365).default(90),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const realUsers = excludeTestUsers(input.includeTestAccounts);
-      const since = new Date();
-      since.setDate(since.getDate() - input.daysBack);
+      const realUsers = signupPopulation(
+        input.includeTestAccounts,
+        input.brand,
+      );
+      const since = signupWindowStart(input.daysBack);
 
       const rows = await ctx.db
         .select({
@@ -833,12 +853,7 @@ export const adminAnalyticsRouter = router({
           count: count(),
         })
         .from(users)
-        .where(
-          and(
-            gte(users.createdAt, since),
-            and(eq(users.isDemo, false), realUsers),
-          ),
-        )
+        .where(and(gte(users.createdAt, since), realUsers))
         .groupBy(sql`COALESCE(${users.attrSource}, 'direct')`)
         .orderBy(desc(count()));
 
@@ -852,7 +867,7 @@ export const adminAnalyticsRouter = router({
           and(
             gte(users.createdAt, since),
             sql`${users.attrCampaign} IS NOT NULL`,
-            and(eq(users.isDemo, false), realUsers),
+            realUsers,
           ),
         )
         .groupBy(users.attrCampaign)
@@ -877,93 +892,73 @@ export const adminAnalyticsRouter = router({
     }),
 
   getOnboardingFunnel: metricsProcedure.query(async ({ ctx, input }) => {
-    const { realUsers, realOrganization } = accountFilters(input);
+    // Every step counts the sign-up population (no staff, #1382)
+    const { signupUsers: realUsers, realOrganization } = accountFilters(input);
     const [
       totalUsers,
       completedOnboarding,
       usersWithClients,
       usersWithProjects,
-      usersWithTimeEntries,
+      activatedUsers,
       usersWithInvoices,
     ] = await Promise.all([
+      ctx.db.select({ count: count() }).from(users).where(realUsers),
       ctx.db
         .select({ count: count() })
         .from(users)
-        .where(and(eq(users.isDemo, false), realUsers)),
-      ctx.db
-        .select({ count: count() })
-        .from(users)
-        .where(
-          and(
-            eq(users.onboardingCompleted, true),
-            and(eq(users.isDemo, false), realUsers),
-          ),
-        ),
+        .where(and(eq(users.onboardingCompleted, true), realUsers)),
       ctx.db
         .select({ count: sql<number>`count(distinct ${clients.userId})` })
         .from(clients)
         .leftJoin(users, eq(clients.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(clients.organizationId),
-          ),
-        ),
+        .where(and(realUsers, realOrganization(clients.organizationId))),
       ctx.db
         .select({ count: sql<number>`count(distinct ${projects.userId})` })
         .from(projects)
         .leftJoin(users, eq(projects.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(projects.organizationId),
-          ),
-        ),
+        .where(and(realUsers, realOrganization(projects.organizationId))),
+      // Activated (metric-definitions.ts): first time entry within 7 days
       ctx.db
-        .select({ count: sql<number>`count(distinct ${timeEntries.userId})` })
-        .from(timeEntries)
-        .leftJoin(users, eq(timeEntries.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(timeEntries.organizationId),
-          ),
-        ),
+        .select({ count: count() })
+        .from(users)
+        .where(and(realUsers, activatedSql(input?.includeTestAccounts))),
       ctx.db
         .select({ count: sql<number>`count(distinct ${invoices.userId})` })
         .from(invoices)
         .leftJoin(users, eq(invoices.userId, users.id))
-        .where(
-          and(
-            eq(users.isDemo, false),
-            realUsers,
-            realOrganization(invoices.organizationId),
-          ),
-        ),
+        .where(and(realUsers, realOrganization(invoices.organizationId))),
     ]);
 
+    // Onboarding completed and invoice created are their own steps, never
+    // "activation" (metric-definitions.ts)
     return [
-      { label: "Signup", value: Number(totalUsers[0]?.count ?? 0) },
       {
+        key: "signup",
+        label: "Signup",
+        value: Number(totalUsers[0]?.count ?? 0),
+      },
+      {
+        key: "onboarding_completed",
         label: "Onboarding fuldført",
         value: Number(completedOnboarding[0]?.count ?? 0),
       },
       {
+        key: "client_created",
         label: "Oprettet kunde",
         value: Number(usersWithClients[0]?.count ?? 0),
       },
       {
+        key: "project_created",
         label: "Oprettet projekt",
         value: Number(usersWithProjects[0]?.count ?? 0),
       },
       {
-        label: "Registreret tid",
-        value: Number(usersWithTimeEntries[0]?.count ?? 0),
+        key: "activated",
+        label: `Aktiveret (tid inden for ${ACTIVATION_WINDOW_DAYS} dage)`,
+        value: Number(activatedUsers[0]?.count ?? 0),
       },
       {
+        key: "invoice_created",
         label: "Oprettet faktura",
         value: Number(usersWithInvoices[0]?.count ?? 0),
       },
@@ -1069,96 +1064,35 @@ export const adminAnalyticsRouter = router({
   getUserRetentionCohorts: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         months: z.number().min(1).max(12).default(6),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const { realUsers, realOrganization } = accountFilters(input);
-      const cohorts: Array<{
-        cohortMonth: string;
-        signupCount: number;
-        retention: number[];
-      }> = [];
-
-      // Danske måneder med eksklusiv slutgrænse (#734)
-      const thisMonth = monthStartDateStr(copenhagenToday());
-
-      for (let i = input.months - 1; i >= 0; i--) {
-        const cohortMonthStr = addMonthsToDateStr(thisMonth, -i);
-        const cohortStart = copenhagenDayStart(cohortMonthStr);
-        const cohortEnd = copenhagenDayStart(
-          addMonthsToDateStr(cohortMonthStr, 1),
-        );
-        const cohortMonth = cohortMonthStr.slice(0, 7);
-
-        // Users who signed up in this month
-        const cohortUsers = await ctx.db
-          .select({
-            count: count(),
-          })
-          .from(users)
-          .where(
-            and(
-              gte(users.createdAt, cohortStart),
-              lt(users.createdAt, cohortEnd),
-              realUsers,
-            ),
-          );
-
-        const signupCount = Number(cohortUsers[0]?.count ?? 0);
-        if (signupCount === 0) {
-          cohorts.push({ cohortMonth, signupCount: 0, retention: [] });
-          continue;
-        }
-
-        // Check retention for each subsequent month
-        const retention: number[] = [];
-        const maxRetentionMonths = Math.min(i + 1, 6);
-
-        for (let m = 1; m < maxRetentionMonths; m++) {
-          const retStart = copenhagenDayStart(
-            addMonthsToDateStr(cohortMonthStr, m),
-          );
-          const retEnd = copenhagenDayStart(
-            addMonthsToDateStr(cohortMonthStr, m + 1),
-          );
-
-          const activeInMonth = await ctx.db
-            .select({
-              count: sql<number>`count(distinct ${sessions.userId})`,
-            })
-            .from(sessions)
-            .innerJoin(users, eq(sessions.userId, users.id))
-            .where(
-              and(
-                gte(sessions.createdAt, retStart),
-                lt(sessions.createdAt, retEnd),
-                gte(users.createdAt, cohortStart),
-                lt(users.createdAt, cohortEnd),
-                realUsers,
-                realOrganization(sessionOrganizationIdSql()),
-              ),
-            );
-
-          retention.push(Number(activeInMonth[0]?.count ?? 0));
-        }
-
-        cohorts.push({ cohortMonth, signupCount, retention });
-      }
-
-      return cohorts;
+      const { signupUsers: realUsers, realOrganization } =
+        accountFilters(input);
+      // One grouped query for all cohorts instead of up to 21 sequential
+      // ones, and without demo accounts (#1372). Danish months (#734).
+      const months = cohortMonths(copenhagenToday(), input.months);
+      const rows = await ctx.db.execute(
+        retentionCohortsQuery({ months, realUsers, realOrganization }),
+      );
+      return assembleRetentionCohorts(
+        months,
+        rows as unknown as RetentionCohortRow[],
+      );
     }),
 
   getCohortRetention: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         months: z.number().min(3).max(24).default(12),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const { realUsers, realOrganization } = accountFilters(input);
+      const { signupUsers: realUsers, realOrganization } =
+        accountFilters(input);
       await logAdminAction(
         ctx.db,
         ctx.session.user.id,
@@ -1181,28 +1115,41 @@ export const adminAnalyticsRouter = router({
         WITH cohorts AS (
           SELECT id, date_trunc('month', ${CPH_CREATED_AT}) AS cohort_month
           FROM "user"
-          WHERE role = 'user' AND (is_demo IS NULL OR is_demo = false)
-            AND ${realUsers ?? sql`true`}
+          -- The sign-up population (metric-definitions.ts): no staff, demo
+          -- or test accounts
+          WHERE ${realUsers}
             AND date_trunc('month', ${CPH_CREATED_AT}) >= ${cutoffStr}::date
         ),
+        -- Only the cohort users' entries from the first cohort month on
+        -- (#1372): earlier entries never match a cohort month, so the
+        -- result is the same without scanning all time entries.
         activity AS (
           SELECT user_id, date_trunc('month', date) AS activity_month
           FROM time_entries
           WHERE ${realOrganization(timeEntries.organizationId) ?? sql`true`}
+            AND date >= ${cutoffStr}::date
+            AND user_id IN (SELECT id FROM cohorts)
           GROUP BY user_id, date_trunc('month', date)
+        ),
+        -- The whole cohort's size. COUNT(DISTINCT c.id) per offset group
+        -- only counted the users active in that month.
+        sizes AS (
+          SELECT cohort_month, COUNT(*)::int AS cohort_size
+          FROM cohorts GROUP BY cohort_month
         )
         SELECT
           to_char(c.cohort_month, 'YYYY-MM') AS cohort,
           (EXTRACT(YEAR FROM age(a.activity_month, c.cohort_month)) * 12
            + EXTRACT(MONTH FROM age(a.activity_month, c.cohort_month)))::int AS month_offset,
           COUNT(DISTINCT c.id) FILTER (WHERE a.user_id IS NOT NULL)::int AS active_count,
-          COUNT(DISTINCT c.id)::int AS cohort_size
+          MAX(s.cohort_size)::int AS cohort_size
         FROM cohorts c
+        JOIN sizes s ON s.cohort_month = c.cohort_month
         LEFT JOIN activity a ON a.user_id = c.id AND a.activity_month >= c.cohort_month
+        -- No HAVING on the offset: Postgres rejected it (a.activity_month is
+        -- not grouped), so the query always failed. The join condition
+        -- a.activity_month >= c.cohort_month already keeps offsets >= 0.
         GROUP BY cohort, month_offset
-        HAVING (EXTRACT(YEAR FROM age(a.activity_month, c.cohort_month)) * 12
-                + EXTRACT(MONTH FROM age(a.activity_month, c.cohort_month))) >= 0
-            OR a.activity_month IS NULL
         ORDER BY cohort, month_offset
       `);
 
@@ -1257,15 +1204,21 @@ export const adminAnalyticsRouter = router({
   getUserEngagementStats: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         limit: z.number().min(1).max(50).default(20),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const realUsers = excludeTestUsers(
-        input.includeTestAccounts,
-        sql`u.id`,
-        sql`u.email`,
+      // Demo and test rows on the alias `u` (staff stay in, as in the other
+      // usage metrics)
+      const realUsers = withBrand(
+        excludeDemoAndTestUsers(
+          input.includeTestAccounts,
+          sql`u.id`,
+          sql`u.email`,
+          sql`u.is_demo`,
+        ),
+        brandCondition(input.brand, sql`u.brand`),
       );
       // Calculate engagement score: sessions*2 + timeEntries*3 + tasks
       const thirtyDaysAgo = new Date();
@@ -1304,7 +1257,7 @@ export const adminAnalyticsRouter = router({
             AND ${excludeTestOrganization(tasks.organizationId, input.includeTestAccounts) ?? sql`true`}
           GROUP BY user_id
         ) t ON t.user_id = u.id
-        WHERE ${realUsers ?? sql`true`}
+        WHERE ${realUsers}
         ORDER BY engagement_score DESC
         LIMIT ${input.limit}
       `);

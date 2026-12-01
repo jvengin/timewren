@@ -26,6 +26,8 @@ Ohne gültiges Token antwortet der Endpunkt mit `401`.
 
 Ein API-Schlüssel behält genau die Scopes, die du ihm beim Erstellen gegeben hast. Eine OAuth-Verbindung bekommt die Lese- und Schreib-Scopes, die auf dem Zustimmungsbildschirm angezeigt werden (`clients`, `projects`, `time`, `invoices`, `prepaid`, `tasks` und `reports`; nie `webhooks` und nie den Vollzugriffs-Scope `*`), und ist an die eine Organisation gebunden, die du gewählt hast. Jedes Tool prüft vor der Ausführung den Scope, den es braucht, nach denselben Regeln wie die REST-Routen, und liefert einen Fehler, wenn der Verbindung dieser fehlt. Anfragen sind auf 120 pro Minute und Schlüssel oder verbundener App und Benutzer begrenzt.
 
+Mit einem API-Schlüssel folgt der Endpunkt auch den Kontoregeln der REST-API: Hat die Organisation das Modul `public_api` ausgeschaltet, liefert jede Anfrage `403`, und ohne aktives Abonnement liefern die schreibenden Tools `Subscription required`, während die lesenden weiter funktionieren.
+
 ## Tools
 
 | Tool | Scope | Was es tut |
@@ -42,8 +44,23 @@ Ein API-Schlüssel behält genau die Scopes, die du ihm beim Erstellen gegeben h
 | `list_invoices` | `invoices:read` | Listet Rechnungen auf, optional für einen Kunden oder Status |
 | `invoice_from_time_entries` | `invoices:write` | Zeigt eine Vorschau (`dryRun`) oder erstellt eine Rechnung als Entwurf aus den Zeiteinträgen eines Kunden; das Erstellen markiert die Einträge als abgerechnet |
 | `send_invoice` | `invoices:write` | Sendet eine Rechnung per E-Mail an den Kunden, was sich nicht rückgängig machen lässt |
+| `week_timesheet` | `time:read` | Deine eigenen Zeiteinträge einer Woche (Montag bis Sonntag) pro Tag mit Summen; ein interaktiver Stundenzettel in Clients mit MCP Apps |
+| `klippekort_status` | `prepaid:read` | Stundenkontingente mit Reststunden, niedrigem oder kritischem Stand und Ablauf, die dringendsten zuerst; Anzeigen in Clients mit MCP Apps |
 
 Listen-Tools geben einen Hinweis zurück, der dem Assistenten sagt, welche Seite er als Nächstes anfordern soll, wenn das Ergebnis nur teilweise vorliegt. `invoice_from_time_entries` und `send_invoice` ändern Daten oder kontaktieren deinen Kunden, bitte deinen Assistenten also, sich mit dir abzustimmen, bevor er sie aufruft.
+
+## Interaktive Ansichten (MCP Apps)
+
+Der Server unterstützt die Erweiterung MCP Apps (`io.modelcontextprotocol/ui`). In einem Client, der sie unterstützt, zum Beispiel Claude oder ChatGPT, zeigen zwei Tools statt reinem Text eine interaktive Ansicht im Gespräch:
+
+- **Wochen-Stundenzettel** (`week_timesheet`). Frage "zeig meine Woche". Die Ansicht zeigt deine Einträge pro Tag mit Summen. Mit den Pfeilen wechselst du die Woche, mit **Bearbeiten** änderst du Stunden oder Beschreibung eines Eintrags. Abgerechnete Einträge sind gesperrt.
+- **Stundenkontingente** (`klippekort_status`). Frage "wie viel ist noch auf dem Kontingent von Bageriet". Jedes Kontingent hat eine Anzeige, die Reststunden und das Ablaufdatum. **Rechnungsentwurf** sendet eine Nachricht, die den Assistenten um eine Rechnungsvorschau (`dryRun`) bittet und darum, auf deine Zustimmung zu warten. Die Ansicht kann das nicht erzwingen: Der Entwurf wird mit einem eigenen Aufruf von `invoice_from_time_entries` erstellt, der `invoices:write` braucht (auch für die Vorschau) und die Einträge als abgerechnet markiert. Lass die Bestätigung von Tool-Aufrufen in deinem Client eingeschaltet, damit du diesen Aufruf selbst bestätigst. **Aufstocken in TimeWren** öffnet das Kontingent in TimeWren.
+
+Die Ansichten übernehmen Markenname und Farben deiner Instanz sowie Sprache und helles oder dunkles Design des Clients. Sie werden als `ui://`-Ressourcen ausgeliefert, laden nichts aus dem Internet und erhalten ihre Daten aus dem Tool-Ergebnis.
+
+Alles, was eine Ansicht ändert, läuft über dieselben Tools wie der Assistent, mit denselben Scope-Prüfungen. Das Bearbeiten eines Eintrags ruft `update_time_entry` auf und braucht daher `time:write`. Ein Schlüssel mit nur `time:read` kann den Stundenzettel anzeigen, aber keine Änderungen speichern.
+
+Clients ohne MCP Apps rufen dieselben Tools auf und erhalten eine Textzusammenfassung mit den Daten als JSON, es ist also nichts einzurichten. Ein Client, der in seinen Capabilities angibt, die Erweiterung nicht zu unterstützen, erhält die Tools ohne UI-Metadaten.
 
 ## Client-Konfiguration
 

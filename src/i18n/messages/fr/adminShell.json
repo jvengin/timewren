@@ -23,7 +23,8 @@
     "onboardingFunnel": "Entonnoir d'intégration",
     "scenarios": "Scénarios",
     "security": "Sécurité",
-    "gdpr": "RGPD"
+    "gdpr": "RGPD",
+    "betaSignups": "Inscriptions bêta"
   },
   "sections": {
     "insights": "Analyses",
@@ -91,20 +92,5 @@
     "updated": "Mis à jour {ago}",
     "auto": "(actualisation auto {seconds} s)",
     "refresh": "Actualiser"
-  },
-  "legacy": {
-    "adminPanel": "Panneau admin",
-    "supporterPanel": "Panneau support",
-    "adminDesc": "Vous disposez d'un accès administrateur complet. Toutes les actions sont consignées automatiquement.",
-    "supporterDesc": "Vous disposez d'un accès support. Vous pouvez aider les utilisateurs, mais votre accès aux données sensibles est limité.",
-    "auditActive": "Journal d'audit actif",
-    "tabs": {
-      "overview": "Aperçu",
-      "email": "E-mail",
-      "analytics": "Analyses",
-      "finance": "Finances",
-      "traffic": "Trafic",
-      "betaSignups": "Inscriptions bêta"
-    }
   }
 }

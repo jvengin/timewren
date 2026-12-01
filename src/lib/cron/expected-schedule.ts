@@ -65,6 +65,8 @@ export const EXPECTED_INTERVAL_MINUTES: Record<string, number> = {
   "churn-playbooks": 24 * 60,
   // Enterprise timeseddel-påmindelse, fredag
   "timesheet-reminder": 7 * 24 * 60,
+  // Tidsseddel-autopilot (#1355): sikre forslag føres dagligt kl. 21
+  "timesheet-autopilot": 24 * 60,
   // Gentagne fakturaer (#198): kladder for forfaldne skabeloner dagligt 06:50
   "recurring-invoices": 24 * 60,
 };

@@ -1,18 +1,27 @@
-import type OpenAI from "openai";
 import { describe, expect, it, vi } from "vitest";
+import type { AIChatRequest, AIClient } from "./provider";
 import { parseTimeEntryWithAI } from "./time-entry-parser";
 
-// openai.ts åbner en DB-forbindelse ved import; klienten injiceres i testene
-vi.mock("./openai", () => ({ getOpenAIForUser: vi.fn() }));
+// client.ts åbner en DB-forbindelse ved import; klienten injiceres i testene
+vi.mock("./client", () => ({ getAIClient: vi.fn() }));
 
 function fakeClient(content: string | null) {
-  const create = vi.fn().mockResolvedValue({
-    choices: [{ message: { content } }],
-  });
-  const client = { chat: { completions: { create } } } as unknown as OpenAI;
+  const create = vi.fn(async (_req: AIChatRequest) => ({
+    text: content ?? "",
+    model: "odin-2",
+    provider: "openai" as const,
+    usage: { inputTokens: 1, outputTokens: 1 },
+    latencyMs: 1,
+  }));
+  const client: AIClient = {
+    provider: "openai",
+    model: "odin-2",
+    source: "user",
+    complete: create,
+  };
   return {
     create,
-    getClient: async () => ({ client, model: "odin-2" }),
+    getClient: async () => client,
   };
 }
 
@@ -38,12 +47,12 @@ describe("parseTimeEntryWithAI", () => {
       getClient,
     });
     const body = create.mock.calls[0][0];
-    const prompt = JSON.stringify(body.messages);
+    const prompt = JSON.stringify(body.messages) + (body.system ?? "");
     expect(prompt).toContain("k1: Karen Jensen");
     expect(prompt).toContain("p1: Ny hjemmeside (klient k2)");
     expect(prompt).toContain("ringede til karen");
     expect(prompt).not.toContain("uuid-");
-    expect(body.response_format).toEqual({ type: "json_object" });
+    expect(body.json).toBe(true);
   });
 
   it("oversætter nøgler til id'er", async () => {

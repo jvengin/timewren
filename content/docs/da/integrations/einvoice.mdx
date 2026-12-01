@@ -1,0 +1,60 @@
+---
+title: "E-faktura (OIOUBL og Peppol)"
+description: "Hent en udstedt faktura som Peppol BIS Billing 3.0 eller OIOUBL 2.1 XML, med de kundeoplysninger og momsregler en e-faktura kræver."
+---
+
+En udstedt faktura kan hentes som e-faktura: en XML-fil, som kundens bogføringssystem læser, uden at nogen skal taste den ind. TimeWren skriver to formater:
+
+- **Peppol BIS Billing 3.0**, den europæiske standard. Brug den til kunder i EU og til danske kunder på Nemhandel.
+- **OIOUBL 2.1**, den nuværende danske standard, som offentlige danske kunder stadig bruger.
+
+TimeWren sender ikke filen. Du henter den og sender den selv videre, fx ved at lægge den op hos dit adgangspunkt eller i kundens portal. Afsendelse gennem et Peppol-adgangspunkt er et senere skridt, som ikke er bygget endnu.
+
+## Hent en e-faktura
+
+1. Åbn en udstedt faktura. En kladde kan ikke blive til en e-faktura, fordi nummeret ikke er endeligt.
+2. Vælg E-faktura (XML) og derefter Peppol BIS 3 eller OIOUBL 2.1.
+
+Mangler der oplysninger, skriver TimeWren ikke filen. I stedet står der, hvad du skal tilføje, fx dit CVR-nummer eller kundens elektroniske adresse.
+
+Beløbene er de samme som på PDF'en: de samme linjer, den samme momssats fra fakturaskabelonen og den samme total.
+
+## Det skal e-fakturaen bruge
+
+Dine virksomhedsoplysninger (Indstillinger, Virksomhed):
+
+- En dansk virksomhed skal have sit CVR-nummer. CVR-nummeret er også din Peppol-adresse (skema 0184).
+- En momsregistreret virksomhed skal have sit momsnummer. For en dansk virksomhed udledes det af CVR-nummeret.
+- Peppol-ID: kun hvis din Peppol-adresse ikke er dit CVR-nummer, fx 9930:DE123456789.
+- Bankoplysninger (reg.nr. og kontonummer) kommer med som betalingsmåde, når de er udfyldt.
+
+Kunden (Kunder, Rediger, E-faktura):
+
+- **EAN-nummer (GLN)**: 13 cifre, hvor det sidste er et kontrolciffer. TimeWren afviser et nummer med forkert kontrolciffer. Offentlige danske kunder modtager fakturaer på deres EAN-nummer.
+- **Peppol-ID**: fx 0184:12345678. Kun hvis kunden har oplyst et. Har nummerordningen et kontrolciffer (fx norske, svenske og belgiske organisationsnumre), afviser TimeWren et nummer, hvor det ikke passer.
+- **Kundens reference**: et ordrenummer eller en personreference, som kunden har bedt om. Uden en bruges fakturanummeret.
+- **Moms**: almindelig moms, omvendt betalingspligt (EU-virksomhed) eller ingen moms ved levering uden for EU.
+
+Til Peppol skal kunden have en Peppol-adresse: et Peppol-ID, et EAN-nummer eller et dansk CVR-nummer. En mailadresse er ikke en Peppol-adresse.
+
+## Moms på fakturaen
+
+Momsvalget på kunden ændrer både PDF'en og e-fakturaen:
+
+- **Almindelig moms**: skabelonens sats, som regel 25 %.
+- **Omvendt betalingspligt**: 0 % moms og påtegningen "Omvendt betalingspligt". Brug den til virksomhedskunder i andre EU-lande. Kundens momsnummer med landekode skal være udfyldt, fx DE123456789.
+- **Ingen moms, levering uden for EU**: 0 % moms og en påtegning.
+
+En virksomhed, der ikke er momsregistreret, lægger aldrig moms på, uanset kundens valg.
+
+Valget gælder nye fakturaer og kundens kladder. En udstedt faktura beholder den moms, den blev udstedt med, også hvis du senere ændrer kunden, og en kreditnota krediterer samme moms som fakturaen.
+
+## Billy, Dinero og e-conomic
+
+Er fakturaen også sendt til Billy, Dinero eller e-conomic, kan bogføringssystemet sende sin egen e-faktura via Nemhandel. Send kun fakturaen ét sted fra, ellers får kunden den to gange. Menuen til e-fakturaen advarer, når fakturaen er sendt videre.
+
+Billy og Dinero lægger moms på efter deres egne produkter. En faktura med omvendt betalingspligt eller uden moms ved eksport kan derfor ikke sendes på mail gennem Billy eller Dinero fra TimeWren. Opret den som kladde i regnskabsprogrammet, tjek momsen dér, og send den derfra.
+
+## Validering
+
+XML'en kontrolleres i TimeWrens tests mod de officielle regler: UBL 2.1-skemaet, schematrons for CEN EN 16931 og Peppol BIS 3 og Erhvervsstyrelsens OIOUBL-schematron.

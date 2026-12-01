@@ -50,6 +50,12 @@ Hver nøgle har et eller flere scopes. Et scope er `<resource>:<permission>`:
 
 Rettighederne er `read`, `write` og `all`. Både `write` og `all` omfatter `read`. Scopet `*` giver adgang til alt. Manglende scopes giver `403` med `Missing required scope: <resource>:<permission>`.
 
+## Abonnement og modulet Public API
+
+Alle kald kræver, at modulet `public_api` er slået til for nøglens organisation. Slår en ejer eller administrator det fra under Indstillinger → Moduler, giver alle kald `403` med koden `MODULE_DISABLED`, også `GET`.
+
+Skrivninger kræver et aktivt abonnement efter samme regel som i appen: en betalt plan, gratisplanen, en igangværende prøveperiode eller en betaling inden for fristen. Uden det giver `POST`, `PUT`, `PATCH` og `DELETE` `402` med koden `SUBSCRIPTION_REQUIRED`, og intet bliver ændret. Det gælder også `POST /invoices/from-time-entries` med `dryRun`. Læsning virker stadig, når prøveperioden eller abonnementet er udløbet, så du altid kan hente dine egne data.
+
 ## Rate limits
 
 Godkendte forespørgsler er begrænset til 300 pr. minut pr. bruger. Hvert svar har `X-RateLimit-Limit`, `X-RateLimit-Remaining` og `X-RateLimit-Reset` (et Unix-tidsstempel i sekunder). Når grænsen er nået, får du `429` med en `Retry-After`-header i sekunder. Fejlede godkendelsesforsøg er desuden begrænset pr. IP-adresse.
@@ -100,7 +106,7 @@ Alle fejl har samme form:
 }
 ```
 
-`details` viser de felter, der fejler. Det findes altid ved valideringsfejl (`422`), og nogle `400`-svar har det også, fx en ugyldig kombination af klippekortfelter på `POST /time-entries` eller `PATCH /time-entries/{id}`. Behandl det som valgfrit ved alle fejl. Andre koder, du vil støde på: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429) og `INTERNAL_SERVER_ERROR` (500). Uventede fejl indeholder aldrig stack traces.
+`details` viser de felter, der fejler. Det findes altid ved valideringsfejl (`422`), og nogle `400`-svar har det også, fx en ugyldig kombination af klippekortfelter på `POST /time-entries` eller `PATCH /time-entries/{id}`. Behandl det som valgfrit ved alle fejl. Andre koder, du vil støde på: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `SUBSCRIPTION_REQUIRED` (402), `FORBIDDEN` (403), `MODULE_DISABLED` (403), `NOT_FOUND` (404), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429) og `INTERNAL_SERVER_ERROR` (500). Uventede fejl indeholder aldrig stack traces.
 
 ## OpenAPI og den indbyggede dokumentation
 

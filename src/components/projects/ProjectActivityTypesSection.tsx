@@ -11,8 +11,9 @@ interface ProjectActivityTypesSectionProps {
 }
 
 /**
- * Enterprise (#459): hvilke aktivitetstyper der må registreres på projektet
- * i ugegrid'et. Ingen valgte = alle org'ens aktive typer. Kun admin/owner.
+ * Hvilke aktivitetstyper der må registreres på projektet (#459, #1418): i
+ * timeren, tidsdialogerne og enterprise-ugegrid'et. Ingen valgte = alle
+ * org'ens aktive typer. Kun admin/owner.
  */
 export function ProjectActivityTypesSection({
   projectId,
@@ -20,10 +21,10 @@ export function ProjectActivityTypesSection({
   const t = useTranslations("projects");
   const utils = trpc.useUtils();
   const { data: types, isLoading: typesLoading } =
-    trpc.enterprise.listActivityTypes.useQuery();
-  const { data, isLoading } = trpc.enterprise.listProjectActivityTypes.useQuery(
-    { projectId },
-  );
+    trpc.activityTypes.list.useQuery();
+  const { data, isLoading } = trpc.activityTypes.projectAllowList.useQuery({
+    projectId,
+  });
 
   const [selected, setSelected] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -32,9 +33,11 @@ export function ProjectActivityTypesSection({
     if (data && !dirty) setSelected(data.activityTypeIds);
   }, [data, dirty]);
 
-  const save = trpc.enterprise.setProjectActivityTypes.useMutation({
+  const save = trpc.activityTypes.setProjectAllowList.useMutation({
     onSuccess: (res) => {
       setDirty(false);
+      void utils.activityTypes.projectAllowList.invalidate({ projectId });
+      void utils.activityTypes.picker.invalidate();
       utils.enterprise.listProjectActivityTypes.invalidate({ projectId });
       utils.enterprise.getTimesheetWeek.invalidate();
       toast.success(
@@ -53,6 +56,10 @@ export function ProjectActivityTypesSection({
     setDirty(true);
   };
 
+  // Uden aktivitetstyper er der intet at begrænse; de oprettes under
+  // Indstillinger → Aktivitetstyper
+  if (!typesLoading && (types?.length ?? 0) === 0) return null;
+
   return (
     <div className="rounded-xl border border-gray-200/80 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
       <div className="mb-4 flex items-center gap-2">
@@ -67,10 +74,6 @@ export function ProjectActivityTypesSection({
 
       {typesLoading || isLoading ? (
         <div className="h-10 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
-      ) : (types?.length ?? 0) === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {t("activityTypes.none")}
-        </p>
       ) : (
         <>
           <div className="flex flex-wrap gap-2">

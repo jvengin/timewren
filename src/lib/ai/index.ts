@@ -8,13 +8,12 @@ export {
   type Project,
 } from "./categorizer";
 export {
-  clearUserAICache,
-  DEFAULT_MODEL,
-  getOpenAI,
-  getOpenAIForUser,
-  isAIEnabled,
+  aiModelFor,
+  getAIClient,
+  isAIAvailable,
   isAIEnabledForUser,
-} from "./openai";
+  isSystemAIConfigured,
+} from "./client";
 export {
   aiPrioritization,
   type DeferredTask,
@@ -25,6 +24,14 @@ export {
   scorePrioritization,
   type TaskForPrioritization,
 } from "./prioritizer";
+export {
+  AIConsentRequiredError,
+  type AIContext,
+  type AIContextInput,
+  AINotConfiguredError,
+  type AIProviderKind,
+  DEFAULT_MODEL,
+} from "./provider";
 export {
   buildSafePrompt,
   detectInjectionAttempt,

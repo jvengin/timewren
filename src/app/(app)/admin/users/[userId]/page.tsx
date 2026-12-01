@@ -7,6 +7,7 @@ import {
   FileText,
   FolderKanban,
   History,
+  LifeBuoy,
   Puzzle,
   ShieldCheck,
   StickyNote,
@@ -17,7 +18,8 @@ import {
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAdminContext } from "@/components/admin/AdminContext";
 import { UserActions } from "@/components/admin/UserActions";
 import { UserActivity } from "@/components/admin/UserActivity";
 import { UserBilling } from "@/components/admin/UserBilling";
@@ -26,7 +28,9 @@ import { UserHeader } from "@/components/admin/UserHeader";
 import { UserIntegrations } from "@/components/admin/UserIntegrations";
 import { UserProfile } from "@/components/admin/UserProfile";
 import { UserSecurity } from "@/components/admin/UserSecurity";
+import { UserSupportContext } from "@/components/admin/UserSupportContext";
 import { UserTimerEvents } from "@/components/admin/UserTimerEvents";
+import { useAdminTab } from "@/hooks/useAdminTab";
 import { trpc } from "@/providers/trpc-provider";
 
 type Tab =
@@ -40,27 +44,19 @@ type Tab =
   | "notes"
   | "timeline"
   | "timerlog"
-  | "billing";
+  | "billing"
+  | "support";
 
 export default function AdminUserDetailPage() {
   const t = useTranslations("adminUsers");
   const params = useParams();
   const userId = params.userId as string;
-  const [activeTab, setActiveTab] = useState<Tab>("profile");
-
-  // Dybt link fra stabilitetsvagtens alarmer: ?tab=timerlog
-  useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab === "timerlog") setActiveTab("timerlog");
-  }, []);
-
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showBanModal, setShowBanModal] = useState(false);
   const [showFlagModal, setShowFlagModal] = useState(false);
   const [showVerifyModal, setShowVerifyModal] = useState(false);
 
-  const { data: currentUser } = trpc.user.getProfile.useQuery();
-  const isAdmin = currentUser?.role === "admin";
+  const isAdmin = useAdminContext().role === "admin";
 
   const { data: user, isLoading: userLoading } =
     trpc.admin.getUserForSupport.useQuery({ userId });
@@ -120,6 +116,11 @@ export default function AdminUserDetailPage() {
       label: t("detail.tabs.timeline"),
       icon: History,
     },
+    {
+      id: "support" as const,
+      label: t("supportContext.tab"),
+      icon: LifeBuoy,
+    },
     ...(isAdmin
       ? [
           {
@@ -135,6 +136,15 @@ export default function AdminUserDetailPage() {
         ]
       : []),
   ];
+
+  // The tab lives in ?tab= (deep links such as ?tab=timerlog from the
+  // stability alerts). Supporters have no profile tab, so they start on the
+  // timeline instead of an empty page.
+  const allowedTabs: Tab[] = tabs.map((tab) => tab.id);
+  const [activeTab, setActiveTab] = useAdminTab(
+    allowedTabs,
+    isAdmin ? "profile" : "timeline",
+  );
 
   if (userLoading) {
     return (
@@ -211,6 +221,8 @@ export default function AdminUserDetailPage() {
         <UserSecurity userId={userId} activeTab={activeTab} />
       ) : activeTab === "integrations" && isAdmin ? (
         <UserIntegrations userId={userId} activeTab={activeTab} />
+      ) : activeTab === "support" ? (
+        <UserSupportContext userId={userId} />
       ) : activeTab === "timerlog" && isAdmin ? (
         <UserTimerEvents userId={userId} />
       ) : (

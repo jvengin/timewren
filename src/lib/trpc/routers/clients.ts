@@ -11,6 +11,7 @@ import {
   isNotNull,
   isNull,
   max,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -37,6 +38,9 @@ import {
   recordDeletionTombstones,
   type TombstoneRow,
 } from "@/lib/desktop-sync-tombstones";
+import { eInvoiceClientFields } from "@/lib/einvoice/client-fields";
+import { isValidGln, parsePeppolId } from "@/lib/einvoice/identifiers";
+import { VAT_TREATMENTS } from "@/lib/einvoice/model";
 import { sendFirstClientEmail } from "@/lib/email/engagement";
 import { unbilledTimeEntryFilter } from "@/lib/invoicing/unbilled";
 import { defaultClientCountryFor } from "@/lib/org/region.server";
@@ -99,6 +103,26 @@ const clientInput = z
     postalCode: z.string().max(20).optional(),
     country: z.string().max(100).optional(),
     cvrNumber: z.string().max(20).optional(),
+    // E-faktura (#1359). undefined = uændret ved update, "" / null = ryd.
+    gln: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || isValidGln(v), {
+        error: () => st("zod.glnInvalid"),
+      })
+      .nullable()
+      .optional(),
+    peppolId: z
+      .string()
+      .trim()
+      .max(64)
+      .refine((v) => v === "" || parsePeppolId(v) !== null, {
+        error: () => st("zod.peppolIdInvalid"),
+      })
+      .nullable()
+      .optional(),
+    buyerReference: z.string().trim().max(100).nullable().optional(),
+    vatTreatment: z.enum(VAT_TREATMENTS).nullable().optional(),
     // Kobling til Billy-kontakt; kun update bruger den, undefined = uændret
     billyId: z.string().max(100).nullable().optional(),
     notes: z.string().max(5000).optional(),
@@ -690,6 +714,7 @@ export const clientsRouter = router({
           postalCode: input.postalCode || null,
           country: input.country || defaultCountry,
           cvrNumber: input.cvrNumber || null,
+          ...eInvoiceClientFields(input),
           notes: input.notes || null,
           defaultHourlyRate: input.defaultHourlyRate || null,
           paymentTermsDays: input.paymentTermsDays ?? null,
@@ -807,65 +832,94 @@ export const clientsRouter = router({
       }
 
       const defaultCountry = await defaultClientCountryFor(ctx.db, ctx.orgId);
-      const [updatedClient] = await ctx.db
-        .update(clients)
-        .set({
-          name: input.data.name,
-          email: input.data.email || null,
-          phone: input.data.phone || null,
-          company: input.data.company || null,
-          address: input.data.address || null,
-          city: input.data.city || null,
-          postalCode: input.data.postalCode || null,
-          country: input.data.country || defaultCountry,
-          cvrNumber: input.data.cvrNumber || null,
-          notes: input.data.notes || null,
-          defaultHourlyRate: input.data.defaultHourlyRate || null,
-          ...(input.data.autoReminderEnabled !== undefined
-            ? { autoReminderEnabled: input.data.autoReminderEnabled }
-            : {}),
-          ...(input.data.monthlyStatusReportEnabled !== undefined
-            ? {
-                monthlyStatusReportEnabled:
-                  input.data.monthlyStatusReportEnabled,
-              }
-            : {}),
-          ...(input.data.monthlyStatusNote !== undefined
-            ? { monthlyStatusNote: input.data.monthlyStatusNote }
-            : {}),
-          ...(input.data.paymentTermsDays !== undefined
-            ? { paymentTermsDays: input.data.paymentTermsDays }
-            : {}),
-          color: input.data.color ?? undefined,
-          roundingEnabled: input.data.roundingEnabled,
-          roundingMinutes: input.data.roundingMinutes,
-          roundingMethod: input.data.roundingMethod,
-          ...(input.data.hidePrepaidValue !== undefined
-            ? { hidePrepaidValue: input.data.hidePrepaidValue }
-            : {}),
-          ...(input.data.defaultBillable !== undefined
-            ? { defaultBillable: input.data.defaultBillable }
-            : {}),
-          ...(input.data.approvalWorkflow !== undefined
-            ? { approvalWorkflow: input.data.approvalWorkflow }
-            : {}),
-          ...(input.data.billyId !== undefined
-            ? { billyId: input.data.billyId }
-            : {}),
-          ...(input.data.domains !== undefined
-            ? { domains: normalizeClientDomains(input.data.domains).domains }
-            : {}),
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(clients.id, input.id),
-            ctx.orgId
-              ? eq(clients.organizationId, ctx.orgId)
-              : eq(clients.userId, userId),
-          ),
-        )
-        .returning();
+      const eInvoiceFields = eInvoiceClientFields(input.data);
+      const updatedClient = await ctx.db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(clients)
+          .set({
+            name: input.data.name,
+            email: input.data.email || null,
+            phone: input.data.phone || null,
+            company: input.data.company || null,
+            address: input.data.address || null,
+            city: input.data.city || null,
+            postalCode: input.data.postalCode || null,
+            country: input.data.country || defaultCountry,
+            cvrNumber: input.data.cvrNumber || null,
+            ...eInvoiceFields,
+            notes: input.data.notes || null,
+            defaultHourlyRate: input.data.defaultHourlyRate || null,
+            ...(input.data.autoReminderEnabled !== undefined
+              ? { autoReminderEnabled: input.data.autoReminderEnabled }
+              : {}),
+            ...(input.data.monthlyStatusReportEnabled !== undefined
+              ? {
+                  monthlyStatusReportEnabled:
+                    input.data.monthlyStatusReportEnabled,
+                }
+              : {}),
+            ...(input.data.monthlyStatusNote !== undefined
+              ? { monthlyStatusNote: input.data.monthlyStatusNote }
+              : {}),
+            ...(input.data.paymentTermsDays !== undefined
+              ? { paymentTermsDays: input.data.paymentTermsDays }
+              : {}),
+            color: input.data.color ?? undefined,
+            roundingEnabled: input.data.roundingEnabled,
+            roundingMinutes: input.data.roundingMinutes,
+            roundingMethod: input.data.roundingMethod,
+            ...(input.data.hidePrepaidValue !== undefined
+              ? { hidePrepaidValue: input.data.hidePrepaidValue }
+              : {}),
+            ...(input.data.defaultBillable !== undefined
+              ? { defaultBillable: input.data.defaultBillable }
+              : {}),
+            ...(input.data.approvalWorkflow !== undefined
+              ? { approvalWorkflow: input.data.approvalWorkflow }
+              : {}),
+            ...(input.data.billyId !== undefined
+              ? { billyId: input.data.billyId }
+              : {}),
+            ...(input.data.domains !== undefined
+              ? { domains: normalizeClientDomains(input.data.domains).domains }
+              : {}),
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(clients.id, input.id),
+              ctx.orgId
+                ? eq(clients.organizationId, ctx.orgId)
+                : eq(clients.userId, userId),
+            ),
+          )
+          .returning();
+        // Kladder følger kundens momsbehandling (#1359); udstedte fakturaer
+        // og kreditnotaer beholder den, de blev udstedt med. Sammenlignes
+        // ikke med existingClient (læst uden for transaktionen): ved to
+        // samtidige opdateringer ville den sidste ellers springe kladderne
+        // over. Kundens rækkelås fra UPDATE ovenfor serialiserer kaldene, så
+        // kladderne altid ender med den behandling, kunden ender med.
+        if (eInvoiceFields.vatTreatment !== undefined) {
+          const treatment = eInvoiceFields.vatTreatment;
+          await tx
+            .update(invoices)
+            .set({ vatTreatment: treatment })
+            .where(
+              and(
+                eq(invoices.clientId, input.id),
+                eq(invoices.status, "draft"),
+                treatment === null
+                  ? isNotNull(invoices.vatTreatment)
+                  : or(
+                      isNull(invoices.vatTreatment),
+                      ne(invoices.vatTreatment, treatment),
+                    ),
+              ),
+            );
+        }
+        return row;
+      });
 
       // Log activity with changes
       const changes = detectChanges(
@@ -969,7 +1023,7 @@ export const clientsRouter = router({
       );
 
       if (ctx.orgId) {
-        logOrgAudit(ctx.db, ctx.orgId, userId, "client_archived", {
+        void logOrgAudit(ctx.db, ctx.orgId, userId, "client_archived", {
           metadata: { clientId: input.id, clientName: existingClient.name },
         });
       }
@@ -1012,9 +1066,15 @@ export const clientsRouter = router({
         .where(and(inArray(clients.id, input.ids), ownershipFilter));
 
       if (ctx.orgId) {
-        logOrgAudit(ctx.db, ctx.orgId, ctx.session.user.id, "client_archived", {
-          metadata: { clientIds: input.ids },
-        });
+        void logOrgAudit(
+          ctx.db,
+          ctx.orgId,
+          ctx.session.user.id,
+          "client_archived",
+          {
+            metadata: { clientIds: input.ids },
+          },
+        );
       }
 
       for (const c of existing) {

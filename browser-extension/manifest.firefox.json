@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "default_locale": "da",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "description": "__MSG_extDescription__",
   "permissions": [
     "storage",
@@ -10,11 +10,11 @@
     "notifications",
     "activeTab",
     "identity",
-    "idle",
-    "search"
+    "idle"
   ],
   "host_permissions": ["https://timetrack.dk/*", "https://*.timetrack.dk/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "optional_permissions": ["tabs"],
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
@@ -77,8 +77,5 @@
       "js": ["gmail.js"],
       "run_at": "document_idle"
     }
-  ],
-  "chrome_url_overrides": {
-    "newtab": "newtab.html"
-  }
+  ]
 }

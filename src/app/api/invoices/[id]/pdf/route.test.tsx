@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireInvoiceRouteAccess: vi.fn(),
+  routeCanAccessClient: vi.fn(),
   buildInvoicePdfProps: vi.fn(),
   renderInvoicePdfBuffer: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/route-guards", () => ({
   requireInvoiceRouteAccess: mocks.requireInvoiceRouteAccess,
+  routeCanAccessClient: mocks.routeCanAccessClient,
 }));
 vi.mock("@/lib/invoice-pdf", () => ({
   buildInvoicePdfProps: mocks.buildInvoicePdfProps,
@@ -26,8 +28,9 @@ function call() {
 describe("GET /api/invoices/[id]/pdf", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.routeCanAccessClient.mockResolvedValue(true);
     mocks.buildInvoicePdfProps.mockResolvedValue({
-      invoice: { invoiceNumber: "2026-001" },
+      invoice: { invoiceNumber: "2026-001", clientId: "client-1" },
       pdfProps: {},
     });
     mocks.renderInvoicePdfBuffer.mockResolvedValue(Buffer.from("pdf"));
@@ -76,5 +79,22 @@ describe("GET /api/invoices/[id]/pdf", () => {
       userId: "user-1",
       orgId: "org-1",
     });
+  });
+
+  it("svarer 403, når medlemmet ikke har adgang til fakturaens kunde", async () => {
+    mocks.requireInvoiceRouteAccess.mockResolvedValue({
+      ok: true,
+      userId: "user-1",
+      orgId: "org-1",
+    });
+    mocks.routeCanAccessClient.mockResolvedValue(false);
+    const res = await call();
+    expect(res.status).toBe(403);
+    expect(mocks.routeCanAccessClient).toHaveBeenCalledWith({
+      userId: "user-1",
+      orgId: "org-1",
+      clientId: "client-1",
+    });
+    expect(mocks.renderInvoicePdfBuffer).not.toHaveBeenCalled();
   });
 });

@@ -425,5 +425,35 @@
     "wasSent": "{provider} sent it",
     "notSent": "It was not sent",
     "resolved": "Email status saved"
+  },
+  "einvoice": {
+    "button": "E-invoice (XML)",
+    "menuLabel": "Choose format",
+    "peppol": "Peppol BIS 3",
+    "peppolHint": "The EU standard, also for Nemhandel",
+    "oioubl": "OIOUBL 2.1",
+    "oioublHint": "The Danish standard, for public-sector clients",
+    "note": "Nothing is sent. You download the file and pass it on yourself.",
+    "downloaded": "E-invoice downloaded",
+    "failed": "The e-invoice could not be created",
+    "issuesTitle": "The e-invoice is missing details",
+    "issues": {
+      "sellerMissing": "Fill in your company details under Settings.",
+      "sellerCvrMissing": "Add your CVR number under company details.",
+      "sellerCountryUnknown": "The country in your company details was not recognised.",
+      "sellerVatIdMissing": "Add your VAT number under company details.",
+      "sellerVatIdInvalid": "Your VAT number is not in the form your country requires. Norway: NO + 9 digits + MVA. Sweden: SE + 12 digits.",
+      "sellerCountryUnsupported": "E-invoices cannot be created yet for companies in Greece or Iceland.",
+      "sellerAddressMissing": "Add street, post code and city under company details.",
+      "sellerEndpointMissing": "Add your CVR number or your Peppol ID under company details.",
+      "buyerCountryUnknown": "The client's country was not recognised. Write e.g. Denmark or Germany.",
+      "buyerEndpointMissing": "The client has no electronic address. Add a CVR number, GLN or Peppol ID to the client.",
+      "buyerVatIdMissing": "Reverse charge needs the client's VAT number with country code, e.g. DE123456789.",
+      "glnInvalid": "The client's GLN is not valid. Check the 13 digits on the client.",
+      "peppolIdInvalid": "A Peppol ID (the client's or your own) is not valid: it is written as 0184:12345678, and its check digit must match.",
+      "creditNoteWithoutOriginal": "The credit note is not linked to an invoice.",
+      "invoiceIsDraft": "Issue the invoice first. A draft cannot become an e-invoice."
+    },
+    "exportedNote": "This invoice is also in {provider}. If {provider} sends it as an e-invoice, do not send this file too, or the client gets it twice."
   }
 }

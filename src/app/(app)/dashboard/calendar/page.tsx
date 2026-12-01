@@ -9,11 +9,23 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import { toast } from "sonner";
 import { TimeEntryEditModal } from "@/components/TimeEntryEditModal";
 import { ConfirmDialog } from "@/components/ui";
 import { toIntlLocale } from "@/i18n/format-locale";
+import {
+  calendarNavigationType,
+  transitionWithType,
+  VT_CALENDAR_SLIDE,
+} from "@/lib/view-transitions";
 import { trpc } from "@/providers/trpc-provider";
 import { useTimerStore } from "@/stores/timerStore";
 import { AutoTrackBanner } from "./components/auto-track-banner";
@@ -27,6 +39,8 @@ import type { ClientMatch, TimeBlock } from "./types";
 import {
   addDays,
   blockToMinutes,
+  type CalendarView,
+  calendarDateRange,
   dayLabel,
   formatTime,
   getMonday,
@@ -34,11 +48,12 @@ import {
   HOUR_HEIGHT,
   minutesToDate,
   START_HOUR,
+  stepCalendarDate,
   TOTAL_HOURS,
   toLocalDateStr,
 } from "./utils/calendar-math";
 
-type View = "day" | "week";
+type View = CalendarView;
 const EMPTY_BLOCKS: TimeBlock[] = [];
 
 /** Generate a deterministic pastel HSL hue from a string (clientId). */
@@ -268,19 +283,10 @@ export default function CalendarPage() {
 
   const isCalendarConnected = !!connectionStatus?.connected;
 
-  const dateRange = useMemo(() => {
-    if (view === "day") {
-      const start = new Date(selectedDate);
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(selectedDate);
-      end.setHours(23, 59, 59, 999);
-      return { start, end };
-    }
-    const monday = getMonday(selectedDate);
-    const sunday = addDays(monday, 6);
-    sunday.setHours(23, 59, 59, 999);
-    return { start: monday, end: sunday };
-  }, [selectedDate, view]);
+  const dateRange = useMemo(
+    () => calendarDateRange(selectedDate, view),
+    [selectedDate, view],
+  );
 
   const { data: calendarEvents, isLoading: loadingEvents } =
     trpc.calendar.getEvents.useQuery(
@@ -609,10 +615,40 @@ export default function CalendarPage() {
 
   const todayStr = toLocalDateStr(new Date());
 
-  const navigate = (direction: number) => {
-    setSelectedDate((prev) =>
-      addDays(prev, view === "day" ? direction : direction * 7),
+  // Ugeskift kører som transition, så <ViewTransition> om kortet kan glide
+  // i den retning, man bladrer (#1360).
+  const goToDate = (next: Date) => {
+    transitionWithType(calendarNavigationType(selectedDate, next), () =>
+      setSelectedDate(next),
     );
+  };
+
+  // Henter dagen/ugen, man sandsynligvis bladrer til, før der klikkes: ved
+  // hover eller fokus på en pil, og ved hvert klik den næste i samme retning
+  // (musen bliver stående på pilen). Så skifter ugen uden spinner, og skiftet
+  // kan animeres (#1360).
+  const prefetchDate = (date: Date) => {
+    const range = calendarDateRange(date, view);
+    void utils.time.list.prefetch({
+      startDate: toLocalDateStr(range.start),
+      endDate: toLocalDateStr(range.end),
+      onlyOwn: true,
+      limit: 100,
+    });
+    if (isCalendarConnected) {
+      void utils.calendar.getEvents.prefetch({
+        startDate: range.start.toISOString(),
+        endDate: range.end.toISOString(),
+      });
+    }
+  };
+  const prefetchStep = (direction: number) =>
+    prefetchDate(stepCalendarDate(selectedDate, view, direction));
+
+  const navigate = (direction: number) => {
+    const target = stepCalendarDate(selectedDate, view, direction);
+    goToDate(target);
+    prefetchDate(stepCalendarDate(target, view, direction));
   };
 
   const handleGridDoubleClick = useCallback(
@@ -778,6 +814,8 @@ export default function CalendarPage() {
           <button
             type="button"
             onClick={() => navigate(-1)}
+            onPointerEnter={() => prefetchStep(-1)}
+            onFocus={() => prefetchStep(-1)}
             className="rounded-lg border border-gray-200 p-1.5 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -787,7 +825,7 @@ export default function CalendarPage() {
             onClick={() => {
               const d = new Date();
               d.setHours(0, 0, 0, 0);
-              setSelectedDate(d);
+              goToDate(d);
             }}
             className="rounded-lg border border-gray-200 px-3 py-1 text-sm font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
           >
@@ -796,6 +834,8 @@ export default function CalendarPage() {
           <button
             type="button"
             onClick={() => navigate(1)}
+            onPointerEnter={() => prefetchStep(1)}
+            onFocus={() => prefetchStep(1)}
             className="rounded-lg border border-gray-200 p-1.5 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
           >
             <ChevronRight className="h-4 w-4" />
@@ -895,92 +935,94 @@ export default function CalendarPage() {
             </div>
           )}
 
-          <div
-            ref={gridScrollRef}
-            // min-h/max-h gør kortet til sin egen lodrette scroll-container:
-            // ugedags-headerens sticky top-0 holder sig dermed til kortet i
-            // stedet for at dele vinduets scroll-kontekst med DashboardShells
-            // sticky topbar (se auto-scroll-effekten ovenfor).
-            className="min-h-[300px] max-h-[calc(100vh-280px)] overflow-x-auto overflow-y-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
-          >
-            <div className="flex min-w-[600px]">
-              <div
-                className="w-14 shrink-0 border-r border-gray-100 dark:border-gray-800"
-                style={{ height: TOTAL_HOURS * HOUR_HEIGHT }}
-              >
-                {Array.from({ length: TOTAL_HOURS }, (_, i) => (
-                  <div
-                    // biome-ignore lint/suspicious/noArrayIndexKey: fast længde uden data: elementerne har kun deres position som identitet
-                    key={`hl-${i}`}
-                    className="relative text-right"
-                    style={{ height: HOUR_HEIGHT }}
-                  >
-                    <span className="absolute -top-2 right-2 text-xs text-gray-400 dark:text-gray-500">
-                      {String(START_HOUR + i).padStart(2, "0")}:00
-                    </span>
-                  </div>
-                ))}
-              </div>
+          <ViewTransition update={VT_CALENDAR_SLIDE} default="none">
+            <div
+              ref={gridScrollRef}
+              // min-h/max-h gør kortet til sin egen lodrette scroll-container:
+              // ugedags-headerens sticky top-0 holder sig dermed til kortet i
+              // stedet for at dele vinduets scroll-kontekst med DashboardShells
+              // sticky topbar (se auto-scroll-effekten ovenfor).
+              className="min-h-[300px] max-h-[calc(100vh-280px)] overflow-x-auto overflow-y-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+            >
+              <div className="flex min-w-[600px]">
+                <div
+                  className="w-14 shrink-0 border-r border-gray-100 dark:border-gray-800"
+                  style={{ height: TOTAL_HOURS * HOUR_HEIGHT }}
+                >
+                  {Array.from({ length: TOTAL_HOURS }, (_, i) => (
+                    <div
+                      // biome-ignore lint/suspicious/noArrayIndexKey: fast længde uden data: elementerne har kun deres position som identitet
+                      key={`hl-${i}`}
+                      className="relative text-right"
+                      style={{ height: HOUR_HEIGHT }}
+                    >
+                      <span className="absolute -top-2 right-2 text-xs text-gray-400 dark:text-gray-500">
+                        {String(START_HOUR + i).padStart(2, "0")}:00
+                      </span>
+                    </div>
+                  ))}
+                </div>
 
-              {days.map((day) => {
-                const key = toLocalDateStr(day);
-                const isToday = key === todayStr;
-                return (
-                  <div
-                    key={key}
-                    className={`flex-1 min-w-0 ${view === "week" ? "border-r border-gray-100 last:border-r-0 dark:border-gray-800" : ""}`}
-                  >
-                    {view === "week" && (
-                      <div
-                        data-testid="calendar-week-day-header"
-                        // Sticky til kortets egen scroll-container (se
-                        // gridScrollRef ovenfor), ikke til vinduet — derfor
-                        // top-0 uden konflikt med DashboardShells topbar.
-                        className={`sticky top-0 z-20 border-b px-2 py-1.5 text-center text-xs font-medium ${
-                          isToday
-                            ? "border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-600 dark:bg-tt-gran-lys dark:text-brand-300"
-                            : "border-gray-100 bg-gray-50 text-gray-600 dark:border-gray-800 dark:bg-gray-850 dark:text-gray-400"
-                        }`}
-                      >
-                        {dayLabel(day, weekdays)}
-                        {(hoursByDate[key] ?? 0) > 0 && (
-                          <span className="ml-1 opacity-60">
-                            · {hoursByDate[key].toFixed(1).replace(".0", "")}
-                            {unitLabels.hour}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <CalendarGridColumn
-                      blocks={blocksByDate[key] ?? EMPTY_BLOCKS}
-                      date={day}
-                      dateStr={key}
-                      isToday={isToday}
-                      dragState={drag.dragState}
-                      selectedBlock={selectedBlock}
-                      selectedBlockId={selectedBlock?.id || null}
-                      eventMatches={eventMatches}
-                      onBlockClick={handleBlockClick}
-                      onStartTimer={handleStartTimer}
-                      onCreateEntry={handleCreateEntry}
-                      onEditEntry={handleEditEntry}
-                      onDeleteEntry={handleDeleteEntry}
-                      onContinueAsSegment={handleContinueAsSegment}
-                      onNewEntryForTask={handleNewEntryForTask}
-                      onQuickRegister={handleQuickRegister}
-                      registerGridRef={drag.registerGridRef}
-                      onGridMouseDown={drag.handleGridMouseDown}
-                      onBlockMouseDown={drag.handleBlockMouseDown}
-                      onResizeMouseDown={drag.handleResizeMouseDown}
-                      onGridTouchStart={drag.handleGridTouchStart}
-                      onTouchEnd={drag.handleTouchEnd}
-                      onGridDoubleClick={handleGridDoubleClick}
-                    />
-                  </div>
-                );
-              })}
+                {days.map((day) => {
+                  const key = toLocalDateStr(day);
+                  const isToday = key === todayStr;
+                  return (
+                    <div
+                      key={key}
+                      className={`flex-1 min-w-0 ${view === "week" ? "border-r border-gray-100 last:border-r-0 dark:border-gray-800" : ""}`}
+                    >
+                      {view === "week" && (
+                        <div
+                          data-testid="calendar-week-day-header"
+                          // Sticky til kortets egen scroll-container (se
+                          // gridScrollRef ovenfor), ikke til vinduet — derfor
+                          // top-0 uden konflikt med DashboardShells topbar.
+                          className={`sticky top-0 z-20 border-b px-2 py-1.5 text-center text-xs font-medium ${
+                            isToday
+                              ? "border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-600 dark:bg-tt-gran-lys dark:text-brand-300"
+                              : "border-gray-100 bg-gray-50 text-gray-600 dark:border-gray-800 dark:bg-gray-850 dark:text-gray-400"
+                          }`}
+                        >
+                          {dayLabel(day, weekdays)}
+                          {(hoursByDate[key] ?? 0) > 0 && (
+                            <span className="ml-1 opacity-60">
+                              · {hoursByDate[key].toFixed(1).replace(".0", "")}
+                              {unitLabels.hour}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <CalendarGridColumn
+                        blocks={blocksByDate[key] ?? EMPTY_BLOCKS}
+                        date={day}
+                        dateStr={key}
+                        isToday={isToday}
+                        dragState={drag.dragState}
+                        selectedBlock={selectedBlock}
+                        selectedBlockId={selectedBlock?.id || null}
+                        eventMatches={eventMatches}
+                        onBlockClick={handleBlockClick}
+                        onStartTimer={handleStartTimer}
+                        onCreateEntry={handleCreateEntry}
+                        onEditEntry={handleEditEntry}
+                        onDeleteEntry={handleDeleteEntry}
+                        onContinueAsSegment={handleContinueAsSegment}
+                        onNewEntryForTask={handleNewEntryForTask}
+                        onQuickRegister={handleQuickRegister}
+                        registerGridRef={drag.registerGridRef}
+                        onGridMouseDown={drag.handleGridMouseDown}
+                        onBlockMouseDown={drag.handleBlockMouseDown}
+                        onResizeMouseDown={drag.handleResizeMouseDown}
+                        onGridTouchStart={drag.handleGridTouchStart}
+                        onTouchEnd={drag.handleTouchEnd}
+                        onGridDoubleClick={handleGridDoubleClick}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          </ViewTransition>
         </>
       )}
 

@@ -105,6 +105,7 @@ cron:
     weekly-summary: "0 8 * * 1"
     admin-digest: "0 8 * * 1"
     timesheet-reminder: "0 12 * * 5"
+    timesheet-autopilot: "0 21 * * *"
     vacation-year-rollover: "30 4 * * *"
     period-closing: "45 4 * * *"
     monthly-summary: "0 9 1 * *"

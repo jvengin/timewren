@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Definições do novo separador",
+    "title": "Definições da visão geral",
     "close": "Fechar definições",
-    "enable": "Usar o TimeTrack no novo separador",
-    "enableHint": "Substitui o novo separador do navegador pelo TimeTrack. Desativado, vês uma página simples com uma caixa de pesquisa",
-    "enableHintChrome": "Substitui o novo separador do navegador pelo TimeTrack. Desativado, vês o novo separador do próprio Chrome, sempre na versão Google, mesmo que o teu motor de pesquisa predefinido seja outro",
     "appearance": "Aspeto",
     "theme": "Tema",
     "themeHint": "Tema de cores da extensão",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Mover {name} para cima",
     "moveDown": "Mover para baixo",
     "moveDownNamed": "Mover {name} para baixo",
-    "tip": "<b>Dica:</b> Arrasta os widgets diretamente na página do novo separador para os mover, ou usa as setas aqui. Se não houver widgets selecionados, o relógio, o cronómetro e o registo rápido são mostrados por predefinição.",
+    "tip": "<b>Dica:</b> Arrasta os widgets diretamente na visão geral para os mover, ou usa as setas aqui. Se não houver widgets selecionados, o relógio, o cronómetro e o registo rápido são mostrados por predefinição.",
     "saveClose": "Guardar e fechar"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Resumo semanal do tempo",
     "workHours": "Horas de trabalho de {day}",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Pesquisar na Web",
-    "submit": "Pesquisar",
-    "error": "Não foi possível iniciar a pesquisa. Escreva na barra de endereço."
   }
 }

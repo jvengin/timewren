@@ -35,7 +35,6 @@
     "saveFailed": "Kunne ikke lagre aktivitetene",
     "title": "Tillatte aktiviteter",
     "description": "Ansatte registrerer tid per aktivitet under prosjektet på timelisten. Velg ingen for å tillate alle organisasjonens aktivitetstyper.",
-    "none": "Organisasjonen har ingen aktivitetstyper ennå. Opprett dem under Enterprise → Innstillinger.",
     "saving": "Lagrer…",
     "save": "Lagre aktiviteter",
     "allAllowedHint": "Alle aktivitetstyper er tillatt",

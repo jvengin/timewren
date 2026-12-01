@@ -3,13 +3,8 @@ import {
   copenhagenToday,
   toCopenhagenDateStr,
 } from "@/lib/time/copenhagen";
-import {
-  DEFAULT_MODEL,
-  getOpenAI,
-  getOpenAIForUser,
-  isAIEnabled,
-  isAIEnabledForUser,
-} from "./openai";
+import { getAIClient, isAIAvailable } from "./client";
+import { type AIContextInput, parseJsonFromModel } from "./provider";
 import {
   buildSafePrompt,
   detectInjectionAttempt,
@@ -250,19 +245,19 @@ export function scorePrioritization(
  * @param tasks - The tasks to prioritize
  * @param availableHours - Available hours (default 8)
  * @param period - "day" or "week"
- * @param userId - Optional user ID for user-specific AI configuration
+ * @param aiContext - Brugeren (og evt. org) kaldet sker for. Uden kontekst bruges ingen AI.
  */
 export async function aiPrioritization(
   tasks: TaskForPrioritization[],
   availableHours: number = 8,
   period: "day" | "week" = "day",
-  userId?: string,
+  aiContext?: AIContextInput,
 ): Promise<PrioritizationResult> {
   // Always do score-based first
   const scoreResult = scorePrioritization(tasks, availableHours * 60);
 
   // Check if AI is enabled (user-specific or system-level)
-  const aiEnabled = userId ? await isAIEnabledForUser(userId) : isAIEnabled();
+  const aiEnabled = await isAIAvailable(aiContext);
   if (!aiEnabled || tasks.length === 0) {
     return scoreResult;
   }
@@ -313,27 +308,22 @@ export async function aiPrioritization(
     });
 
     // Get AI client (user-specific or system-level)
-    const { client, model } = userId
-      ? await getOpenAIForUser(userId)
-      : { client: getOpenAI(), model: DEFAULT_MODEL };
+    const aiClient = await getAIClient(aiContext);
 
-    const response = await client.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: PRIORITIZATION_SYSTEM_PROMPT },
-        { role: "user", content: userPrompt },
-      ],
-      response_format: { type: "json_object" },
+    const response = await aiClient.complete({
+      system: PRIORITIZATION_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userPrompt }],
+      json: true,
       temperature: 0.4,
-      max_tokens: 1000,
+      maxTokens: 1000,
     });
 
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
     if (!content) {
       throw new Error("No response from AI");
     }
 
-    const parsed = JSON.parse(content) as PrioritizationResult;
+    const parsed = parseJsonFromModel(content) as PrioritizationResult;
 
     // Validate task IDs exist
     const taskIds = new Set(tasks.map((t) => t.id));

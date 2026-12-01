@@ -10,7 +10,7 @@ TimeTrack has no usage reporting, no "phone home" call and no install counter. N
 | --------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
 | Sentry error reports                                            | Off                              | `NEXT_PUBLIC_SENTRY_DSN` (build time)                                         |
 | Plausible page analytics (script in the browser)                | Off                              | `NEXT_PUBLIC_PLAUSIBLE_SCRIPT_URL` (build time)                               |
-| Plausible Stats API (admin traffic page)                        | Off                              | `PLAUSIBLE_API_KEY` and `PLAUSIBLE_SITE_ID`                                   |
+| Plausible Stats API (admin traffic page)                        | Off                              | `PLAUSIBLE_API_KEY` plus `PLAUSIBLE_SITE_ID` or a brand's `plausibleSiteId`  |
 | Google Ads tag (`gtag.js`)                                      | Off (on for TimeTrack Cloud)     | `NEXT_PUBLIC_GOOGLE_ADS_ID`                                                   |
 | GitHub release lookups                                          | Off (on for TimeTrack Cloud)     | `NEXT_PUBLIC_DESKTOP_RELEASES_REPO`, `DESKTOP_UPDATER_REPO`, `CHANGELOG_REPO` |
 | API docs page loads a script from jsDelivr                      | On when `/api/v1/docs` is opened | Not configurable by env today                                                 |
@@ -45,7 +45,7 @@ Off unless `NEXT_PUBLIC_PLAUSIBLE_SCRIPT_URL` is set (build time). Then `Documen
 
 The cookie banner (`src/components/CookieConsent.tsx`) records the analytics choice in a consent cookie. It does not by itself load the script: if you set the script URL, the script is loaded for all visitors.
 
-The admin traffic page (`/admin/analytics`) reads statistics from a Plausible instance with `PLAUSIBLE_API_KEY` and `PLAUSIBLE_SITE_ID`, from `PLAUSIBLE_BASE_URL` (default `https://plausible.io`). Without key and site ID the page shows "not configured" and no request is made (`src/lib/plausible.ts`).
+The admin traffic page (`/admin/analytics`) reads statistics from a Plausible instance with `PLAUSIBLE_API_KEY` and `PLAUSIBLE_SITE_ID`, from `PLAUSIBLE_BASE_URL` (default `https://plausible.io`). Without the key, or without a site for the current choice, the page shows "not configured" and no request is made (`src/lib/plausible.ts`). On a multibrand instance the admin brand filter picks the site: both brands read `PLAUSIBLE_SITE_ID`, one brand reads that brand's `plausibleSiteId` in `BRANDS_CONFIG` and needs only the API key besides, so an instance with only per-brand sites works, and a brand without one shows "not set up for this brand" instead of the other brand's numbers.
 
 ## Desktop app usage events
 
@@ -59,7 +59,7 @@ These connect to a third party only when you set them up. They send data needed 
 | ------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Email               | Resend, or your SMTP server                        | `RESEND_API_KEY`, or `SMTP_HOST`; with neither, skipped delivery is logged (`src/lib/email/transport.ts`)                                                                                              |
 | File storage        | Your S3 endpoint                                   | `S3_ENDPOINT` and keys; `STORAGE_DRIVER=local` keeps files on disk (`src/lib/s3.ts`)                                                                                                              |
-| AI features         | OpenAI, or the base URL a user sets                | `OPENAI_API_KEY`, or a user's own key and URL in settings (`src/lib/ai/openai.ts`)                                                                                                                |
+| AI features         | The provider you configure (OpenAI, Anthropic, Mistral, or your own Ollama) | Only after an organisation admin allows AI. `OPENAI_API_KEY` or `AI_PROVIDER`/`AI_BASE_URL`, or an organisation or user key and URL in settings (`src/lib/ai/client.ts`) |
 | CVR lookup          | `cvrapi.dk`, or the service in `CVR_SERVICE_URL`   | Used when a user looks up a CVR number. With `CVR_SERVICE_API_KEY` set, the service is tried first (default URL `https://cvr.mahoje.dk`); without it, `cvrapi.dk` (`src/lib/integrations/cvr.ts`) |
 | Accounting          | Billy, Dinero, e-conomic, TimeOps                  | A user connects their own account                                                                                                                                                                 |
 | Calendar            | Google Calendar, iCloud CalDAV                     | A user connects their own account; OAuth keys for Google                                                                                                                                          |

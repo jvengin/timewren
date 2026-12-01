@@ -174,8 +174,8 @@ const screenshots = {
     shot("popup-hurtig-lys"),
   ),
   "4-ny-fane": storeShot(
-    "Dagen i en ny fane",
-    "Timeren, dagens timer og de seneste registreringer, hver gang du åbner en fane. Kan slås fra.",
+    "Dagen på oversigten",
+    "Timeren, dagens timer og de seneste registreringer på én side. Også på nye faner, hvis du vil.",
     shot("nyfane-butik-lys"),
     { wide: true },
   ),

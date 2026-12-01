@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui";
@@ -43,16 +44,17 @@ interface FormData {
 
 const statusOptions: {
   value: Status;
-  label: string;
+  labelKey: "status.planned" | "status.inProgress" | "status.completed";
   icon: React.ElementType;
 }[] = [
-  { value: "planned", label: "Planlagt", icon: Lightbulb },
-  { value: "in-progress", label: "Under udvikling", icon: Hammer },
-  { value: "completed", label: "Færdigt", icon: CheckCircle2 },
+  { value: "planned", labelKey: "status.planned", icon: Lightbulb },
+  { value: "in-progress", labelKey: "status.inProgress", icon: Hammer },
+  { value: "completed", labelKey: "status.completed", icon: CheckCircle2 },
 ];
 
-const categoryOptions: { value: Category; label: string }[] = [
-  { value: null, label: "Ingen kategori" },
+// Category values are stored data and the public roadmap's column names.
+const categoryOptions: { value: Category; label: string | null }[] = [
+  { value: null, label: null },
   { value: "Feature", label: "Feature" },
   { value: "Improvement", label: "Improvement" },
   { value: "Bug Fix", label: "Bug Fix" },
@@ -75,6 +77,7 @@ function RoadmapForm({
   onCancel: () => void;
   isLoading: boolean;
 }) {
+  const t = useTranslations("adminRoadmap");
   const [formData, setFormData] = useState<FormData>(
     initialData || {
       title: "",
@@ -87,7 +90,7 @@ function RoadmapForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim()) {
-      toast.error("Titel er påkrævet");
+      toast.error(t("form.titleRequired"));
       return;
     }
     onSubmit(formData);
@@ -100,7 +103,7 @@ function RoadmapForm({
           htmlFor="rm-title"
           className="mb-1 block text-sm font-medium text-gray-700"
         >
-          Titel *
+          {t("form.title")}
         </label>
         <input
           id="rm-title"
@@ -108,7 +111,7 @@ function RoadmapForm({
           value={formData.title}
           onChange={(e) => setFormData({ ...formData, title: e.target.value })}
           className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-          placeholder="F.eks. Multi-currency support"
+          placeholder={t("form.titlePlaceholder")}
         />
       </div>
 
@@ -117,7 +120,7 @@ function RoadmapForm({
           htmlFor="rm-desc"
           className="mb-1 block text-sm font-medium text-gray-700"
         >
-          Beskrivelse
+          {t("form.description")}
         </label>
         <textarea
           id="rm-desc"
@@ -127,7 +130,7 @@ function RoadmapForm({
           }
           rows={3}
           className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-          placeholder="Kort beskrivelse af featuren…"
+          placeholder={t("form.descriptionPlaceholder")}
         />
       </div>
 
@@ -137,7 +140,7 @@ function RoadmapForm({
             htmlFor="rm-status"
             className="mb-1 block text-sm font-medium text-gray-700"
           >
-            Status
+            {t("form.status")}
           </label>
           <select
             id="rm-status"
@@ -149,7 +152,7 @@ function RoadmapForm({
           >
             {statusOptions.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -160,7 +163,7 @@ function RoadmapForm({
             htmlFor="rm-category"
             className="mb-1 block text-sm font-medium text-gray-700"
           >
-            Kategori
+            {t("form.category")}
           </label>
           <select
             id="rm-category"
@@ -175,7 +178,7 @@ function RoadmapForm({
           >
             {categoryOptions.map((option) => (
               <option key={option.value || "none"} value={option.value || ""}>
-                {option.label}
+                {option.label ?? t("noCategory")}
               </option>
             ))}
           </select>
@@ -189,7 +192,7 @@ function RoadmapForm({
           className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
         >
           <X className="h-4 w-4" />
-          Annuller
+          {t("form.cancel")}
         </button>
         <button
           type="submit"
@@ -197,7 +200,7 @@ function RoadmapForm({
           className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
-          {isLoading ? "Gemmer…" : "Gem"}
+          {isLoading ? t("form.saving") : t("form.save")}
         </button>
       </div>
     </form>
@@ -221,6 +224,7 @@ function RoadmapItemRow({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const t = useTranslations("adminRoadmap");
   return (
     <div className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex flex-col gap-1">
@@ -229,7 +233,7 @@ function RoadmapItemRow({
           onClick={onMoveUp}
           disabled={isFirst}
           className="p-1 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-30"
-          title="Flyt op"
+          title={t("row.moveUp")}
         >
           <ChevronUp className="h-4 w-4" />
         </button>
@@ -238,7 +242,7 @@ function RoadmapItemRow({
           onClick={onMoveDown}
           disabled={isLast}
           className="p-1 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-30"
-          title="Flyt ned"
+          title={t("row.moveDown")}
         >
           <ChevronDown className="h-4 w-4" />
         </button>
@@ -252,8 +256,10 @@ function RoadmapItemRow({
               statusColors[item.status as Status] ?? "bg-gray-100 text-gray-700"
             }`}
           >
-            {statusOptions.find((s) => s.value === item.status)?.label ??
-              item.status}
+            {(() => {
+              const option = statusOptions.find((s) => s.value === item.status);
+              return option ? t(option.labelKey) : item.status;
+            })()}
           </span>
           {item.category && (
             <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
@@ -271,7 +277,7 @@ function RoadmapItemRow({
           type="button"
           onClick={onEdit}
           className="p-2 text-gray-400 transition-colors hover:text-brand-600"
-          title="Rediger"
+          title={t("row.edit")}
         >
           <Pencil className="h-4 w-4" />
         </button>
@@ -279,7 +285,7 @@ function RoadmapItemRow({
           type="button"
           onClick={onDelete}
           className="p-2 text-gray-400 transition-colors hover:text-red-600"
-          title="Slet"
+          title={t("row.delete")}
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -289,6 +295,7 @@ function RoadmapItemRow({
 }
 
 export default function AdminRoadmapPage() {
+  const t = useTranslations("adminRoadmap");
   const [isCreating, setIsCreating] = useState(false);
   const [editingItem, setEditingItem] = useState<RoadmapItem | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -298,28 +305,31 @@ export default function AdminRoadmapPage() {
 
   const createMutation = trpc.roadmap.create.useMutation({
     onSuccess: () => {
-      toast.success("Roadmap item oprettet");
+      toast.success(t("toast.created"));
       utils.roadmap.invalidate();
       setIsCreating(false);
     },
-    onError: (error) => toast.error(`Fejl: ${error.message}`),
+    onError: (error) =>
+      toast.error(t("toast.error", { message: error.message })),
   });
 
   const updateMutation = trpc.roadmap.update.useMutation({
     onSuccess: () => {
-      toast.success("Roadmap item opdateret");
+      toast.success(t("toast.updated"));
       utils.roadmap.invalidate();
       setEditingItem(null);
     },
-    onError: (error) => toast.error(`Fejl: ${error.message}`),
+    onError: (error) =>
+      toast.error(t("toast.error", { message: error.message })),
   });
 
   const deleteMutation = trpc.roadmap.delete.useMutation({
     onSuccess: () => {
-      toast.success("Roadmap item slettet");
+      toast.success(t("toast.deleted"));
       utils.roadmap.invalidate();
     },
-    onError: (error) => toast.error(`Fejl: ${error.message}`),
+    onError: (error) =>
+      toast.error(t("toast.error", { message: error.message })),
   });
 
   const reorderMutation = trpc.roadmap.reorder.useMutation({
@@ -367,11 +377,8 @@ export default function AdminRoadmapPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Roadmap</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Administrer produktets roadmap som vises på den offentlige
-            roadmap-side
-          </p>
+          <h1 className="text-2xl font-semibold text-gray-900">{t("title")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{t("subtitle")}</p>
         </div>
         <div className="flex gap-3">
           <Link
@@ -380,7 +387,7 @@ export default function AdminRoadmapPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
           >
             <ExternalLink className="h-4 w-4" />
-            Se public side
+            {t("viewPublic")}
           </Link>
           <button
             type="button"
@@ -388,7 +395,7 @@ export default function AdminRoadmapPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700"
           >
             <Plus className="h-4 w-4" />
-            Tilføj item
+            {t("addItem")}
           </button>
         </div>
       </div>
@@ -396,7 +403,7 @@ export default function AdminRoadmapPage() {
       {isCreating && (
         <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-semibold text-gray-900">
-            Nyt roadmap item
+            {t("newItem")}
           </h3>
           <RoadmapForm
             onSubmit={handleCreate}
@@ -409,7 +416,7 @@ export default function AdminRoadmapPage() {
       {editingItem && (
         <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-semibold text-gray-900">
-            Rediger roadmap item
+            {t("editItem")}
           </h3>
           <RoadmapForm
             initialData={{
@@ -439,18 +446,16 @@ export default function AdminRoadmapPage() {
           <div className="rounded-lg border border-dashed border-gray-300 bg-white py-12 text-center">
             <Lightbulb className="mx-auto mb-4 h-12 w-12 text-gray-400" />
             <h3 className="mb-2 text-lg font-medium text-gray-900">
-              Ingen roadmap items endnu
+              {t("emptyTitle")}
             </h3>
-            <p className="mb-4 text-gray-500">
-              Opret dit første roadmap item for at komme i gang.
-            </p>
+            <p className="mb-4 text-gray-500">{t("emptyBody")}</p>
             <button
               type="button"
               onClick={() => setIsCreating(true)}
               className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700"
             >
               <Plus className="h-4 w-4" />
-              Opret første item
+              {t("createFirst")}
             </button>
           </div>
         ) : (
@@ -470,16 +475,11 @@ export default function AdminRoadmapPage() {
       </div>
 
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
-        <h3 className="mb-2 font-medium text-gray-900">Tips</h3>
+        <h3 className="mb-2 font-medium text-gray-900">{t("tips.title")}</h3>
         <ul className="space-y-1">
-          <li>• Brug pile-knapperne til at ændre rækkefølgen af items.</li>
-          <li>
-            • Items med status "Færdigt" vises i "Completed" kolonnen på den
-            offentlige side.
-          </li>
-          <li>
-            • Kategori badges hjælper brugere med at forstå typen af opdatering.
-          </li>
+          <li>• {t("tips.reorder")}</li>
+          <li>• {t("tips.completed")}</li>
+          <li>• {t("tips.category")}</li>
         </ul>
       </div>
 
@@ -492,9 +492,9 @@ export default function AdminRoadmapPage() {
             setDeleteConfirmId(null);
           }
         }}
-        title="Slet roadmap item"
-        description="Er du sikker på, at du vil slette dette item?"
-        confirmLabel="Slet"
+        title={t("confirmDelete.title")}
+        description={t("confirmDelete.description")}
+        confirmLabel={t("confirmDelete.confirm")}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

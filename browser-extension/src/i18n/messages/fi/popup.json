@@ -4,6 +4,8 @@
   "noInternet": "Ei internetyhteyttä",
   "openApp": "Avaa TimeTrack",
   "openAppNewTab": "Avaa TimeTrack uudessa välilehdessä",
+  "dashboard": "Yleiskatsaus",
+  "openDashboardNewTab": "Avaa yleiskatsaus uudessa välilehdessä",
   "settings": "Asetukset",
   "logout": "Kirjaudu ulos",
   "logoutConfirm": "Kirjaudutaanko ulos TimeTrackista?",

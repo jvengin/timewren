@@ -230,7 +230,25 @@
     "saving": "Saving...",
     "saveChanges": "Save changes",
     "updated": "Client updated",
-    "saveFailed": "Could not save changes"
+    "saveFailed": "Could not save changes",
+    "einvoice": {
+      "title": "E-invoice",
+      "intro": "Used when you download the invoice as an e-invoice (OIOUBL or Peppol). Danish public-sector clients need a GLN and a reference.",
+      "gln": "GLN (EAN number)",
+      "glnHint": "13 digits. Found in the client's order",
+      "glnInvalid": "A GLN has 13 digits, the last one a check digit. Check the number.",
+      "peppolId": "Peppol ID",
+      "peppolIdHint": "E.g. 0184:12345678. Only if the client has given you one",
+      "peppolIdInvalid": "Write the Peppol ID as 0184:12345678 and check the number: its check digit does not match, or Peppol does not know the scheme",
+      "buyerReference": "Client's reference",
+      "buyerReferenceHint": "Order number or contact reference the client asked for",
+      "vatTreatment": "VAT",
+      "vatStandard": "Standard VAT",
+      "vatReverseCharge": "Reverse charge (EU business)",
+      "vatExport": "No VAT: supply outside the EU",
+      "vatHint": "Reverse charge and export put 0 % VAT and a note on the invoice.",
+      "vatHintEu": "The client is in the EU. For a business with a VAT number, reverse charge usually applies to services."
+    }
   },
   "list": {
     "stats": {

@@ -72,6 +72,12 @@ interface InvoicePDFProps {
       country: string | null;
       cvrNumber: string | null;
     };
+    /**
+     * invoices.vat_treatment (#1359): fakturaens egen momsbehandling,
+     * fastfrosset fra kunden; omvendt betalingspligt/eksport giver 0 %
+     * moms med påtegning.
+     */
+    vatTreatment?: string | null;
     lines?: InvoiceLine[];
     timeEntries?: Array<{
       date: Date | string;
@@ -105,7 +111,7 @@ export function InvoicePDF({
   const { t, intlLocale } = pdfText(locale);
   // Kundens egen farve respekteres altid; ellers brandets default.
   const primaryColor = template?.primaryColor || DEFAULT_INVOICE_PRIMARY_COLOR;
-  const { currency, vatRate, showVat, subtotal, vatAmount, total } =
+  const { currency, vatRate, showVat, subtotal, vatAmount, total, vatNote } =
     invoicePdfTotals({
       invoice,
       companyProfile,
@@ -364,6 +370,15 @@ export function InvoicePDF({
               {formatCurrency(total)} {currency}
             </Text>
           </View>
+          {vatNote && (
+            <Text style={styles.subtotalLabel}>
+              {t(
+                vatNote === "reverseCharge"
+                  ? "vatNoteReverseCharge"
+                  : "vatNoteExport",
+              )}
+            </Text>
+          )}
         </View>
 
         {/* Notes */}

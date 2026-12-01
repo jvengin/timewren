@@ -1,4 +1,37 @@
 {
+  "statusNow": {
+    "title": "Status now",
+    "green": "Healthy",
+    "amber": "Needs attention",
+    "red": "Critical",
+    "off": "Inactive",
+    "info": "Information",
+    "loading": "Loading status…",
+    "unavailable": "Current status is unavailable.",
+    "cron": {
+      "label": "Scheduled jobs",
+      "details": "{silent} silent, {failedCrons} failed, {partialCrons} partial"
+    },
+    "mail": {
+      "label": "Mail · last 24 hours",
+      "details": "{bounces} bounced of {sentMails} sent, {complaints} complaints"
+    },
+    "billing": {
+      "label": "Billing webhooks · last 24 hours",
+      "details": "{failedWebhooks} failed, {reviewWebhooks} for review"
+    },
+    "stability": {
+      "label": "Open stability findings",
+      "details": "{findings} open, {criticalFindings} critical"
+    },
+    "electric": {
+      "label": "Electric"
+    },
+    "desktop": {
+      "label": "Desktop sync",
+      "details": "{staleDesktop} of {recentDesktop} devices active in the past 7 days have not synced in 24 hours"
+    }
+  },
   "page": {
     "title": "Monitoring",
     "healthy": "{score}% healthy",
@@ -12,10 +45,12 @@
       "activeSessions": "Active sessions",
       "sessions24h": "Sessions in the last 24h",
       "activeTimers": "Active timers",
-      "emailsSent7d": "Emails sent (7d)"
+      "emailsSent7d": "Emails sent (7d)",
+      "emailsSent24h": "Emails sent (24 hours)"
     },
     "cronHealth": {
       "title": "Cron job health (7 days)",
+      "title24h": "Cron job health (24 hours)",
       "runs": "Runs",
       "ok": "ok",
       "errors": "errors",
@@ -81,9 +116,8 @@
   "cron": {
     "title": "Cron jobs",
     "refresh": "Refresh",
-    "never": "Never",
     "badge": {
-      "neverRun": "Never run",
+      "noRunInWindow": "No run in {days} days",
       "silent": "Silent",
       "error": "Error",
       "partial": "Partial",

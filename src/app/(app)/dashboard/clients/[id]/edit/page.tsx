@@ -14,6 +14,12 @@ import {
   isDanishClient,
   normalizeClientTaxId,
 } from "@/components/clients/client-tax-id";
+import {
+  EInvoiceFields,
+  eInvoiceFormDefaults,
+  eInvoiceFormSchema,
+  eInvoiceMutationValues,
+} from "@/components/clients/EInvoiceFields";
 import { PageHeader } from "@/components/dashboard-nav";
 import { TagPicker } from "@/components/tags/TagPicker";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
@@ -69,6 +75,7 @@ const createClientSchema = (
         .enum(["off", "per_entry", "per_period", "per_invoice_draft"])
         .nullable()
         .optional(),
+      ...eInvoiceFormSchema(t),
     })
     .superRefine((data, ctx) =>
       checkClientTaxId(
@@ -157,6 +164,7 @@ export default function EditClientPage({
           (client.roundingMethod as "up" | "nearest" | "down") ?? null,
         hidePrepaidValue: client.hidePrepaidValue ?? null,
         isInternal: client.defaultBillable === false,
+        ...eInvoiceFormDefaults(client),
       }
     : undefined;
 
@@ -227,6 +235,7 @@ export default function EditClientPage({
           autoReminderEnabled: data.autoReminderEnabled ?? false,
           monthlyStatusNote: data.monthlyStatusNote?.trim() || null,
           approvalWorkflow: useCustomApproval ? clientApprovalWorkflow : null,
+          ...eInvoiceMutationValues(data),
         },
       });
       await setTagsForClient.mutateAsync({ clientId: id, tagIds });
@@ -511,6 +520,12 @@ export default function EditClientPage({
                 {t("form.hourlyRateHint")}
               </p>
             </div>
+
+            <EInvoiceFields
+              register={register}
+              errors={errors}
+              country={watch("country")}
+            />
 
             <div>
               <label

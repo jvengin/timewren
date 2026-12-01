@@ -1,0 +1,74 @@
+---
+title: "AI"
+description: "Kør TimeWrens AI-funktioner på en lokal model med Ollama, en EU-udbyder eller din egen nøgle, og styr hvad der sendes."
+---
+
+TimeWren har valgfri AI-funktioner: tidsseddel-autopiloten, AI-hjælpen til "skriv hvad du lavede", opgaver ud fra tekst og mail, projektforslag, prioritering og sortering af mails. De går alle gennem ét udbyder-neutralt lag (Vercel AI SDK), så du vælger selv, hvor modellen kører.
+
+## Intet sendes uden samtykke
+
+Kalendertitler, opgaver, mails og beskrivelser kan være persondata. Serveren sender ingen tekst til en model, før en ejer eller administrator i organisationen har sat flueben i **AI må behandle organisationens data** under **Indstillinger → AI**. Det gælder alle udbydere, også et medlems personlige nøgle og serverens egen AI. Fjernes fluebenet, stopper alle AI-kald for organisationen med det samme, på alle serverinstanser. Ændringer skrives i organisationens revisionslog. En opgradering sætter ikke fluebenet for dig: en organisation, der før brugte AI med en personlig nøgle, skal slå det til én gang.
+
+## Vælg udbyder
+
+En model kan komme tre steder fra, i denne rækkefølge:
+
+1. **Organisationens egen model** (Indstillinger → AI, "AI for organisationen"): OpenAI, Anthropic, Mistral (EU) eller en lokal eller OpenAI-kompatibel server. Nøgler gemmes krypteret.
+2. **Et medlems egen nøgle** (Indstillinger → AI, udbyderne øverst).
+3. **Serverens AI**, sat op med miljøvariabler. Nogle funktioner bruger den kun med `AI_SYSTEM_FOR_ALL=true`.
+
+## AI kun med Ollama
+
+Så bliver alle AI-kald på din egen server. Compose-tillægget lægger en Ollama-container på det interne netværk og peger TimeWren på den.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull qwen2.5:3b
+```
+
+Tillægget sætter disse variabler, som du også selv kan sætte, hvis Ollama kører et andet sted:
+
+```bash
+AI_PROVIDER=openai-compatible
+AI_BASE_URL=http://ollama:11434/v1
+AI_MODEL=qwen2.5:3b
+AI_SYSTEM_FOR_ALL=true
+AI_SYSTEM_ONLY=true
+AI_ALLOW_PRIVATE_URLS=true
+```
+
+Log derefter ind som ejer af organisationen, åbn **Indstillinger → AI** og sæt flueben ved samtykket. **Test forbindelsen** sender en kort forespørgsel til serverens model, så du kan se, at den svarer.
+
+`AI_SYSTEM_ONLY=true` får serveren til kun at bruge sin egen model: nøgler, der tidligere er gemt på organisationen eller af medlemmer, bliver ignoreret, så ingen tekst kan nå en cloududbyder, heller ikke på en instans, der før brugte cloudnøgler.
+
+Størrelse: en 3B-model bruger omkring 3 GB RAM og kører på CPU. På en server med 16 kerner svarer den på en kort forespørgsel på få sekunder; første kald efter en genstart er langsommere, mens modellen indlæses. En større model (7B til 8B) giver bedre projektforslag, men kræver omkring 6 GB og er langsommere på CPU. Se målingerne i spike-rapporten nederst.
+
+## En EU-udbyder
+
+Vælg **Mistral (EU)** som organisationens udbyder, og indsæt en nøgle fra console.mistral.ai. Standardmodellen er `mistral-small-latest`. Eller sæt den for hele serveren:
+
+```bash
+AI_PROVIDER=mistral
+AI_API_KEY=din-mistral-nøgle
+AI_MODEL=mistral-small-latest
+```
+
+## Private adresser
+
+Som standard skal en URL, der sættes i appen, være offentlig HTTPS, så en bruger ikke kan få serveren til at kalde interne tjenester. På en self-hostet instans, hvor modellen ligger på en privat adresse, sætter du `AI_ALLOW_PRIVATE_URLS=true`. Lad den være slået fra på en offentlig instans med mange kunder.
+
+## Tidsseddel-autopilot
+
+**Tid → Dagens forslag** foreslår dagens poster ud fra dine synkroniserede kalendere (Google, Outlook, iCloud, CalDAV). Hvert forslag viser kilde, sikkerhed og en kort begrundelse, og du kan acceptere, rette eller afvise det. Scoren bygger på dine kalenderregler, tidligere poster med samme titel og projekt- eller kundenavne i titlen; den kræver ingen AI. Er AI tilladt, sender **Forbedr usikre forslag med AI** kun de usikre titler og projektnavnene (under korte nøgler, uden id'er, beskrivelser eller deltagere) til modellen.
+
+Kun møder, der er slut, bliver foreslået, så et møde senere på dagen, der bliver aflyst, aldrig føres. Browser- og desktopaktivitet indsamles ikke automatisk endnu. Som prototype kan **Tilføj browserhistorik** i gennemgangen tage en `BrowserHistory.json` fra Google Takeout: filen læses i din browser og gemmes ikke, kun dagens blokke (domæne, sidetitel, tidsrum) sendes med forespørgslen, og browserforslag føres aldrig automatisk. Integrationer kan sende aktivitetsblokke via API'et.
+
+Automatisk førsel er slået fra som standard. Under **Indstillinger → AI → Tidsseddel-autopilot** kan en bruger slå den til med en mindste sikkerhed; forslag over den føres, når gennemgangen åbnes, og hver aften kl. 21 af cron-jobbet `timesheet-autopilot`, også når appen er lukket. Overlapper to forslag, føres kun det sikreste. Et forslag føres aldrig automatisk, hvis dagen allerede har en post uden klokkeslæt på samme projekt eller med samme tekst. Et AI-gæt alene når højst 75 %, så en høj tærskel kun fører forslag, der bygger på dine egne regler eller din historik.
+
+## Nødbremse
+
+`AI_ENGINE=openai-legacy` sender OpenAI-kompatible udbydere gennem den ældre `openai`-klient i stedet for AI SDK. Brug den kun, hvis det nye lag driller med din udbyder.
+
+## Målinger
+
+Sammenligningen af modeller bag disse standarder ligger i repoet i `docs/research/2026-11-28-ai-sdk-spike.md`, med de rå tal ved siden af.

@@ -164,7 +164,7 @@ export const memberRatesRouter = router({
             eq(members.organizationId, ctx.orgId),
           ),
         );
-      logOrgAudit(
+      void logOrgAudit(
         ctx.db,
         ctx.orgId,
         ctx.session.user.id,
@@ -219,7 +219,7 @@ export const memberRatesRouter = router({
         });
       }
 
-      logOrgAudit(
+      void logOrgAudit(
         ctx.db,
         ctx.orgId,
         ctx.session.user.id,

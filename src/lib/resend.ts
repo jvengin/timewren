@@ -41,7 +41,7 @@ export const resend = {
             payload: SendMailPayload,
             options?: Parameters<Resend["emails"]["send"]>[1],
           ) =>
-            sendMail(payload, async () => {
+            sendMail(payload, async (deliverable) => {
               // Et hængende Resend-kald må ikke holde en request eller et
               // cron-run åbent. SDK'et giver et afbrudt kald tilbage som en
               // almindelig `{ error }`.
@@ -51,7 +51,7 @@ export const resend = {
               const signal = options?.signal
                 ? AbortSignal.any([options.signal, timeout])
                 : timeout;
-              const result = await getResend().emails.send(payload, {
+              const result = await getResend().emails.send(deliverable, {
                 ...options,
                 signal,
               });

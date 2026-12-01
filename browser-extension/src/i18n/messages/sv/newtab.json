@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Inställningar för ny flik",
+    "title": "Inställningar för översikten",
     "close": "Stäng inställningar",
-    "enable": "Använd TimeTrack på nya fliken",
-    "enableHint": "Ersätt webbläsarens nya flik med TimeTrack. Avstängt får du en enkel sida med sökfält",
-    "enableHintChrome": "Ersätt webbläsarens nya flik med TimeTrack. Avstängt får du Chromes egen nya flik, alltid i Googles version, även om din standardsökmotor är en annan",
     "appearance": "Utseende",
     "theme": "Tema",
     "themeHint": "Färgtema för tillägget",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Flytta upp {name}",
     "moveDown": "Flytta ned",
     "moveDownNamed": "Flytta ned {name}",
-    "tip": "<b>Tips:</b> Dra widgetar direkt på sidan för ny flik för att flytta dem, eller använd pilarna här. Om inga widgetar är valda visas klocka, timer och snabbregistrering som standard.",
+    "tip": "<b>Tips:</b> Dra widgetar direkt i översikten för att flytta dem, eller använd pilarna här. Om inga widgetar är valda visas klocka, timer och snabbregistrering som standard.",
     "saveClose": "Spara och stäng"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Tidsöversikt för veckan",
     "workHours": "{day} arbetstimmar",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Sök på webben",
-    "submit": "Sök",
-    "error": "Sökningen kunde inte startas. Skriv i adressfältet i stället."
   }
 }

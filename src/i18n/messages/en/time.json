@@ -145,7 +145,8 @@
     "deleteTitle": "Delete time entry",
     "deleteDescription": "Are you sure you want to delete this time entry?",
     "bulkDeleteTitle": "Delete time entries",
-    "bulkDeleteDescription": "Are you sure you want to delete the {count} selected time entries? This cannot be undone."
+    "bulkDeleteDescription": "Are you sure you want to delete the {count} selected time entries? This cannot be undone.",
+    "groupByActivity": "Group by activity"
   },
   "validation": {
     "descriptionRequired": "A description is required",

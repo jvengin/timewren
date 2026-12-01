@@ -16,6 +16,7 @@ import { adminStabilityRouter } from "./stability";
 import { adminSupportRouter } from "./support";
 import { adminSupportTemplatesRouter } from "./supportTemplates";
 import { adminTimerEventsRouter } from "./timerEvents";
+import { adminTodayRouter } from "./today";
 import { adminUsersRouter } from "./users";
 import { adminWebhooksRouter } from "./webhooks";
 
@@ -30,6 +31,7 @@ const adminFlatRouter = mergeRouters(
   adminNotificationsRouter,
   adminSupportRouter,
   adminTimerEventsRouter,
+  adminTodayRouter,
 );
 
 export const adminRouter = mergeRouters(

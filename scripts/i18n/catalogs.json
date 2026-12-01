@@ -87,6 +87,7 @@
     "emailsDrip",
     "emailsReports",
     "notifications",
-    "forms"
+    "forms",
+    "mcpApps"
   ]
 }

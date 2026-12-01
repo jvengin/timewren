@@ -35,6 +35,7 @@ import { useTranslations } from "next-intl";
 import {
   type MouseEvent,
   useCallback,
+  useDeferredValue,
   useEffect,
   useRef,
   useState,
@@ -45,6 +46,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useModules } from "@/hooks/useModules";
 import { useTaskDeleteUndo } from "@/hooks/useTaskDeleteUndo";
 import { useTaskPages } from "@/hooks/useTaskPages";
+import { useTimedFlag } from "@/hooks/useTimedFlag";
 import { useSession } from "@/lib/auth-client";
 import {
   BOARD_SORT_LABELS,
@@ -55,6 +57,7 @@ import {
 } from "@/lib/kanban/lane-category";
 import { flattenTaskPages, groupTaskPageRows } from "@/lib/tasks/task-pages";
 import { parseEstimate } from "@/lib/tasks/time-progress";
+import { VT_MOVE } from "@/lib/view-transitions";
 import { trpc } from "@/providers/trpc-provider";
 import { useTaskPreferencesStore } from "@/stores/taskPreferencesStore";
 import { useTimerStore } from "@/stores/timerStore";
@@ -80,6 +83,13 @@ interface KanbanBoardProps {
 }
 
 // dnd-kit's skærmlæsertekster på dansk (standarden er engelsk).
+
+/**
+ * Hvor længe kortene animerer efter et flyt med tastatur eller "Skift
+ * status". Dækker den optimistiske opdatering og glidningen (220 ms i
+ * globals.css); senere opdateringer tegnes direkte igen (#1360).
+ */
+export const MOVE_ANIMATION_WINDOW_MS = 600;
 
 export function KanbanBoard({
   projectId,
@@ -173,7 +183,18 @@ export function KanbanBoard({
   } = useTaskPages(queryKey, (cursor, signal) =>
     utils.client.tasks.listByStatus.query({ ...listInput, cursor }, { signal }),
   );
-  const rawData = rows ? groupTaskPageRows(rows) : undefined;
+  // Kortene glider kun til deres nye plads ved flyt med tastatur eller
+  // "Skift status"; et træk har allerede dnd-kits egen animation. Mens det er
+  // slået til, tegnes tavlen fra en udskudt kopi af rækkerne: TanStack Query
+  // opdaterer synkront, og den udskudte opdatering er en transition, så
+  // <ViewTransition> om kortene kan animere flytningen (#1360). Ellers tegnes
+  // rækkerne direkte som før. Handlerne bruger altid `data`.
+  // Flaget slukker af sig selv kort efter sidste flyt (useTimedFlag).
+  const [animateMoves, startMoveAnimation, stopMoveAnimation] = useTimedFlag(
+    MOVE_ANIMATION_WINDOW_MS,
+  );
+  const deferredRows = useDeferredValue(animateMoves ? rows : undefined);
+  const shownRows = animateMoves && deferredRows ? deferredRows : rows;
 
   // Fetch projects and clients for filter dropdowns
   const { isEnabled: isModuleEnabled, isPlaceholder: modulesPlaceholder } =
@@ -210,50 +231,57 @@ export function KanbanBoard({
 
   // Normalize Drizzle relation types (T | T[] -> T) and cast to TaskCardData.
   // Keys are laneId (UUID) or legacy status string — see tasks.listByStatus.
-  const data: Record<string, TaskCardData[]> | undefined = rawData
-    ? Object.fromEntries(
-        Object.entries(rawData).map(([key, tasks]) => [
-          key,
-          tasks.map(
-            (task): TaskCardData => ({
-              id: task.id,
-              title: task.title,
-              description: task.description,
-              status: task.status,
-              priority: task.priority,
-              deadline: task.deadline,
-              estimatedMinutes: task.estimatedMinutes,
-              actualMinutes: task.actualMinutes,
-              trackedMinutes: task.trackedMinutes,
-              aiConfidence: task.aiConfidence,
-              aiSuggestedProject: task.aiSuggestedProject,
-              project: task.project
-                ? ((Array.isArray(task.project)
-                    ? task.project[0]
-                    : task.project) as { id: string; name: string })
-                : null,
-              client: task.client
-                ? ((Array.isArray(task.client)
-                    ? task.client[0]
-                    : task.client) as {
-                    id: string;
-                    name: string;
-                    color: string | null;
-                  })
-                : null,
-              subtasks: task.subtasks,
-              assignedToUserId: task.assignedToUserId,
-              assignee: task.assignedToUserId
-                ? (() => {
-                    const m = memberById.get(task.assignedToUserId);
-                    return m ? { name: m.name, image: m.image } : null;
-                  })()
-                : null,
-            }),
-          ),
-        ]),
-      )
-    : undefined;
+  const toBoardData = (
+    source: typeof rows,
+  ): Record<string, TaskCardData[]> | undefined => {
+    const rawData = source ? groupTaskPageRows(source) : undefined;
+    return rawData
+      ? Object.fromEntries(
+          Object.entries(rawData).map(([key, tasks]) => [
+            key,
+            tasks.map(
+              (task): TaskCardData => ({
+                id: task.id,
+                title: task.title,
+                description: task.description,
+                status: task.status,
+                priority: task.priority,
+                deadline: task.deadline,
+                estimatedMinutes: task.estimatedMinutes,
+                actualMinutes: task.actualMinutes,
+                trackedMinutes: task.trackedMinutes,
+                aiConfidence: task.aiConfidence,
+                aiSuggestedProject: task.aiSuggestedProject,
+                project: task.project
+                  ? ((Array.isArray(task.project)
+                      ? task.project[0]
+                      : task.project) as { id: string; name: string })
+                  : null,
+                client: task.client
+                  ? ((Array.isArray(task.client)
+                      ? task.client[0]
+                      : task.client) as {
+                      id: string;
+                      name: string;
+                      color: string | null;
+                    })
+                  : null,
+                subtasks: task.subtasks,
+                assignedToUserId: task.assignedToUserId,
+                assignee: task.assignedToUserId
+                  ? (() => {
+                      const m = memberById.get(task.assignedToUserId);
+                      return m ? { name: m.name, image: m.image } : null;
+                    })()
+                  : null,
+              }),
+            ),
+          ]),
+        )
+      : undefined;
+  };
+  const data = toBoardData(rows);
+  const shownData = shownRows === rows ? data : toBoardData(shownRows);
 
   // Client-side filtering for search, deadline, client, project filters
   function filterTasks(taskList: TaskCardData[]): TaskCardData[] {
@@ -514,6 +542,7 @@ export function KanbanBoard({
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
     const task = findTask(active.id as string);
+    stopMoveAnimation();
     if (task) {
       setActiveTask(task);
     }
@@ -598,6 +627,7 @@ export function KanbanBoard({
     const sourceColumn = findColumn(task.id);
     const laneIndex = orderedLanes.findIndex((l) => l.id === sourceColumn);
     if (!sourceColumn || laneIndex === -1) return;
+    startMoveAnimation();
 
     if (move === "left" || move === "right") {
       const target = orderedLanes[laneIndex + (move === "left" ? -1 : 1)];
@@ -619,7 +649,7 @@ export function KanbanBoard({
       setAnnouncement(t("board.manualSortRequired"));
       return;
     }
-    const visible = visibleLaneTasks(sourceColumn);
+    const visible = visibleLaneTasks(sourceColumn, data);
     const index = visible.findIndex((t) => t.id === task.id);
     const neighbour = visible[index + (move === "up" ? -1 : 1)];
     if (!neighbour) return;
@@ -710,6 +740,7 @@ export function KanbanBoard({
       return;
     }
 
+    startMoveAnimation();
     updateStatusMutation.mutate({
       taskId: task.id,
       statusId: laneId,
@@ -769,12 +800,12 @@ export function KanbanBoard({
   }, [utils.taskStatuses.listForContext, projectId]);
 
   const orderedLanes = lanes ?? [];
-  const visibleLaneTasks = (laneId: string) =>
-    sortLaneTasks(filterTasks(data?.[laneId] ?? []), boardSort);
+  const visibleLaneTasks = (laneId: string, source = shownData) =>
+    sortLaneTasks(filterTasks(source?.[laneId] ?? []), boardSort);
   const isLaneCollapsed = (lane: { id: string; isArchive: boolean }) =>
     laneCollapsed[lane.id] ?? (lane.isArchive && doneColumnCollapsed);
   const taskCounts = Object.fromEntries(
-    orderedLanes.map((l) => [l.id, (data?.[l.id] ?? []).length]),
+    orderedLanes.map((l) => [l.id, (shownData?.[l.id] ?? []).length]),
   );
   const closeLaneSubDialog = () => {
     if (returnToSettings) {
@@ -997,6 +1028,7 @@ export function KanbanBoard({
                   hasNextPage || isError ? undefined : handleKeyboardMove
                 }
                 focusTaskId={focusTaskId}
+                moveTransition={animateMoves ? VT_MOVE : "none"}
               />
             ))}
           </SortableContext>

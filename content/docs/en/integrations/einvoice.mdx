@@ -1,0 +1,60 @@
+---
+title: "E-invoice (OIOUBL and Peppol)"
+description: "Download an issued invoice as Peppol BIS Billing 3.0 or OIOUBL 2.1 XML, with the client details and VAT rules an e-invoice needs."
+---
+
+An issued invoice can be downloaded as an e-invoice: an XML file that the client's bookkeeping system reads without anyone typing it in. TimeWren writes two formats:
+
+- **Peppol BIS Billing 3.0**, the European standard. Use it for clients in the EU and for Danish clients on Nemhandel.
+- **OIOUBL 2.1**, the current Danish standard, still used by Danish public-sector clients.
+
+TimeWren does not send the file. You download it and pass it on yourself, for example by uploading it to your access point or your client's portal. Sending through a Peppol access point is a separate step that is not built yet.
+
+## Download an e-invoice
+
+1. Open an issued invoice. Drafts cannot become e-invoices, because their number is not final.
+2. Choose E-invoice (XML) and pick Peppol BIS 3 or OIOUBL 2.1.
+
+If details are missing, TimeWren does not write the file. It lists what to add instead, for example your CVR number or the client's electronic address.
+
+The amounts are the same as on the PDF: the same lines, the same VAT rate from the invoice template, and the same total.
+
+## What the e-invoice needs
+
+Your company details (Settings, Company):
+
+- A Danish company needs its CVR number. The CVR number is also your Peppol address (scheme 0184).
+- A VAT-registered company needs its VAT number. For a Danish company it is derived from the CVR number.
+- Peppol ID: only if your Peppol address is something other than your CVR number, for example 9930:DE123456789.
+- Bank details (registration and account number) are added as the payment method when they are filled in.
+
+The client (Clients, Edit, E-invoice):
+
+- **GLN (EAN number)**: 13 digits, the last one a check digit. TimeWren refuses a number with a wrong check digit. Danish public-sector clients receive invoices on their GLN.
+- **Peppol ID**: for example 0184:12345678. Only if the client has given you one. When the scheme has a check digit (Norwegian, Swedish and Belgian organisation numbers, for example), TimeWren refuses a number where it does not match.
+- **Client's reference**: an order number or contact reference the client asked for. Without one, the invoice number is used.
+- **VAT**: standard VAT, reverse charge (EU business) or no VAT for supplies outside the EU.
+
+For Peppol, the client needs a Peppol address: a Peppol ID, a GLN or a Danish CVR number. An email address is not a Peppol address.
+
+## VAT on the invoice
+
+The VAT setting on the client changes both the PDF and the e-invoice:
+
+- **Standard VAT**: the template's rate, usually 25 %.
+- **Reverse charge**: 0 % VAT and the note "Reverse charge". Use it for business clients in other EU countries. The client's VAT number with country code is required, for example DE123456789.
+- **No VAT, supply outside the EU**: 0 % VAT and a note.
+
+A company that is not VAT registered never charges VAT, whatever the client setting.
+
+The setting applies to new invoices and to the client's drafts. An issued invoice keeps the VAT it was issued with, also when you change the client later, and a credit note credits the same VAT as the invoice.
+
+## Billy, Dinero and e-conomic
+
+If the invoice is also exported to Billy, Dinero or e-conomic, the bookkeeping system may send its own e-invoice through Nemhandel. Send the invoice from one place only, or the client gets it twice. The e-invoice menu warns you when the invoice has been exported.
+
+Billy and Dinero add VAT from their own products. An invoice with reverse charge or without VAT for export can therefore not be sent by email through Billy or Dinero from TimeWren. Create it as a draft in the bookkeeping system, check the VAT there and send it from there.
+
+## Validation
+
+The XML is checked in TimeWren's tests against the official rules: the UBL 2.1 schema, the CEN EN 16931 and Peppol BIS 3 schematrons, and the OIOUBL schematron from the Danish Business Authority.

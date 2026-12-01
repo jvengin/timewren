@@ -3,7 +3,7 @@ title: "Upgrading"
 description: "Update a self-hosted TimeWren instance safely: back up, pull, restart, pin versions and recover from a failed migration."
 ---
 
-Updates are manual. Nothing pulls a new version on its own, and the app does not check for one.
+Updates are manual. Admin → Settings → Instance checks for the latest stable TimeWren release by default and compares it with the deployed version when available. Opening Settings makes an anonymous GET from the server to `https://api.github.com/repos/timewren/timewren/releases/latest`. The request contains no instance identifiers, installed version, account data or credentials. Each running app process caches the latest release for 24 hours and retries a failed lookup after one hour. The TimeWren image carries its version (`APP_VERSION`, for example `1.4.0-3f2a9c1`), so the comparison works without extra configuration. Turn the check off in Settings, or set `UPDATE_CHECK=off` in the environment to turn it off and lock the setting. The check never downloads or installs updates. It runs only in images built with `BUILD_PROFILE=selfhost`, as the prebuilt image is; a build with `BUILD_PROFILE=full` shows it as not applicable.
 
 ## Update procedure
 
@@ -62,7 +62,7 @@ Use a full `X.Y.Z` version, or `X.Y` for the newest patch release of that line. 
 
 ## What happens to the database
 
-The compose file sets `MIGRATE_ON_START=1`. Every time the `app` container starts, `scripts/startup.sh` runs `npm run db:migrate` (which runs `scripts/migrate-safe.ts`) before the web server starts:
+The compose file sets `MIGRATE_ON_START=1`. Every time the `app` container starts, `scripts/startup.sh` runs `scripts/migrate-safe.ts` before the web server starts. The image carries it as a bundled JavaScript file (`scripts/runtime/migrate-safe.mjs`), so it needs no `node_modules`; from a source checkout the same script runs with `npm run db:migrate`:
 
 - It takes a Postgres advisory lock, so two containers starting at once do not migrate in parallel. A second one waits up to 5 minutes (`MIGRATION_LOCK_TIMEOUT_MS`) and then fails.
 - It applies the pending migrations from `drizzle/` through Drizzle's migrator, which runs them in a transaction.

@@ -26,6 +26,7 @@ export function HomeSignals({
   showClients: boolean;
   canManageTeam: boolean;
 }) {
+  "use memo";
   const t = useTranslations("home.signals");
   const tHome = useTranslations("home");
   const units = {

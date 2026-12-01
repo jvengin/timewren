@@ -136,6 +136,9 @@ export const users = pgTable("user", {
   aiApiKey: text("ai_api_key"), // User's own API key (encrypted in production)
   aiApiUrl: varchar("ai_api_url", { length: 500 }), // Custom API URL for self-hosted LLMs
   aiModel: varchar("ai_model", { length: 100 }), // Custom model name (e.g., 'gpt-4o', 'llama3', etc.)
+  // Tidsseddel-autopilot (#1355): forslag med sikkerhed >= tærsklen (0-100)
+  // føres automatisk, når dagsgennemgangen åbnes. NULL = aldrig (standard).
+  timesheetAutopilotThreshold: integer("timesheet_autopilot_threshold"),
 
   // Working hours for time-blocking
   workingHoursStart: varchar("working_hours_start", { length: 5 }).default(
@@ -253,22 +256,32 @@ export const accounts = pgTable("account", {
 
 // Better-Auth sessions table
 // Column names must be camelCase to match Better-Auth expectations
-export const sessions = pgTable("session", {
-  id: text("id").primaryKey(),
-  userId: text("userId")
-    .references(() => users.id)
-    .notNull(),
-  token: text("token").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  ipAddress: text("ipAddress"),
-  userAgent: text("userAgent"),
-  // Better-Auth admin plugin: when set, this session is an impersonation
-  // session created by the admin with id `impersonatedBy`.
-  impersonatedBy: text("impersonatedBy"),
-  activeOrganizationId: text("activeOrganizationId"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const sessions = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId")
+      .references(() => users.id)
+      .notNull(),
+    token: text("token").notNull(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    ipAddress: text("ipAddress"),
+    userAgent: text("userAgent"),
+    // Better-Auth admin plugin: when set, this session is an impersonation
+    // session created by the admin with id `impersonatedBy`.
+    impersonatedBy: text("impersonatedBy"),
+    activeOrganizationId: text("activeOrganizationId"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  (table) => ({
+    // Created by migration 0017 but missing from the schema, so the 0160
+    // bootstrap (fresh installs) never had them. Migration 0168 adds them
+    // where they are missing (#1369).
+    userIdIdx: index("session_userId_idx").on(table.userId),
+    tokenIdx: index("session_token_idx").on(table.token),
+  }),
+);
 
 // Better-Auth verification table
 // Column names must be camelCase to match Better-Auth expectations
@@ -302,6 +315,13 @@ export const clients = pgTable(
     postalCode: varchar("postal_code", { length: 20 }),
     country: varchar("country", { length: 100 }).default("Danmark"),
     cvrNumber: varchar("cvr_number", { length: 20 }),
+    // E-faktura (#1359, 0170): elektronisk adresse og momsbehandling.
+    // vatTreatment: null/"standard" | "reverse_charge" | "export" — se
+    // src/lib/einvoice/model.ts; de to sidste giver 0 % moms på PDF og XML.
+    gln: varchar("gln", { length: 13 }),
+    peppolId: varchar("peppol_id", { length: 64 }),
+    buyerReference: varchar("buyer_reference", { length: 100 }),
+    vatTreatment: varchar("vat_treatment", { length: 20 }),
     notes: text("notes"),
     userId: text("user_id")
       .references(() => users.id)
@@ -923,6 +943,11 @@ export const invoices = pgTable(
     relatedInvoiceId: uuid("related_invoice_id"),
     // Template pr. faktura (#201) — null = brug org/brugerens default
     templateId: uuid("template_id"),
+    // Momsbehandling (#1359, 0170): kopieret fra clients.vat_treatment ved
+    // oprettelse og fulgt, mens fakturaen er kladde (clients.update). En
+    // udstedt faktura eller kreditnota ændrer derfor aldrig beløb, når
+    // kunden senere skifter momsbehandling. NULL = standardmoms.
+    vatTreatment: varchar("vat_treatment", { length: 20 }),
     // Automatiske rykkere (#92): venlig påmindelse før forfald.
     // reminderSentAt/reminderCount fandtes allerede og genbruges til
     // rykker-sporingen.
@@ -1491,6 +1516,8 @@ export const companyProfiles = pgTable(
       .notNull()
       .default(false),
     vatNumber: varchar("vat_number", { length: 50 }),
+    // Peppol-adresse til e-faktura (#1359, 0170), når den ikke er CVR (0184).
+    peppolId: varchar("peppol_id", { length: 64 }),
 
     // Branding
     logoUrl: text("logo_url"),
@@ -4643,29 +4670,38 @@ export const bannedEmailDomainsRelations = relations(
 // ============================================
 
 // Admin activity logs - tracks all admin actions
-export const adminActivityLogs = pgTable("admin_activity_logs", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  adminUserId: text("admin_user_id")
-    .references(() => users.id, { onDelete: "cascade" })
-    .notNull(),
+export const adminActivityLogs = pgTable(
+  "admin_activity_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminUserId: text("admin_user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
 
-  // Action performed
-  action: varchar("action", { length: 100 }).notNull(), // 'view_user', 'view_user_clients', 'view_stats', etc.
+    // Action performed
+    action: varchar("action", { length: 100 }).notNull(), // 'view_user', 'view_user_clients', 'view_stats', etc.
 
-  // Target user (if action is user-specific)
-  targetUserId: text("target_user_id").references(() => users.id, {
-    onDelete: "set null",
+    // Target user (if action is user-specific)
+    targetUserId: text("target_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+
+    // Details about the action (GDPR-safe metadata)
+    details: jsonb("details"),
+
+    // Request metadata
+    ipAddress: varchar("ip_address", { length: 45 }),
+    userAgent: text("user_agent"),
+
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    // User timeline: audit rows for one user, newest first (#1368)
+    targetUserCreatedAtIdx: index(
+      "admin_activity_logs_target_user_created_at_idx",
+    ).on(table.targetUserId, table.createdAt),
   }),
-
-  // Details about the action (GDPR-safe metadata)
-  details: jsonb("details"),
-
-  // Request metadata
-  ipAddress: varchar("ip_address", { length: 45 }),
-  userAgent: text("user_agent"),
-
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+);
 
 export const adminActivityLogsRelations = relations(
   adminActivityLogs,
@@ -4733,6 +4769,11 @@ export const cronJobLogs = pgTable(
   (table) => ({
     jobNameIdx: index("cron_job_logs_job_name_idx").on(table.jobName),
     startedAtIdx: index("cron_job_logs_started_at_idx").on(table.startedAt),
+    // Admin cron overview: latest run and 24 h counts per job (#1367)
+    jobNameStartedAtIdx: index("cron_job_logs_job_name_started_at_idx").on(
+      table.jobName,
+      table.startedAt,
+    ),
   }),
 );
 
@@ -4968,6 +5009,8 @@ export const sentEmails = pgTable(
     resendEmailIdIdx: index("sent_emails_resend_email_id_idx").on(
       table.resendEmailId,
     ),
+    // Mail health windows (monitoring, webhooks, digest) filter on sent_at (#1368)
+    sentAtIdx: index("sent_emails_sent_at_idx").on(table.sentAt),
   }),
 );
 
@@ -7730,6 +7773,58 @@ export const orgNotificationSettings = pgTable("org_notification_settings", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+// AI pr. organisation (#1355): udbyder, model og samtykke. Uden en række
+// (eller med dataConsent=false) sendes ingen kundetekst til en model.
+// provider NULL = medlemmets egen nøgle eller serverens AI bruges.
+export const organizationAiSettings = pgTable("organization_ai_settings", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  dataConsent: boolean("data_consent").notNull().default(false),
+  dataConsentAt: timestamp("data_consent_at", { withTimezone: true }),
+  dataConsentBy: text("data_consent_by").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  // openai | anthropic | mistral | openai-compatible
+  provider: varchar("provider", { length: 30 }),
+  model: varchar("model", { length: 100 }),
+  baseUrl: varchar("base_url", { length: 500 }),
+  // Krypteret med encryptSecret (som user.ai_api_key)
+  apiKey: text("api_key"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Tidsseddel-autopilot (#1355): brugerens beslutning om et dagsforslag, så
+// et afvist eller accepteret forslag ikke dukker op igen. sourceKey er
+// kildens stabile nøgle, fx "calendar:<eventId>".
+export const timeSuggestionDecisions = pgTable(
+  "time_suggestion_decisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id").references(() => organizations.id, {
+      onDelete: "cascade",
+    }),
+    sourceKey: varchar("source_key", { length: 200 }).notNull(),
+    // accepted | dismissed | auto_applied
+    decision: varchar("decision", { length: 20 }).notNull(),
+    timeEntryId: uuid("time_entry_id").references(() => timeEntries.id, {
+      onDelete: "set null",
+    }),
+    confidence: integer("confidence"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    userSourceUq: uniqueIndex("time_suggestion_decisions_user_source_uq").on(
+      table.userId,
+      table.sourceKey,
+    ),
+  }),
+);
 
 export const userNotificationPreferences = pgTable(
   "user_notification_preferences",

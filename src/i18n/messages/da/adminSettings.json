@@ -17,7 +17,14 @@
     "save": "Gem indstillinger",
     "saved": "Notifikationsindstillinger gemt",
     "testSent": "Test-besked sendt til Discord",
-    "webhookRequired": "Angiv en Discord webhook URL først"
+    "webhookRequired": "Angiv en Discord webhook URL først",
+    "webhookConfigured": "Gemt: {masked}",
+    "webhookFromEnv": "Fra ADMIN_DISCORD_WEBHOOK_URL: {masked}",
+    "webhookReplacePlaceholder": "Indsæt en ny URL for at erstatte den gemte",
+    "webhookRemove": "Fjern",
+    "webhookUndo": "Fortryd",
+    "webhookRemoving": "Den gemte webhook fjernes, når du gemmer.",
+    "webhookInvalid": "Kun webhooks fra discord.com eller discordapp.com"
   },
   "events": {
     "notify_signup": {
@@ -100,5 +107,62 @@
     "delete": "Slet",
     "created": "Changelog oprettet",
     "deleted": "Changelog slettet"
+  },
+  "instance": {
+    "operations": {
+      "loading": "Indlæser driftsindstillinger…",
+      "unavailable": "Driftsindstillingerne er utilgængelige.",
+      "mailTitle": "Testmail",
+      "mailHint": "Sender en testmail til din egen kontos mailadresse.",
+      "mailUnavailable": "Testmail er ikke mulig med denne konto eller mailopsætning.",
+      "sendMail": "Send testmail",
+      "sending": "Sender…",
+      "mailSent": "Mailudbyderen har taget imod din testmail.",
+      "mailFailed": "Testmailen kunne ikke sendes.",
+      "mailRateLimited": "For mange testmails. Prøv igen om et minut.",
+      "mailSubject": "Testmail fra {brand}",
+      "mailBody": "Din instans har sendt denne mail for at teste sin mailopsætning.",
+      "openSettings": "Åbn instansens indstillinger",
+      "updateTitle": "Opdateringstjek",
+      "updateLocked": "Slået fra i serverens konfiguration.",
+      "updateNotApplicable": "Ikke relevant her. Tjekket sammenligner med TimeWren-udgivelser og kører kun på selvhostede TimeWren-installationer.",
+      "updateOff": "Opdateringstjek er slået fra.",
+      "releaseUnavailable": "Den seneste udgivelse kunne ikke hentes.",
+      "disable": "Slå opdateringstjek fra",
+      "enable": "Slå opdateringstjek til",
+      "updateSaveFailed": "Indstillingen for opdateringstjek kunne ikke gemmes.",
+      "release": {
+        "available": "Version {version} er tilgængelig.",
+        "current": "Du kører den seneste udgivelse ({version}).",
+        "ahead": "Din version er nyere end den seneste udgivelse ({version}).",
+        "unknown": "Seneste udgivelse: {version}. Denne installation har intet versionsnummer, der kan sammenlignes."
+      },
+      "backupTitle": "Seneste backup",
+      "backupUnavailable": "Tidspunktet for seneste backup kunne ikke læses.",
+      "backupOff": "Backupstatus er ikke sat op."
+    },
+    "title": "Instans",
+    "description": "Version og hvilke tjenester denne installation har sat op",
+    "version": "Version",
+    "unknownVersion": "ukendt (APP_VERSION er ikke sat)",
+    "demo": "Demotilstand",
+    "on": "Til",
+    "off": "Fra",
+    "mail": {
+      "label": "Mailafsendelse",
+      "hint": "Uden SMTP eller Resend får brugerne ingen mails"
+    },
+    "billing": {
+      "label": "Betaling",
+      "hint": "Fra = ingen planer, prøveperioder eller begrænsninger"
+    },
+    "marketing": {
+      "label": "Marketingsider",
+      "hint": "Offentlig forside, priser og roadmap"
+    },
+    "analytics": {
+      "label": "Trafikanalyse",
+      "hint": "Plausible-tal under Analyse"
+    }
   }
 }

@@ -88,7 +88,9 @@
     "reopenReason": "Write a reason for reopening",
     "templateNameRequired": "Give the template a name",
     "employeeOrDepartment": "Choose either an employee or a department",
-    "formatMmDd": "Must have the format MM-DD"
+    "formatMmDd": "Must have the format MM-DD",
+    "glnInvalid": "A GLN has 13 digits, the last one a check digit. Check the number.",
+    "peppolIdInvalid": "Write the Peppol ID as 0184:12345678 and check the number: its check digit does not match, or Peppol does not know the scheme"
   },
   "webhooks": {
     "event": {

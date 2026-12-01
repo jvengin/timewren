@@ -5,6 +5,10 @@ description: "Sichere Datenbank, Storage-Volume und Verschlüsselungsschlüssel,
 
 Drei Dinge halten Zustand: die PostgreSQL-Datenbank, das Volume `storage` (Uploads, Anhänge, Datenexporte) und deine `.env`, vor allem `ENCRYPTION_KEY`. Die Skripte in `scripts/` sichern und stellen alle drei wieder her.
 
+## Sicherungsstatus in den Einstellungen
+
+Damit Admin → Einstellungen → Instanz die letzte erfolgreiche Sicherung anzeigt, aktualisiere eine separate Markierungsdatei erst nach erfolgreicher Sicherung. Erstelle etwa das Verzeichnis `backup-status` neben der Compose-Datei und führe im Stack-Verzeichnis `scripts/backup.sh && touch backup-status/last-success` aus. Binde nur das Markierungsverzeichnis schreibgeschützt in den Dienst `app` ein (`./backup-status:/backup-status:ro`) und setze `BACKUP_STATUS_FILE=/backup-status/last-success` in `.env`. Angezeigt wird der Änderungszeitpunkt der Datei.
+
 ## Skripte
 
 Die [Installation mit einer Zeile](/de/docs/install/quick) und [Docker Compose](/de/docs/install/docker-compose) legen nur die Stack-Dateien an, nicht `scripts/`. Hol in diesem Fall zuerst die Backup-Werkzeuge in das Stack-Verzeichnis (das mit `docker-compose.yml` und `.env`):

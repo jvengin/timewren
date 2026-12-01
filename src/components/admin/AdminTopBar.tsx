@@ -4,22 +4,7 @@ import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-
-const pageTitles: Record<string, string> = {
-  "/admin": "nav.dashboard",
-  "/admin/users": "nav.users",
-  "/admin/finance": "nav.finance",
-  "/admin/analytics": "nav.analytics",
-  "/admin/activity": "nav.activity",
-  "/admin/monitoring": "nav.monitoring",
-  "/admin/stabilitet": "nav.stability",
-  "/admin/broadcasts": "nav.broadcasts",
-  "/admin/email-forwarding": "nav.emailForwarding",
-  "/admin/support": "nav.support",
-  "/admin/help-feedback": "nav.helpFeedback",
-  "/admin/roadmap": "nav.roadmap",
-  "/admin/settings": "nav.settings",
-};
+import { adminPageLabelKey } from "@/lib/admin/nav";
 
 interface AdminTopBarProps {
   onOpenSearch?: () => void;
@@ -35,12 +20,12 @@ export function AdminTopBar({ onOpenSearch }: AdminTopBarProps) {
     { label: t("topbar.admin"), href: "/admin" },
   ];
 
-  if (segments.length > 1) {
-    const pagePath = `/${segments.slice(0, 2).join("/")}`;
-    const pageTitleKey = pageTitles[pagePath];
-    if (pageTitleKey && pagePath !== "/admin") {
-      breadcrumbs.push({ label: t(pageTitleKey), href: pagePath });
-    }
+  const pageTitleKey = adminPageLabelKey(pathname);
+  if (pageTitleKey) {
+    breadcrumbs.push({
+      label: t(pageTitleKey),
+      href: `/${segments.slice(0, 2).join("/")}`,
+    });
   }
 
   // If there's a dynamic segment (e.g., /admin/users/[userId])

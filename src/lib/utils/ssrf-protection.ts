@@ -6,7 +6,8 @@
  *
  * Note: DNS resolution check mitigates DNS rebinding attacks but a TOCTOU
  * window still exists. For full protection, a custom HTTP agent with
- * connect-time IP validation would be needed.
+ * connect-time IP validation would be needed; `pinned-fetch.ts` does that
+ * for AI endpoints.
  */
 
 import dns from "node:dns/promises";
@@ -35,7 +36,8 @@ function isPrivateIP(ip: string): boolean {
     (a === 169 && b === 254) || // 169.254.0.0/16 (link-local / cloud metadata)
     (a === 172 && b >= 16 && b <= 31) || // 172.16.0.0/12 (private)
     (a === 192 && b === 168) || // 192.168.0.0/16 (private)
-    a === 255 // 255.255.255.255 (broadcast)
+    (a === 198 && (b === 18 || b === 19)) || // 198.18.0.0/15 (benchmark)
+    a >= 224 // 224.0.0.0/4 multicast, 240.0.0.0/4 reserveret, broadcast
   );
 }
 
@@ -44,34 +46,73 @@ function isPrivateIP(ip: string): boolean {
  */
 function isPrivateIPv6(ip: string): boolean {
   const normalized = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  // Kun IPv6-literaler; et værtsnavn som "fdm.dk" er ikke en adresse
+  const h = expandIPv6(normalized);
+  if (!h) return false;
 
-  // IPv4-mapped IPv6 — vurdér den indlejrede IPv4, ellers kan loopback/
-  // private ranges smugles forbi IPv4-checket. Formen afhænger af Node-
-  // versionens URL-parser: dotted (::ffff:127.0.0.1) ELLER hex
-  // (::ffff:7f00:1) — begge skal fanges.
-  if (normalized.startsWith("::ffff:")) {
-    const mapped = normalized.slice("::ffff:".length);
-    if (mapped.includes(".")) {
-      return isPrivateIP(mapped);
-    }
-    // Hex-form: én eller to hex-grupper der tilsammen er de 32 IPv4-bit
-    // (fx "7f00:1" = 127.0.0.1, "a00:1" = 10.0.0.1, "1" = 0.0.0.1).
-    const groups = mapped.split(":");
-    if (groups.length <= 2 && groups.every((g) => /^[0-9a-f]{0,4}$/.test(g))) {
-      const high = groups.length === 2 ? parseInt(groups[0] || "0", 16) : 0;
-      const low = parseInt(groups[groups.length - 1] || "0", 16);
-      const dotted = `${(high >> 8) & 0xff}.${high & 0xff}.${(low >> 8) & 0xff}.${low & 0xff}`;
-      return isPrivateIP(dotted);
-    }
+  // IPv4 gemt i de sidste 32 bit (fx "7f00:1" = 127.0.0.1)
+  const tail = `${h[6] >> 8}.${h[6] & 0xff}.${h[7] >> 8}.${h[7] & 0xff}`;
+  const zeros = (from: number, to: number) =>
+    h.slice(from, to).every((g) => g === 0);
+
+  // ::/96 (inkl. :: og ::1, IPv4-kompatibel ::a.b.c.d) og ::ffff:0:0/96
+  // (IPv4-mapped, dotted eller hex): vurdér den indlejrede IPv4
+  if (zeros(0, 6) || (zeros(0, 5) && h[5] === 0xffff)) {
+    return isPrivateIP(tail);
+  }
+  // NAT64 64:ff9b::/96: en NAT64-gateway oversætter til den indlejrede IPv4
+  if (h[0] === 0x64 && h[1] === 0xff9b && zeros(2, 6)) {
+    return isPrivateIP(tail);
+  }
+  // Lokal NAT64 64:ff9b:1::/48 (RFC 8215): altid intern
+  if (h[0] === 0x64 && h[1] === 0xff9b && h[2] === 1) return true;
+  // 6to4 2002::/16: IPv4-adressen ligger i gruppe 2 og 3
+  if (h[0] === 0x2002) {
+    return isPrivateIP(
+      `${h[1] >> 8}.${h[1] & 0xff}.${h[2] >> 8}.${h[2] & 0xff}`,
+    );
   }
 
   return (
-    normalized === "::1" ||
-    normalized === "::" || // unspecified
-    normalized.startsWith("fe80:") || // link-local
-    normalized.startsWith("fc") || // unique local (fc00::/7)
-    normalized.startsWith("fd") // unique local (fc00::/7)
+    (h[0] & 0xffc0) === 0xfe80 || // link-local fe80::/10
+    (h[0] & 0xffc0) === 0xfec0 || // site-local (udfaset) fec0::/10
+    (h[0] & 0xfe00) === 0xfc00 || // unique local fc00::/7
+    (h[0] & 0xff00) === 0xff00 // multicast ff00::/8
   );
+}
+
+/** En IPv6-adresse som 8 grupper à 16 bit, eller null, hvis den er ugyldig */
+function expandIPv6(ip: string): number[] | null {
+  if (isIP(ip) !== 6) return null;
+  let s = ip.split("%")[0];
+  // Indlejret dotted IPv4 til sidst (fx ::ffff:127.0.0.1)
+  const dotted = s.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (dotted) {
+    const [a, b, c, d] = dotted.slice(1).map(Number);
+    s = `${s.slice(0, dotted.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const [head, tail] = s.includes("::") ? s.split("::") : [s, null];
+  const parse = (part: string) =>
+    part ? part.split(":").map((g) => parseInt(g, 16)) : [];
+  const left = parse(head);
+  const right = tail === null ? [] : parse(tail);
+  const fill = 8 - left.length - right.length;
+  if (tail === null ? left.length !== 8 : fill < 0) return null;
+  const groups = [...left, ...new Array(fill).fill(0), ...right];
+  return groups.every((g) => Number.isInteger(g) && g >= 0 && g <= 0xffff)
+    ? groups
+    : null;
+}
+
+/**
+ * Er en resolvet adresse intern (privat, loopback, link-local, metadata)?
+ * Bruges af `pinnedFetch` ved selve forbindelsen.
+ */
+export function isBlockedAddress(address: string, family?: number): boolean {
+  const kind = family ?? isIP(address);
+  if (kind === 4) return isPrivateIP(address);
+  if (kind === 6) return isPrivateIPv6(address);
+  return true;
 }
 
 /**

@@ -19,6 +19,11 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import { toIntlLocale } from "@/i18n/format-locale";
 import { activeLocale, st, tr } from "@/i18n/server-text";
+import {
+  activitiesDroppedOnMove,
+  resolveActivityForCreate,
+  resolveActivityForUpdate,
+} from "@/lib/activity-types/service";
 import { resolveApprovalWorkflow } from "@/lib/approval/resolve";
 import { CLIENT_HEADER, parseClientHeader } from "@/lib/client-version";
 import type * as schema from "@/lib/db/schema";
@@ -98,7 +103,12 @@ import {
   toCopenhagenDateStr,
   weekStartDateStr,
 } from "@/lib/time/copenhagen";
-import { dateUpperBound, startOfNextDay } from "@/lib/time/date-bounds";
+import {
+  beforeInstant,
+  dateUpperBound,
+  isoInstantSchema,
+  startOfNextDay,
+} from "@/lib/time/date-bounds";
 import { resolveDefaultBillable } from "@/lib/time/default-billable";
 import {
   entryDateStrFromInput,
@@ -180,6 +190,9 @@ const timeEntryBase = z.object({
   // Posten kommer fra et timer-stop (E11, #469): allerede registreret tid
   // må aldrig gå tabt — compliance-block nedgraderes til advarsel
   fromTimer: z.boolean().optional(),
+  // Aktivitetstype (#1418): valgfri. Ved oprettelse: null/udeladt = ingen.
+  // Ved redigering: udeladt = uændret, null = fjern aktiviteten.
+  activityTypeId: z.string().uuid().nullable().optional(),
 });
 
 const timeEntryRefines = <
@@ -211,9 +224,16 @@ const createTimeEntryInput = timeEntryRefines(
     // Klient-genereret idempotensnøgle (offline-kø, #703). Samme nøgle på hvert
     // genforsøg; et gentaget kald returnerer den eksisterende post.
     clientEntryId: z.string().uuid().optional(),
+    // Afspillet fra web-appens offline-kø (#1418): tiden er allerede
+    // registreret, så en aktivitet der er arkiveret/ikke længere tilladt imens
+    // droppes i stedet for at afvise posten permanent.
+    offlineReplay: z.boolean().optional(),
     // Server-udstedt timer-session (fase 1): én session ⇒ højst én post
     // (unikt indeks). Et gentaget kald returnerer den eksisterende post.
     timerSessionId: z.string().uuid().optional(),
+    // Oprindelse ud over "manual": kun tidsseddel-autopilotens autoføring
+    // (#1355), så de poster kan skelnes i rapporter og audit
+    source: z.enum(["autopilot"]).optional(),
   }),
 );
 
@@ -837,8 +857,15 @@ export const timeRouter = router({
           // Kundens poster inkl. poster på kundens projekter (kundesiden).
           forClientId: z.string().uuid().optional(),
           taskId: z.string().uuid().optional(),
+          // Aktivitetstype (#1418); "none" = poster uden aktivitet
+          activityTypeId: z
+            .union([z.string().uuid(), z.literal("none")])
+            .optional(),
           startDate: z.string().optional(),
           endDate: z.string().optional(),
+          // Eksklusiv øvre grænse som fuldt tidsstempel (fx næste danske
+          // midnat), så intet øjeblik falder mellem to tilstødende intervaller.
+          endBefore: isoInstantSchema.optional(),
           isBilled: z.boolean().optional(),
           isBillable: z.boolean().optional(),
           memberId: z.string().optional(),
@@ -912,6 +939,14 @@ export const timeRouter = router({
         conditions.push(eq(timeEntries.taskId, input.taskId));
       }
 
+      if (input?.activityTypeId) {
+        conditions.push(
+          input.activityTypeId === "none"
+            ? isNull(timeEntries.activityTypeId)
+            : eq(timeEntries.activityTypeId, input.activityTypeId),
+        );
+      }
+
       if (input?.startDate) {
         conditions.push(gte(timeEntries.date, new Date(input.startDate)));
       }
@@ -919,6 +954,11 @@ export const timeRouter = router({
       if (input?.endDate) {
         // Hele slutdagen med — også poster med klokkeslæt efter midnat.
         conditions.push(dateUpperBound(timeEntries.date, input.endDate));
+      }
+
+      if (input?.endBefore) {
+        // I SQL, så mikrosekunder ikke afkortes af en JS-Date.
+        conditions.push(beforeInstant(timeEntries.date, input.endBefore));
       }
 
       if (input?.isBilled !== undefined) {
@@ -1063,6 +1103,13 @@ export const timeRouter = router({
             title: true,
           },
         },
+        activityType: {
+          columns: {
+            id: true,
+            name: true,
+            color: true,
+          },
+        },
         user: {
           columns: {
             id: true,
@@ -1201,6 +1248,7 @@ export const timeRouter = router({
           taskId: true,
           description: true,
           hours: true,
+          activityTypeId: true,
           createdAt: true,
         },
         with: {
@@ -1224,6 +1272,7 @@ export const timeRouter = router({
         projectName: string | null;
         clientName: string | null;
         hours: string;
+        activityTypeId: string | null;
         lastUsed: Date;
       }> = [];
 
@@ -1248,6 +1297,7 @@ export const timeRouter = router({
             projectName: entry.project?.name || null,
             clientName,
             hours: String(entry.hours),
+            activityTypeId: entry.activityTypeId ?? null,
             lastUsed: entry.createdAt,
           });
         }
@@ -1286,6 +1336,7 @@ export const timeRouter = router({
           },
           client: true,
           prepaidPackage: true,
+          activityType: { columns: { id: true, name: true, color: true } },
           tags: {
             with: { tag: true },
           },
@@ -1449,6 +1500,21 @@ export const timeRouter = router({
         }
       }
 
+      // Aktiviteten skal være org'ens, aktiv og tilladt på projektet (#1418).
+      // Et timer-stop og en afspilning fra offline-køen må aldrig miste
+      // allerede registreret tid: er aktiviteten arkiveret eller ikke længere
+      // tilladt imens, gemmes posten uden aktivitet i stedet for at blive
+      // afvist. Andre kald (UI, REST, MCP) afvises stadig.
+      const activityTypeId = await resolveActivityForCreate(ctx.db, {
+        orgId: ctx.orgId,
+        activityTypeId: input.activityTypeId,
+        projectId: input.projectId,
+        dropInvalid:
+          input.fromTimer === true ||
+          !!timerSessionId ||
+          input.offlineReplay === true,
+      });
+
       // Check if this is the user's first time entry (before creating)
       const existingEntries = await ctx.db.query.timeEntries.findMany({
         where: ctx.orgId
@@ -1500,7 +1566,7 @@ export const timeRouter = router({
       // Intern klient (#541): uden eksplicit isBillable arves klientens default
       const isBillable = await resolveDefaultBillable(
         ctx.db,
-        input,
+        { ...input, activityTypeId },
         input.isBillable,
       );
 
@@ -1596,7 +1662,8 @@ export const timeRouter = router({
             isPrepaid: !!input.prepaidPackageId,
             prepaidPackageId: input.prepaidPackageId || null,
             taskId: input.taskId || null,
-            source: "manual",
+            activityTypeId,
+            source: input.source ?? "manual",
             approvalStatus: initialApprovalStatus,
             clientEntryId: input.clientEntryId ?? null,
             timerSessionId: timerSessionId ?? null,
@@ -1941,6 +2008,10 @@ export const timeRouter = router({
         isBilled: input.data.isBilled,
         taskId: input.data.taskId || null,
         prepaidPackageId: input.data.prepaidPackageId,
+        // Aktiviteten er også låst på en faktureret post (#1418)
+        ...(input.data.activityTypeId !== undefined && {
+          activityTypeId: input.data.activityTypeId,
+        }),
       };
       assertBilledPatchAllowed(existingEntry, billedPatch);
       if (
@@ -2013,6 +2084,20 @@ export const timeRouter = router({
           throw new Error(await tr("serverErrors", "time.taskNotFound"));
         }
       }
+
+      // Aktivitet (#1418): udeladt = uændret. Skifter projektet, og er den
+      // eksisterende aktivitet ikke tilladt dér, fjernes den (klienter uden
+      // aktivitetsvælger må ikke få et projektskift afvist). En eksplicit
+      // valgt aktivitet, der ikke er tilladt, afvises.
+      const activityTypeIdForUpdate = await resolveActivityForUpdate(ctx.db, {
+        orgId: ctx.orgId,
+        existing: {
+          activityTypeId: existingEntry.activityTypeId,
+          projectId: existingEntry.projectId,
+        },
+        requested: input.data.activityTypeId,
+        projectId: input.data.projectId || null,
+      });
 
       const oldTaskId = existingEntry.taskId;
       const newTaskId = input.data.taskId || null;
@@ -2183,6 +2268,9 @@ export const timeRouter = router({
           .set({
             projectId: input.data.projectId || null,
             clientId: input.data.clientId || null,
+            ...(activityTypeIdForUpdate !== undefined && {
+              activityTypeId: activityTypeIdForUpdate,
+            }),
             description: input.data.description,
             notes:
               input.data.notes !== undefined
@@ -2285,7 +2373,7 @@ export const timeRouter = router({
       const [updatedEntry] = txResult;
 
       if (ctx.orgId) {
-        logOrgAudit(ctx.db, ctx.orgId, userId, "time_entry_updated", {
+        void logOrgAudit(ctx.db, ctx.orgId, userId, "time_entry_updated", {
           metadata: {
             entryId: input.id,
             diff: auditDiff(
@@ -2421,7 +2509,7 @@ export const timeRouter = router({
       // Audit EFTER succes (review-fund) — må ikke påstå sletning der
       // blev rullet tilbage
       if (ctx.orgId) {
-        logOrgAudit(ctx.db, ctx.orgId, userId, "time_entry_deleted", {
+        void logOrgAudit(ctx.db, ctx.orgId, userId, "time_entry_deleted", {
           metadata: {
             entryId: input.id,
             hours: existingEntry.hours,
@@ -2712,12 +2800,18 @@ export const timeRouter = router({
 
       // Audit EFTER succes (review-fund)
       if (ctx.orgId) {
-        logOrgAudit(ctx.db, ctx.orgId, userId, "time_entries_bulk_deleted", {
-          metadata: {
-            count: existingEntries.length,
-            entryIds: existingEntries.slice(0, 50).map((e) => e.id),
+        void logOrgAudit(
+          ctx.db,
+          ctx.orgId,
+          userId,
+          "time_entries_bulk_deleted",
+          {
+            metadata: {
+              count: existingEntries.length,
+              entryIds: existingEntries.slice(0, 50).map((e) => e.id),
+            },
           },
-        });
+        );
       }
 
       return { success: true, count: existingEntries.length };
@@ -2913,6 +3007,19 @@ export const timeRouter = router({
           : [],
       );
 
+      // Aktiviteter det nye projekt ikke tillader, fjernes, som ved en
+      // enkelt redigering (#1418). Arkiverede beholdes.
+      const droppedActivities = await activitiesDroppedOnMove(ctx.db, {
+        orgId: ctx.orgId,
+        projectId: input.projectId,
+        activityTypeIds: existingEntries.map((e) => e.activityTypeId),
+      });
+      const idsLosingActivity = existingEntries
+        .filter(
+          (e) => e.activityTypeId && droppedActivities.has(e.activityTypeId),
+        )
+        .map((e) => e.id);
+
       await ctx.db.transaction(async (tx) => {
         // Kortene afstemmes FØR posterne skrives og i sorteret pakke-
         // rækkefølge — samme låseorden som time.update (pakke → post) og
@@ -2947,6 +3054,15 @@ export const timeRouter = router({
               billableRate: rateKey === "null" ? null : rateKey,
             })
             .where(and(inArray(timeEntries.id, ids), ownershipFilter));
+        }
+
+        if (idsLosingActivity.length > 0) {
+          await tx
+            .update(timeEntries)
+            .set({ activityTypeId: null })
+            .where(
+              and(inArray(timeEntries.id, idsLosingActivity), ownershipFilter),
+            );
         }
 
         for (const { id, patch } of patches) {

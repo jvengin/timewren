@@ -1,0 +1,28 @@
+{
+  "title": "Broadcasts",
+  "subtitle": "Send newsletters and product updates to your users",
+  "create": "Create broadcast",
+  "newTitle": "New broadcast",
+  "nameLabel": "Name (internal)",
+  "namePlaceholder": "February newsletter",
+  "subjectLabel": "Subject",
+  "subjectPlaceholder": "News from {brand}",
+  "htmlLabel": "Content (HTML)",
+  "htmlPlaceholder": "<h1>Hello!</h1><p>Here is the latest news...</p>",
+  "preview": "Preview",
+  "cancel": "Cancel",
+  "createDraft": "Create draft",
+  "empty": "No broadcasts yet. Create your first broadcast above.",
+  "statusSent": "Sent",
+  "statusDraft": "Draft",
+  "confirmPrompt": "Type the name to confirm:",
+  "confirmAria": "Confirm broadcast name",
+  "confirmSend": "Confirm send",
+  "send": "Send",
+  "delete": "Delete",
+  "toast": {
+    "created": "Broadcast created as a draft",
+    "sent": "Broadcast sent!",
+    "removed": "Broadcast deleted"
+  }
+}

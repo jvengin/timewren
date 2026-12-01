@@ -122,14 +122,17 @@ export function PWARegistration() {
     };
 
     void check();
+    const onWake = () => {
+      void check();
+    };
     const interval = setInterval(() => void check(), VERSION_POLL_INTERVAL_MS);
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("online", check);
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("online", onWake);
 
     return () => {
       clearInterval(interval);
-      document.removeEventListener("visibilitychange", check);
-      window.removeEventListener("online", check);
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("online", onWake);
     };
   }, []);
 

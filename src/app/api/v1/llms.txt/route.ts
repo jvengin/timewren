@@ -20,6 +20,9 @@ GET /api/v1/openapi.json (OpenAPI 3.1).
 ## Conventions
 - Responses are JSON: { "data": ... } or { "data": [...], "pagination": {...} }.
 - Errors: { "error": { "code", "message", "details"? } } with an HTTP status.
+- 403 MODULE_DISABLED: the organization has switched off the Public API module.
+  402 SUBSCRIPTION_REQUIRED: writes (POST/PUT/PATCH/DELETE) need an active
+  subscription; reads keep working after it expires.
 - Money and rates are decimal strings (e.g. "850.00"). Dates are YYYY-MM-DD.
 - Pagination: ?page=1&limit=25 (max 100); keep fetching while pagination.hasMore is true (pagination.nextPage). Rate limit: 300 req/min per key
   (X-RateLimit-* + Retry-After headers on 429).

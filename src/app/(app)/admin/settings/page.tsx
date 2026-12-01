@@ -17,11 +17,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import sanitizeHtml from "sanitize-html";
 import { toast } from "sonner";
+import { InstanceInfoSection } from "@/components/admin/InstanceInfoSection";
 import { toIntlLocale } from "@/i18n/format-locale";
 import {
   readElectricBadgeEnabled,
   writeElectricBadgeEnabled,
 } from "@/lib/electric/badgePreference";
+import { isDiscordWebhookUrl } from "@/lib/notifications/discord-webhook-url";
 import { trpc } from "@/providers/trpc-provider";
 
 /** Sanitize signature HTML — allow common formatting tags + inline styles */
@@ -83,7 +85,6 @@ const eventTypes = [
 
 type SettingsState = {
   notification_email: string;
-  discord_webhook_url: string;
   [key: string]: string;
 };
 
@@ -775,7 +776,6 @@ function ChangelogSection() {
 
 const DEFAULT_SETTINGS: SettingsState = {
   notification_email: "",
-  discord_webhook_url: "",
   notify_signup: "true",
   notify_subscription_started: "true",
   notify_payment_failed: "true",
@@ -789,20 +789,28 @@ export default function AdminSettingsPage() {
   const utils = trpc.useUtils();
   const [settings, setSettings] = useState<SettingsState>(DEFAULT_SETTINGS);
 
-  const { data: serverSettings } =
-    trpc.admin.getNotificationSettings.useQuery();
+  // The stored Discord URL is never sent to the browser (#1378): the page
+  // only knows whether one is configured and a masked value. A new URL is
+  // typed here and only sent when it changes.
+  const [webhookInput, setWebhookInput] = useState("");
+  const [removeWebhook, setRemoveWebhook] = useState(false);
+
+  const { data: serverData } = trpc.admin.getNotificationSettings.useQuery();
+  const discordWebhook = serverData?.discordWebhook;
 
   // Hydrate local state when server data arrives. Merge so any newly-added
   // keys fall back to the DEFAULT_SETTINGS values.
   useEffect(() => {
-    if (serverSettings) {
-      setSettings((current) => ({ ...current, ...serverSettings }));
+    if (serverData) {
+      setSettings((current) => ({ ...current, ...serverData.settings }));
     }
-  }, [serverSettings]);
+  }, [serverData]);
 
   const updateSettings = trpc.admin.updateNotificationSettings.useMutation({
     onSuccess: () => {
       utils.admin.getNotificationSettings.invalidate();
+      setWebhookInput("");
+      setRemoveWebhook(false);
       toast.success(t("notifications.saved"));
     },
     onError: (err) => toast.error(err.message),
@@ -813,11 +821,22 @@ export default function AdminSettingsPage() {
     onError: (err) => toast.error(err.message),
   });
 
+  const newWebhook = webhookInput.trim();
+
   const handleSave = () => {
+    if (newWebhook && !isDiscordWebhookUrl(newWebhook)) {
+      toast.error(t("notifications.webhookInvalid"));
+      return;
+    }
+    const webhookChange = newWebhook
+      ? { discord_webhook_url: newWebhook }
+      : removeWebhook
+        ? { discord_webhook_url: "" }
+        : {};
     updateSettings.mutate({
       settings: {
         notification_email: settings.notification_email,
-        discord_webhook_url: settings.discord_webhook_url,
+        ...webhookChange,
         notify_signup: settings.notify_signup,
         notify_subscription_started: settings.notify_subscription_started,
         notify_payment_failed: settings.notify_payment_failed,
@@ -829,11 +848,20 @@ export default function AdminSettingsPage() {
   };
 
   const handleTestWebhook = () => {
-    if (!settings.discord_webhook_url) {
+    if (newWebhook) {
+      if (!isDiscordWebhookUrl(newWebhook)) {
+        toast.error(t("notifications.webhookInvalid"));
+        return;
+      }
+      testWebhook.mutate({ webhookUrl: newWebhook });
+      return;
+    }
+    if (!discordWebhook?.configured || removeWebhook) {
       toast.error(t("notifications.webhookRequired"));
       return;
     }
-    testWebhook.mutate({ webhookUrl: settings.discord_webhook_url });
+    // No URL: the server tests the stored one.
+    testWebhook.mutate({});
   };
 
   const saving = updateSettings.isPending;
@@ -849,6 +877,8 @@ export default function AdminSettingsPage() {
         </h1>
         <p className="mt-1 text-sm text-gray-500">{t("page.subtitle")}</p>
       </div>
+
+      <InstanceInfoSection />
 
       {/* Notifications section */}
       <SettingsSection
@@ -891,18 +921,44 @@ export default function AdminSettingsPage() {
             >
               {t("notifications.webhookLabel")}
             </label>
+            {discordWebhook?.configured && (
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                <span>
+                  {removeWebhook
+                    ? t("notifications.webhookRemoving")
+                    : discordWebhook.source === "env"
+                      ? t("notifications.webhookFromEnv", {
+                          masked: discordWebhook.masked ?? "",
+                        })
+                      : t("notifications.webhookConfigured", {
+                          masked: discordWebhook.masked ?? "",
+                        })}
+                </span>
+                {discordWebhook.source === "settings" && (
+                  <button
+                    type="button"
+                    onClick={() => setRemoveWebhook((v) => !v)}
+                    className="font-medium text-brand-600 hover:underline"
+                  >
+                    {removeWebhook
+                      ? t("notifications.webhookUndo")
+                      : t("notifications.webhookRemove")}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="mt-1.5 flex gap-2">
               <input
                 id="discord-webhook"
                 type="url"
-                value={settings.discord_webhook_url}
-                onChange={(e) =>
-                  setSettings((s) => ({
-                    ...s,
-                    discord_webhook_url: e.target.value,
-                  }))
+                autoComplete="off"
+                value={webhookInput}
+                onChange={(e) => setWebhookInput(e.target.value)}
+                placeholder={
+                  discordWebhook?.configured
+                    ? t("notifications.webhookReplacePlaceholder")
+                    : t("notifications.webhookPlaceholder")
                 }
-                placeholder="https://discord.com/api/webhooks/..."
                 className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
               <button

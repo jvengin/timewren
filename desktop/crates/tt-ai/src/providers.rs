@@ -189,6 +189,7 @@ impl Classifier for OpenAiCompatible {
 pub(crate) fn kind_slug(kind: ProviderKind) -> &'static str {
     match kind {
         ProviderKind::LocalModel => "local",
+        ProviderKind::AppleFoundationModel => "apple",
         ProviderKind::Ollama => "ollama",
         ProviderKind::LmStudio => "lmstudio",
         ProviderKind::Jan => "jan",

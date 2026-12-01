@@ -8,7 +8,7 @@ SPDX-FileCopyrightText = "2025-present Mahope"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
-path = ["browser-extension/src/**", "browser-extension/scripts/**", "browser-extension/*.ts", "browser-extension/*.js", "browser-extension/*.mjs", "browser-extension/*.json"]
+path = ["browser-extension/src/**", "browser-extension/scripts/**", "browser-extension/*.ts", "browser-extension/*.js", "browser-extension/*.mjs", "browser-extension/*.json", "browser-extension/companion-newtab/**"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2025-present Mahope"
 SPDX-License-Identifier = "MIT"

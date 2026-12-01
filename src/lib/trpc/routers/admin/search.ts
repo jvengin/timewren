@@ -1,5 +1,6 @@
 import { desc, eq, ilike, or } from "drizzle-orm";
 import { z } from "zod";
+import { searchUserTitles } from "@/lib/admin/supporter-view";
 import {
   changelogs,
   roadmapItems,
@@ -107,12 +108,13 @@ export const adminSearchRouter = router({
 
       const results: AdminSearchResult[] = [];
 
+      // Supporters are denied users' email addresses elsewhere (#1374), so
+      // the palette shows the domain only. Searching by email still works.
       for (const u of userRows) {
         results.push({
           type: "user",
           id: u.id,
-          title: u.name || u.email,
-          subtitle: `${u.email}${u.role && u.role !== "user" ? ` · ${u.role}` : ""}`,
+          ...searchUserTitles(u, ctx.userRole),
           url: `/admin/users/${u.id}`,
         });
       }

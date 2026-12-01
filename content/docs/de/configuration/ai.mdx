@@ -1,0 +1,74 @@
+---
+title: "KI"
+description: "TimeWrens KI-Funktionen mit einem lokalen Modell über Ollama, einem EU-Anbieter oder eigenem Schlüssel betreiben und steuern, was gesendet wird."
+---
+
+TimeWren hat optionale KI-Funktionen: den Stundenzettel-Autopiloten, die KI-Hilfe für "schreib, was du gemacht hast", Aufgaben aus Text und E-Mail, Projektvorschläge, Priorisierung und das Sortieren von E-Mails. Alle laufen über eine anbieterneutrale Schicht (Vercel AI SDK), also wählst du, wo das Modell läuft.
+
+## Nichts wird ohne Zustimmung gesendet
+
+Kalendertitel, Aufgaben, E-Mails und Beschreibungen können personenbezogene Daten sein. Der Server sendet keinen Text an ein Modell, bevor ein Eigentümer oder Admin der Organisation unter **Einstellungen → KI** das Häkchen bei **KI darf die Daten der Organisation verarbeiten** setzt. Das gilt für jeden Anbieter, auch für den persönlichen Schlüssel eines Mitglieds und die KI des Servers. Wird das Häkchen entfernt, stoppen alle KI-Aufrufe der Organisation sofort, auf jeder Serverinstanz. Änderungen landen im Audit-Log der Organisation. Ein Update setzt das Häkchen nicht für dich: Eine Organisation, die KI vorher mit einem persönlichen Schlüssel genutzt hat, muss es einmal einschalten.
+
+## Anbieter wählen
+
+Ein Modell kann aus drei Quellen kommen, in dieser Reihenfolge:
+
+1. **Das eigene Modell der Organisation** (Einstellungen → KI, "KI für die Organisation"): OpenAI, Anthropic, Mistral (EU) oder ein lokaler bzw. OpenAI-kompatibler Server. Schlüssel werden verschlüsselt gespeichert.
+2. **Der eigene Schlüssel eines Mitglieds** (Einstellungen → KI, Anbietervorlagen).
+3. **Die KI des Servers**, über Umgebungsvariablen eingerichtet. Manche Funktionen nutzen sie nur mit `AI_SYSTEM_FOR_ALL=true`.
+
+## KI nur mit Ollama
+
+So bleiben alle KI-Aufrufe auf deinem eigenen Server. Die Compose-Ergänzung startet einen Ollama-Container im internen Netzwerk und richtet TimeWren darauf aus.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull qwen2.5:3b
+```
+
+Die Ergänzung setzt diese Variablen, die du auch selbst setzen kannst, wenn Ollama woanders läuft:
+
+```bash
+AI_PROVIDER=openai-compatible
+AI_BASE_URL=http://ollama:11434/v1
+AI_MODEL=qwen2.5:3b
+AI_SYSTEM_FOR_ALL=true
+AI_SYSTEM_ONLY=true
+AI_ALLOW_PRIVATE_URLS=true
+```
+
+Melde dich danach als Eigentümer der Organisation an, öffne **Einstellungen → KI** und setze das Häkchen für die Zustimmung. **Verbindung testen** schickt eine kurze Anfrage an das Modell des Servers, so siehst du, ob es antwortet.
+
+`AI_SYSTEM_ONLY=true` lässt den Server nur sein eigenes Modell nutzen: Früher gespeicherte Schlüssel der Organisation oder von Mitgliedern werden ignoriert, sodass kein Text einen Cloud-Anbieter erreicht, auch nicht auf einer Instanz, die vorher Cloud-Schlüssel genutzt hat.
+
+Größe: Ein 3B-Modell braucht etwa 3 GB RAM und läuft auf der CPU. Auf einem Server mit 16 Kernen beantwortet es eine kurze Anfrage in wenigen Sekunden; der erste Aufruf nach einem Neustart dauert länger, weil das Modell geladen wird. Ein größeres Modell (7B bis 8B) liefert bessere Projektvorschläge, braucht aber etwa 6 GB und ist auf der CPU langsamer. Die Messungen stehen im Spike-Bericht unten.
+
+## Ein EU-Anbieter
+
+Wähle **Mistral (EU)** als Anbieter der Organisation und füge einen Schlüssel von console.mistral.ai ein. Das Standardmodell ist `mistral-small-latest`. Oder für den ganzen Server:
+
+```bash
+AI_PROVIDER=mistral
+AI_API_KEY=dein-mistral-schluessel
+AI_MODEL=mistral-small-latest
+```
+
+## Private Adressen
+
+Standardmäßig muss eine in der App gesetzte URL öffentliches HTTPS sein, damit niemand den Server interne Dienste aufrufen lassen kann. Liegt das Modell auf einer selbst gehosteten Instanz unter einer privaten Adresse, setze `AI_ALLOW_PRIVATE_URLS=true`. Auf einer öffentlichen Instanz mit vielen Kunden bleibt sie aus.
+
+## Stundenzettel-Autopilot
+
+**Zeit → Heutige Vorschläge** schlägt die Einträge des Tages aus deinen synchronisierten Kalendern vor (Google, Outlook, iCloud, CalDAV). Jeder Vorschlag zeigt Quelle, Sicherheit und eine kurze Begründung, und du kannst ihn annehmen, ändern oder verwerfen. Die Bewertung nutzt deine Kalenderregeln, frühere Einträge mit gleichem Titel sowie Projekt- oder Kundennamen im Titel; sie braucht keine KI. Ist KI erlaubt, schickt **Unsichere Vorschläge mit KI verbessern** nur die unsicheren Titel und die Projektnamen (unter kurzen Schlüsseln, ohne IDs, Beschreibungen oder Teilnehmer) an das Modell.
+
+Vorgeschlagen werden nur Termine, die schon vorbei sind, damit ein später abgesagter Termin nie eingetragen wird. Browser- und Desktop-Aktivität wird noch nicht automatisch erfasst. Als Prototyp nimmt **Add browser history** in der Übersicht eine `BrowserHistory.json` aus Google Takeout: Die Datei wird nur in deinem Browser gelesen und nicht gespeichert, nur die Blöcke des Tages (Domain, Seitentitel, Zeitraum) werden mitgesendet, und Browser-Vorschläge werden nie automatisch eingetragen. Integrationen können Aktivitätsblöcke über die API senden.
+
+Automatisches Eintragen ist standardmäßig aus. Unter **Einstellungen → KI → Stundenzettel-Autopilot** kann man es mit einer Mindestsicherheit einschalten; Vorschläge darüber werden eingetragen, wenn die Übersicht geöffnet wird, und jeden Abend um 21 Uhr durch den Cron-Job `timesheet-autopilot`, auch wenn die App geschlossen ist. Überschneiden sich zwei Vorschläge, wird nur der sicherere eingetragen. Ein Vorschlag wird nie automatisch eingetragen, wenn der Tag schon einen Eintrag ohne Uhrzeit auf demselben Projekt oder mit demselben Text hat. Eine KI-Vermutung allein erreicht höchstens 75 %, sodass ein hoher Schwellenwert nur Vorschläge einträgt, die auf deinen eigenen Regeln oder deinem Verlauf beruhen.
+
+## Notschalter
+
+`AI_ENGINE=openai-legacy` leitet OpenAI-kompatible Anbieter über den älteren `openai`-Client statt über das AI SDK. Nur nutzen, wenn die neue Schicht mit deinem Anbieter Probleme macht.
+
+## Messungen
+
+Der Modellvergleich hinter diesen Standards liegt im Repository unter `docs/research/2026-11-28-ai-sdk-spike.md`, mit den Rohdaten daneben.

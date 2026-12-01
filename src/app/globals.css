@@ -309,6 +309,89 @@ body {
   touch-action: pan-y;
 }
 
+/* React <ViewTransition> (#1360). The class names are set in
+   src/lib/view-transitions.ts. Browsers without the API skip them. */
+@keyframes tt-vt-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes tt-vt-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes tt-vt-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes tt-vt-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes tt-vt-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes tt-vt-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+/* Kalenderens dag/uge-skift glider i bladreretningen */
+::view-transition-group(.tt-vt-slide-next),
+::view-transition-group(.tt-vt-slide-prev) {
+  animation-duration: 220ms;
+}
+::view-transition-old(.tt-vt-slide-next) {
+  animation: tt-vt-out-left 160ms ease-in both;
+}
+::view-transition-new(.tt-vt-slide-next) {
+  animation: tt-vt-in-right 220ms ease-out both;
+}
+::view-transition-old(.tt-vt-slide-prev) {
+  animation: tt-vt-out-right 160ms ease-in both;
+}
+::view-transition-new(.tt-vt-slide-prev) {
+  animation: tt-vt-in-left 220ms ease-out both;
+}
+
+/* Timerbarens knapper: nye knapper popper ind, fjernede popper ud */
+::view-transition-group(.tt-vt-pop) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-new(.tt-vt-pop):only-child {
+  animation: tt-vt-pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-old(.tt-vt-pop):only-child {
+  animation: tt-vt-pop-out 120ms ease-in both;
+}
+
+/* Kanban-kort glider til deres nye plads */
+::view-transition-group(.tt-vt-move) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 /* Swipe animation utilities */
 @keyframes slide-in-from-bottom {
   from {

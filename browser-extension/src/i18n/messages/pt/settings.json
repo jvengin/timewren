@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Novo separador",
-    "enable": "Abrir o TimeTrack em novos separadores",
-    "enableHint": "Desativado, vês uma página simples com uma caixa de pesquisa",
-    "enableHintChrome": "Desativado, vês o novo separador do próprio Chrome, sempre na versão Google, mesmo que o teu motor de pesquisa predefinido seja outro",
-    "widgetsHint": "Escolhe os widgets nas definições do novo separador",
-    "activeWidgets": "Widgets ativos: {count}"
+    "useAsNewTab": "Usar o TimeTrack como novo separador",
+    "useAsNewTabHint": "Os novos separadores mostram a visão geral. O navegador pede acesso aos teus separadores, e primeiro vês por instantes a página dele.",
+    "permissionDenied": "Sem acesso aos separadores, os novos separadores não podem mostrar a visão geral."
   },
   "calendar": {
     "title": "Calendário",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Meta diária",
     "hours": "Meta diária de horas",
-    "hoursHint": "Usada na barra de progresso diário no popup e no novo separador"
+    "hoursHint": "Usada na barra de progresso diário no popup e na visão geral"
   },
   "reminder": {
     "title": "Lembrete diário",

@@ -1,5 +1,6 @@
 //! Brugerens AI-indstillinger og opbygning af kæden ud fra dem.
 
+use crate::apple_fm::AppleFoundationModel;
 use crate::chain::ProviderChain;
 use crate::discovery::DiscoveredServer;
 use crate::providers::{
@@ -16,6 +17,10 @@ use std::sync::Arc;
 pub enum ProviderConfig {
     /// Den indbyggede model (den aktive i model-manageren).
     LocalModel,
+    /// Apples Foundation Models (featuren `apple-fm`, macOS 26+). Springes
+    /// stille over, når Apple Intelligence ikke er klar: den sættes automatisk
+    /// foran [`ProviderConfig::LocalModel`], og den lokale model tager over.
+    AppleFoundationModel,
     Ollama {
         base_url: String,
         model: String,
@@ -84,6 +89,13 @@ pub fn build_chain(
                 Some(l) => providers.push(l.clone()),
                 None => warnings.push(BuildWarning::LocalModelUnavailable),
             },
+            ProviderConfig::AppleFoundationModel => {
+                // Med, når maskinen kan køre modellen; om den er klar, læses
+                // ved hvert spørgsmål (ellers falder kæden videre).
+                if let Some(m) = AppleFoundationModel::if_supported() {
+                    providers.push(Arc::new(m));
+                }
+            }
             ProviderConfig::Ollama { base_url, model } => {
                 providers.push(Arc::new(Ollama::new(base_url, model)))
             }
@@ -189,6 +201,29 @@ mod tests {
             ]
         );
         assert!(chain.cloud_opt_in());
+    }
+
+    #[test]
+    fn apples_model_springes_stille_over_uden_apple_intelligence() {
+        if crate::apple_fm::AppleFoundationModel::if_supported().is_some() {
+            return;
+        }
+        let s = AiSettings {
+            order: vec![
+                ProviderConfig::AppleFoundationModel,
+                ProviderConfig::Ollama {
+                    base_url: "http://127.0.0.1:11434".into(),
+                    model: "qwen2.5:3b".into(),
+                },
+            ],
+            cloud_opt_in: false,
+        };
+        let (chain, w) = build_chain(&s, &MemorySecrets::default(), None);
+        let ids: Vec<String> = chain.providers().into_iter().map(|p| p.id).collect();
+        assert_eq!(ids, vec!["ollama:qwen2.5:3b"]);
+        assert!(w.is_empty(), "{w:?}");
+        let json = serde_json::to_string(&s.order[0]).unwrap();
+        assert_eq!(json, r#"{"type":"apple_foundation_model"}"#);
     }
 
     #[test]

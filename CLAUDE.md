@@ -15,7 +15,7 @@ npm run lint             # Biome (check only)
 npm test                 # Vitest unit tests (same as test:unit, no database needed)
 npm run test:e2e         # Playwright E2E (needs PostgreSQL)
 npm run typecheck        # type check (tsc --noEmit)
-npm run check            # local CI gates: typecheck, lint, lint:copy, migration journal, i18n:check, tests
+npm run check            # local CI gates: typecheck, lint, lint:copy, lint:promises, migration journal, i18n:check, tests
 npm run i18n:check       # message catalogs (src/i18n/messages)
 npm run db:generate      # generate Drizzle migrations after schema changes
 npm run db:migrate       # run migrations

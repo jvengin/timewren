@@ -6,6 +6,16 @@ import { sendAdminNotificationEmail } from "@/lib/email/admin-notifications";
 import { mailT } from "@/lib/email/locale";
 import { getRecipientLocale } from "@/lib/email/recipient-locale";
 import { resolveOutgoingLocale } from "@/lib/email/request-locale";
+import { isUndeliverableAddress } from "@/lib/email/undeliverable";
+import { isTestAccountEmail } from "@/lib/test-accounts";
+import { assertDiscordWebhookUrl } from "./discord-webhook-url";
+
+/** Events whose `userEmail` is whoever wrote in, not an account owner. */
+const EXTERNAL_SENDER_EVENTS = new Set<AdminEventType>([
+  "support_ticket",
+  "feedback_received",
+  "beta_tester_signup",
+]);
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -161,6 +171,17 @@ export async function notifyAdmin(
   event: AdminEventType,
   data: AdminEventData,
 ): Promise<void> {
+  // Test accounts (e2e, smoke tests, security probes) are left out of the
+  // admin numbers, so they don't announce themselves either. For messages
+  // from outside senders only reserved test domains count: a real customer
+  // writing from test@firma.dk must still reach the admin.
+  if (data.userEmail) {
+    const isTest = EXTERNAL_SENDER_EVENTS.has(event)
+      ? isUndeliverableAddress(data.userEmail)
+      : isTestAccountEmail(data.userEmail);
+    if (isTest) return;
+  }
+
   try {
     const settings = await getSettings();
 
@@ -300,6 +321,8 @@ export async function sendAdminDiscordEmbed(
     ],
   };
 
+  // Også env- og ældre DB-værdier: kun Discord, aldrig vilkårlige værter (#1378).
+  assertDiscordWebhookUrl(params.webhookUrl);
   const response = await fetch(params.webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -81,9 +81,7 @@
   "cron": {
     "title": "定时任务",
     "refresh": "刷新",
-    "never": "从未",
     "badge": {
-      "neverRun": "从未运行",
       "silent": "无动静",
       "error": "错误",
       "partial": "部分成功",

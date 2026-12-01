@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { AdminStatCard } from "@/components/admin";
-import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
+import {
+  useAdminBrandFilter,
+  useIncludeTestAccounts,
+} from "@/components/admin/TestAccountFilter";
 import { InlineSpinner } from "@/components/ui/LoadingScreen";
 import { trpc } from "@/providers/trpc-provider";
 
@@ -134,21 +137,22 @@ interface RevenueChartProps {
 
 export function RevenueChart({ type }: RevenueChartProps) {
   const includeTestAccounts = useIncludeTestAccounts();
+  const brand = useAdminBrandFilter();
   const [accrualYear, setAccrualYear] = useState(new Date().getFullYear());
 
   const { data: accrual, isLoading: loadingAccrual } =
     trpc.admin.getAccrualSchedule.useQuery(
-      { includeTestAccounts, year: accrualYear },
+      { includeTestAccounts, brand, year: accrualYear },
       { enabled: type === "accrual" },
     );
   const { data: forecasts, isLoading: loadingForecasts } =
     trpc.admin.getRevenueForecasts.useQuery(
-      { includeTestAccounts, monthsForward: 12 },
+      { includeTestAccounts, brand, monthsForward: 12 },
       { enabled: type === "forecasts" },
     );
   const { data: bookkeeping, isLoading: loadingBookkeeping } =
     trpc.admin.getBookkeepingGuide.useQuery(
-      { includeTestAccounts },
+      { includeTestAccounts, brand },
       {
         enabled: type === "bookkeeping",
       },

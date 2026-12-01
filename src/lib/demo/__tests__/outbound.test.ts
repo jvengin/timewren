@@ -24,7 +24,10 @@ vi.mock("@/lib/webhooks/signing", () => ({
   signWebhookPayload: vi.fn(() => "sig"),
 }));
 
-import { isAIEnabled, isAIEnabledForUser } from "@/lib/ai/openai";
+import {
+  isSystemAIConfigured as isAIEnabled,
+  isAIEnabledForUser,
+} from "@/lib/ai/client";
 import {
   sendDiscordMessage,
   sendSlackMessage,

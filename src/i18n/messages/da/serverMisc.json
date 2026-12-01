@@ -30,5 +30,14 @@
   },
   "mailFallbacks": {
     "endOfPeriod": "slutningen af perioden"
+  },
+  "activityTypes": {
+    "starter": {
+      "administration": "Administration",
+      "meetings": "Møder",
+      "advisory": "Rådgivning",
+      "clientContact": "Kundekontakt",
+      "other": "Andet"
+    }
   }
 }

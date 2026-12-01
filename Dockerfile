@@ -2,7 +2,9 @@
 # Dockerfile for TimeWren / TimeTrack production and self-hosting
 # Optimized for Next.js 16 with Turbopack
 
-FROM node:22-alpine AS base
+# Node 26 is Active LTS (support to April 2029, #1356). sharp ships prebuilt
+# musl binaries (N-API), so no native build step on alpine.
+FROM node:26-alpine AS base
 
 # Install dependencies only when needed (full deps for building)
 FROM base AS deps
@@ -11,14 +13,6 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --prefer-offline --no-audit --no-fund
-
-# Production-only deps for the runtime image (smaller → faster layer push)
-FROM base AS deps-prod
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --prefer-offline --no-audit --no-fund --omit=dev
 
 # Rebuild the source code only when needed
 FROM base AS builder
@@ -48,6 +42,9 @@ ARG APP_VERSION
 # smaller standalone output and a shorter, lighter build (#1100). See
 # docs/self-hosting.md, "Build profiles".
 ARG BUILD_PROFILE=full
+# React Compiler mode: annotation (default), infer or off (#1360). See
+# docs/performance/2026-11-28-react-compiler.md.
+ARG REACT_COMPILER=annotation
 # Enabled only by CI, where the separate typecheck remains a deploy gate.
 ARG CI_SKIP_TYPECHECK=false
 ARG BETTER_AUTH_SECRET
@@ -57,6 +54,7 @@ ARG DATABASE_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 ENV BUILD_PROFILE=$BUILD_PROFILE
+ENV REACT_COMPILER=$REACT_COMPILER
 # APP_URL, MARKETING_URL and BRAND are read at RUNTIME (src/lib/runtime-env.ts,
 # #1017): the args above are optional. Build without them for an image that
 # takes the values from the container env; values given here stay as defaults
@@ -103,6 +101,28 @@ RUN --mount=type=cache,target=/app/.next/cache \
 # layer that changes and is pushed on every deploy.
 RUN rm -rf .next/standalone/public .next/standalone/content .next/standalone/drizzle
 
+# Runtime layout for the runner (#1356):
+# - The migration scripts bundled into plain JavaScript (Rolldown), so the
+#   runner needs neither tsx nor the production node_modules.
+# - drizzle/ without meta/*_snapshot.json (about 50 MB): only drizzle-kit
+#   generate reads the snapshots; the migrator and the migration-drift cron
+#   read the .sql files, bootstrap/ and meta/_journal.json.
+# - standalone/.next split off, so the runner can copy it with --chown instead
+#   of a chown -R layer that stored all of .next/server a second time.
+# - *.nft.json removed (about 75 MB): output file tracing writes them for the
+#   build; the server never reads them.
+# - sharp's glibc binaries removed: the image is musl (alpine), and npm
+#   installs both variants because the lockfile lists both as optional.
+RUN node scripts/build-runtime-scripts.mjs build/runtime-scripts \
+  && mkdir -p build/drizzle/meta \
+  && cp drizzle/*.sql build/drizzle/ \
+  && cp -r drizzle/bootstrap build/drizzle/ \
+  && cp drizzle/meta/_journal.json build/drizzle/meta/ \
+  && mv .next/standalone/.next build/standalone-next \
+  && find build/standalone-next -name '*.nft.json' -delete \
+  && rm -rf .next/standalone/node_modules/@img/sharp-linux-* \
+    .next/standalone/node_modules/@img/sharp-libvips-linux-*
+
 # Production image, copy all the files and run next
 FROM base AS runner
 WORKDIR /app
@@ -122,41 +142,46 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/LICENSE ./LICENSE
 COPY --from=builder /app/licenses ./licenses
 
-# Try to copy standalone output (handles both nested and flat structure)
+# Standalone output: server.js and the traced node_modules, then its .next
+# owned by nextjs, because ISR writes revalidated pages into .next/server at
+# runtime (TimeWren site, 8/11-26).
 COPY --from=builder /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/build/standalone-next ./.next
 COPY --from=builder /app/.next/static ./.next/static
 
 # TimeWren-docs: llms.txt and the .md routes read content/docs at runtime.
 COPY --from=builder /app/content ./content
 
-# Copy database files (migrations, etc.)
-COPY --from=builder /app/drizzle ./drizzle
+# Migrations (.sql, bootstrap/ and the journal; see the builder step above)
+COPY --from=builder /app/build/drizzle ./drizzle
 
-# Copy drizzle config + tsconfig (tsx resolves @/* via tsconfig paths)
-COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
-COPY --from=builder /app/tsconfig.json ./tsconfig.json
-
-# Copy all of src/lib so migrate-safe.ts can dynamic-import @/lib/reports/seed
-# + @/lib/db/schema, which themselves import from other @/lib/* paths.
-COPY --from=builder /app/src/lib ./src/lib
-
-# Copy package.json and production-only node_modules (for tsx migration scripts)
-COPY --from=builder /app/package.json ./package.json
-# --link: the layer depends only on deps-prod, not on the builder layers above
-# it, so a source-only change reuses this ~1 GB layer as is (no new snapshot,
-# no recompression, nothing to push). Same files as a plain COPY: the target
-# is a real directory (from standalone), no --chown, no symlinks on the path.
-COPY --link --from=deps-prod /app/node_modules ./node_modules
-
-# Copy migration and startup scripts
-COPY --from=builder /app/scripts ./scripts
+# No production node_modules here (#1356): the standalone output above brings
+# the traced packages the server needs, and the migration scripts run as
+# self-contained bundles from the builder (scripts/runtime/, built by
+# scripts/build-runtime-scripts.mjs). That keeps tsx, drizzle-kit and about
+# 1.4 GB of packages out of the image.
+COPY --from=builder /app/build/runtime-scripts ./scripts/runtime
+# The one exception: Next bundles postgres into its server chunks, so it is not
+# in the standalone node_modules, but the Helm chart's wait-for-database init
+# container runs require('postgres') in this image. It has no dependencies.
+COPY --from=deps /app/node_modules/postgres ./node_modules/postgres
+COPY --from=builder /app/scripts/startup.sh /app/scripts/notify-migration-failure.mjs /app/scripts/cron.mjs /app/scripts/verify-runtime-instance.mjs ./scripts/
+# scripts/cron.mjs reads its schedule from this file (as data).
 COPY --from=builder /app/cron/entrypoint.sh ./cron/entrypoint.sh
 RUN chmod +x ./scripts/startup.sh
 
-# .next/cache for image optimization, and .next/server because ISR writes
-# revalidated pages (route-cache) there at runtime (TimeWren site, 8/11-26).
+# The image runs node only. npm, npx, corepack and yarn ship with the base
+# image but are never used at runtime. Removing them in a later layer saves no
+# bytes (the base layer still holds them), but takes their dependency trees out
+# of the final filesystem that image scanners and docker exec see.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
+
+# .next/cache for image optimization, .next/server/route-cache for ISR. Only
+# the new directories need a chown; .next/server is already nextjs's (above).
 RUN mkdir -p .next/cache .next/server/route-cache \
-  && chown -R nextjs:nodejs .next/cache .next/server
+  && chown nextjs:nodejs .next/cache .next/server/route-cache
 
 # Lokalt fillager (STORAGE_DRIVER=local): mountpunktet skal ejes af nextjs, ellers
 # opretter Docker et root-ejet volume og uploads fejler med EACCES.

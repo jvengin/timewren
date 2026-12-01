@@ -4,13 +4,61 @@
  * Docs: https://plausible.io/docs/stats-api
  */
 
+import {
+  BRAND_KEYS,
+  type BrandKey,
+  getBrandConfigsSafe,
+} from "@/lib/brands/registry";
+
 const PLAUSIBLE_API_KEY = process.env.PLAUSIBLE_API_KEY;
 const PLAUSIBLE_BASE_URL =
   process.env.PLAUSIBLE_BASE_URL || "https://plausible.io";
 const PLAUSIBLE_SITE_ID = process.env.PLAUSIBLE_SITE_ID;
 
+const brandSiteId = (key: BrandKey) =>
+  getBrandConfigsSafe()[key].plausibleSiteId;
+
+/**
+ * Plausible can be read for at least one site: the API key plus the instance
+ * site (PLAUSIBLE_SITE_ID) or a brand's own `plausibleSiteId`.
+ */
 export function isPlausibleConfigured(): boolean {
-  return !!(PLAUSIBLE_API_KEY && PLAUSIBLE_SITE_ID);
+  if (!PLAUSIBLE_API_KEY) return false;
+  return (
+    resolvePlausibleSiteId(null) !== null ||
+    BRAND_KEYS.some((key) => resolvePlausibleSiteId(key) !== null)
+  );
+}
+
+/**
+ * The Plausible site to read for the admin brand filter (#1380). Both brands
+ * (no brand) read the instance site, PLAUSIBLE_SITE_ID. One brand reads that
+ * brand's `plausibleSiteId` from BRANDS_CONFIG; without one the answer is
+ * null ("not configured for this brand"), never the other brand's site.
+ */
+export function resolvePlausibleSiteId(
+  brand?: BrandKey | null,
+  siteIdFor: (brand: BrandKey) => string | undefined = brandSiteId,
+  instanceSiteId: string | undefined = PLAUSIBLE_SITE_ID,
+): string | null {
+  if (!brand) return instanceSiteId?.trim() || null;
+  return siteIdFor(brand)?.trim() || null;
+}
+
+/**
+ * The site the traffic tab reads for the brand filter, or null when it
+ * cannot be read. Only the API key is required on top of the site itself: a
+ * chosen brand needs its own `plausibleSiteId`, not PLAUSIBLE_SITE_ID, so an
+ * instance with only per-brand sites still shows each brand's traffic.
+ */
+export function plausibleSiteFor(
+  brand?: BrandKey | null,
+  apiKey: string | undefined = PLAUSIBLE_API_KEY,
+  siteIdFor: (brand: BrandKey) => string | undefined = brandSiteId,
+  instanceSiteId: string | undefined = PLAUSIBLE_SITE_ID,
+): string | null {
+  if (!apiKey) return null;
+  return resolvePlausibleSiteId(brand, siteIdFor, instanceSiteId);
 }
 
 const headers = () => ({
@@ -20,10 +68,11 @@ const headers = () => ({
 
 function buildUrl(
   path: string,
+  siteId: string,
   params: Record<string, string | number | undefined>,
 ): string {
   const url = new URL(`${PLAUSIBLE_BASE_URL}${path}`);
-  url.searchParams.set("site_id", PLAUSIBLE_SITE_ID ?? "");
+  url.searchParams.set("site_id", siteId);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined) {
       url.searchParams.set(key, String(value));
@@ -34,13 +83,14 @@ function buildUrl(
 
 async function fetchPlausible<T>(
   path: string,
+  siteId: string,
   params: Record<string, string | number | undefined>,
 ): Promise<T> {
-  if (!PLAUSIBLE_API_KEY || !PLAUSIBLE_SITE_ID) {
+  if (!PLAUSIBLE_API_KEY || !siteId) {
     throw new Error("Plausible is not configured");
   }
 
-  const url = buildUrl(path, params);
+  const url = buildUrl(path, siteId, params);
   const response = await fetch(url, {
     headers: headers(),
     next: { revalidate: 60 },
@@ -56,11 +106,11 @@ async function fetchPlausible<T>(
 }
 
 // Get realtime visitors count
-export async function getRealtimeVisitors(): Promise<number> {
-  if (!PLAUSIBLE_API_KEY || !PLAUSIBLE_SITE_ID) return 0;
+export async function getRealtimeVisitors(siteId: string): Promise<number> {
+  if (!PLAUSIBLE_API_KEY || !siteId) return 0;
 
   try {
-    const url = buildUrl("/api/v1/stats/realtime/visitors", {});
+    const url = buildUrl("/api/v1/stats/realtime/visitors", siteId, {});
     const response = await fetch(url, {
       headers: headers(),
       next: { revalidate: 15 },
@@ -80,9 +130,10 @@ interface AggregateResult {
 }
 
 // Aggregate stats for a date range
-export async function getAggregateStats(dateRange: string) {
+export async function getAggregateStats(siteId: string, dateRange: string) {
   const data = await fetchPlausible<AggregateResult>(
     "/api/v1/stats/aggregate",
+    siteId,
     {
       period: dateRange,
       metrics: "visitors,pageviews,bounce_rate,visit_duration,visits",
@@ -108,9 +159,10 @@ interface TimeseriesResult {
 }
 
 // Visitor timeseries
-export async function getVisitorTimeseries(dateRange: string) {
+export async function getVisitorTimeseries(siteId: string, dateRange: string) {
   const data = await fetchPlausible<TimeseriesResult>(
     "/api/v1/stats/timeseries",
+    siteId,
     {
       period: dateRange,
       metrics: "visitors,pageviews",
@@ -130,9 +182,14 @@ interface BreakdownResult {
 }
 
 // Top pages
-export async function getTopPages(dateRange: string, limit = 10) {
+export async function getTopPages(
+  siteId: string,
+  dateRange: string,
+  limit = 10,
+) {
   const data = await fetchPlausible<BreakdownResult>(
     "/api/v1/stats/breakdown",
+    siteId,
     {
       period: dateRange,
       property: "event:page",
@@ -149,9 +206,14 @@ export async function getTopPages(dateRange: string, limit = 10) {
 }
 
 // Traffic sources
-export async function getTrafficSources(dateRange: string, limit = 10) {
+export async function getTrafficSources(
+  siteId: string,
+  dateRange: string,
+  limit = 10,
+) {
   const data = await fetchPlausible<BreakdownResult>(
     "/api/v1/stats/breakdown",
+    siteId,
     {
       period: dateRange,
       property: "visit:source",
@@ -169,6 +231,7 @@ export async function getTrafficSources(dateRange: string, limit = 10) {
 
 // Device breakdown
 export async function getDeviceBreakdown(
+  siteId: string,
   dateRange: string,
   dimension: "device" | "browser" | "os" = "device",
 ) {
@@ -180,6 +243,7 @@ export async function getDeviceBreakdown(
 
   const data = await fetchPlausible<BreakdownResult>(
     "/api/v1/stats/breakdown",
+    siteId,
     {
       period: dateRange,
       property: propertyMap[dimension],
@@ -195,9 +259,14 @@ export async function getDeviceBreakdown(
 }
 
 // Country breakdown
-export async function getCountryBreakdown(dateRange: string, limit = 10) {
+export async function getCountryBreakdown(
+  siteId: string,
+  dateRange: string,
+  limit = 10,
+) {
   const data = await fetchPlausible<BreakdownResult>(
     "/api/v1/stats/breakdown",
+    siteId,
     {
       period: dateRange,
       property: "visit:country",
@@ -213,10 +282,11 @@ export async function getCountryBreakdown(dateRange: string, limit = 10) {
 }
 
 // Goal conversions
-export async function getGoalConversions(dateRange: string) {
+export async function getGoalConversions(siteId: string, dateRange: string) {
   try {
     const data = await fetchPlausible<BreakdownResult>(
       "/api/v1/stats/breakdown",
+      siteId,
       {
         period: dateRange,
         property: "event:name",

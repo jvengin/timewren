@@ -35,7 +35,6 @@
     "saveFailed": "Nie udało się zapisać aktywności",
     "title": "Dozwolone aktywności",
     "description": "Pracownicy rejestrują czas według aktywności w projekcie na karcie czasu. Nie wybieraj żadnej, aby dozwolić wszystkie rodzaje aktywności organizacji.",
-    "none": "Organizacja nie ma jeszcze rodzajów aktywności. Utwórz je w sekcji Enterprise → Ustawienia.",
     "saving": "Zapisywanie…",
     "save": "Zapisz aktywności",
     "allAllowedHint": "Wszystkie rodzaje aktywności są dozwolone",

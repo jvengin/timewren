@@ -1,0 +1,500 @@
+{
+  "src/app/(app)/admin/analytics/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/admin/beta-signups/page.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/app/(app)/admin/broadcasts/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/admin/desktop/page.tsx": {
+    "no-floating-promises": 11
+  },
+  "src/app/(app)/admin/email-forwarding/page.tsx": {
+    "no-floating-promises": 10
+  },
+  "src/app/(app)/admin/feedback/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/admin/finance/page.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/app/(app)/admin/monitoring/cron/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/admin/monitoring/page.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/app/(app)/admin/organizations/[id]/modules/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/admin/prospects/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/admin/roadmap/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/admin/settings/page.tsx": {
+    "no-floating-promises": 8
+  },
+  "src/app/(app)/admin/stabilitet/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/admin/support/[ticketId]/page.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/app/(app)/admin/support/templates/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/admin/users/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/auth/accept-invitation/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/DashboardShell.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/app/(app)/dashboard/calendar/components/auto-track-banner.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/calendar/components/bulk-registration-modal.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/calendar/components/client-picker-modal.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/calendar/components/create-entry-popup.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/calendar/page.tsx": {
+    "no-floating-promises": 7
+  },
+  "src/app/(app)/dashboard/clients/[id]/_components/ApprovalsTab.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/app/(app)/dashboard/clients/[id]/edit/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/clients/[id]/page.tsx": {
+    "no-floating-promises": 19
+  },
+  "src/app/(app)/dashboard/clients/page.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/app/(app)/dashboard/enterprise/absence/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/enterprise/departments/page.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/app/(app)/dashboard/enterprise/employees/import/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/enterprise/employees/page.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/app/(app)/dashboard/enterprise/holidays/page.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/app/(app)/dashboard/enterprise/overtime/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/enterprise/period-closing/page.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/app/(app)/dashboard/enterprise/reports/page.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/app/(app)/dashboard/enterprise/settings/closure-periods/page.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/app/(app)/dashboard/enterprise/settings/login/page.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/app/(app)/dashboard/enterprise/settings/page.tsx": {
+    "no-floating-promises": 16
+  },
+  "src/app/(app)/dashboard/enterprise/settings/payroll/page.tsx": {
+    "no-floating-promises": 15
+  },
+  "src/app/(app)/dashboard/enterprise/team/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/enterprise/timesheet/page.tsx": {
+    "no-floating-promises": 13
+  },
+  "src/app/(app)/dashboard/invoices/[id]/page.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/app/(app)/dashboard/invoices/new/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/invoices/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/klippekort/[id]/edit/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/klippekort/[id]/page.tsx": {
+    "no-floating-promises": 9
+  },
+  "src/app/(app)/dashboard/klippekort/new/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/klippekort/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/organization/page.tsx": {
+    "no-floating-promises": 10
+  },
+  "src/app/(app)/dashboard/organization/permissions/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/overblik/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/projects/[id]/edit/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/projects/[id]/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/projects/new/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/reports/_components/SaveTemplateDialog.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/reports/_components/ScheduleReportDialog.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/reports/_components/ShareLinkDialog.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/reports/_components/TemplateBar.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/reports/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/reports/team-profitability/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/resource-plan/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/settings/ai/page.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/app/(app)/dashboard/settings/api/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/settings/company/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/settings/desktop/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/settings/email-integration/filters/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/settings/email-integration/review/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/settings/email-templates/[id]/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/settings/email/_components/EmailIntegrationTab.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/settings/email/_components/EmailTemplatesTab.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/app/(app)/dashboard/settings/gdpr/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/settings/modules/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/settings/notifications/page.tsx": {
+    "no-floating-promises": 10
+  },
+  "src/app/(app)/dashboard/settings/page.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/app/(app)/dashboard/settings/portal/page.tsx": {
+    "no-floating-promises": 9
+  },
+  "src/app/(app)/dashboard/settings/security/page.tsx": {
+    "no-floating-promises": 21
+  },
+  "src/app/(app)/dashboard/settings/subscription/page.tsx": {
+    "no-floating-promises": 10
+  },
+  "src/app/(app)/dashboard/settings/tags/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/tasks/[id]/page.tsx": {
+    "no-floating-promises": 10
+  },
+  "src/app/(app)/dashboard/tasks/new/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/tasks/page.tsx": {
+    "no-floating-promises": 16
+  },
+  "src/app/(app)/dashboard/team/day/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/team/live/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/dashboard/templates/page.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/app/(app)/dashboard/time/new/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/dashboard/time/page.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/app/(app)/dashboard/week-review/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/app/(app)/portal/approvals/page.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/app/(app)/register/page.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/ChangelogModal.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/CommandPalette.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/OAuthSignupTracker.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/ScheduledRateChanges.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/TimeTrackingBar.tsx": {
+    "no-floating-promises": 9
+  },
+  "src/components/TimerEnhancements.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/components/admin/SupportReplyBox.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/components/admin/UserActions.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/admin/UserBilling.tsx": {
+    "no-floating-promises": 9
+  },
+  "src/components/admin/UserData.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/admin/UserHeader.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/admin/UserProfile.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/admin/WebhookLogs.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/admin/views/ActivityView.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/admin/views/GdprView.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/auth/SocialAuthButtons.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/calendar/ICloudCalendarSection.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/components/calendar/OutlookCalendarSection.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/components/clients/AluntaMappingCard.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/components/clients/AluntaMappingForm.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/components/clients/CreateInvoiceSlideOver.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/components/dashboard/widgets/QuickActionsWidget.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/enterprise/CheckInWidget.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/components/enterprise/EmploymentTimeline.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/components/enterprise/FlexNormSettingsSections.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/components/enterprise/NotificationSettingsSection.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/enterprise/VacationAdjustForm.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/enterprise/work-plan/MyWorkDays.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/components/enterprise/work-plan/WorkPlanAdmin.tsx": {
+    "no-floating-promises": 6
+  },
+  "src/components/home/HomePrompt.tsx": {
+    "no-floating-promises": 5
+  },
+  "src/components/home/HomeWelcome.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/invoices/InvoiceLineEditor.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/invoices/InvoicePDFViewer.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/invoices/RecurringInvoicesPanel.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/klippekort/AssignEntriesModal.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/klippekort/RenewalRequestsBanner.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/marketing/UgentligTimerapport.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/notifications/InboxBell.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/onboarding/AISetupStep.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/onboarding/TimerFirstOnboarding.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/projects/BulkProjectActivityTypesBar.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/projects/BulkProjectTagsBar.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/projects/ProjectActivityTypesSection.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/projects/ProjectAssignmentsSection.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/projects/TeamRatesSection.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/settings/ConnectedAiAppsSection.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/settings/DataImportWizard.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/settings/DayOffCalendarEditor.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/components/settings/DpaCard.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/settings/OrgExportCard.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/settings/OrgNotificationPreferences.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/settings/UserExportCard.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/settings/WorkScheduleSettings.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/tags/TagPicker.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/tasks/KanbanBoard.tsx": {
+    "no-floating-promises": 18
+  },
+  "src/components/tasks/MarkIrrelevantDialog.tsx": {
+    "no-floating-promises": 4
+  },
+  "src/components/tasks/QuickAddTask.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/tasks/SubtasksSection.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/tasks/TaskAttachments.tsx": {
+    "no-floating-promises": 3
+  },
+  "src/components/tasks/TaskComments.tsx": {
+    "no-floating-promises": 7
+  },
+  "src/components/tasks/TaskFormModal.tsx": {
+    "no-floating-promises": 7
+  },
+  "src/components/tasks/TaskSidePanel.tsx": {
+    "no-floating-promises": 11
+  },
+  "src/components/templates/SaveAsTemplateModal.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/time/AITimeSuggestions.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/time/QuickTimeEntryModal.tsx": {
+    "no-floating-promises": 7
+  },
+  "src/components/time/WeeklyTimesheetView.tsx": {
+    "no-floating-promises": 2
+  },
+  "src/components/timer/CreateTemplateModal.tsx": {
+    "no-floating-promises": 1
+  },
+  "src/components/timer/TimerWidget.tsx": {
+    "no-floating-promises": 9
+  },
+  "src/hooks/useBadge.ts": {
+    "no-floating-promises": 1
+  },
+  "src/hooks/useIdleDetection.ts": {
+    "no-floating-promises": 1
+  },
+  "src/hooks/useLocalDictation.ts": {
+    "no-floating-promises": 1
+  },
+  "src/hooks/usePeriodicSync.ts": {
+    "no-floating-promises": 2
+  },
+  "src/hooks/usePushNotifications.ts": {
+    "no-floating-promises": 1
+  },
+  "src/hooks/useTaskDeleteUndo.ts": {
+    "no-floating-promises": 1
+  },
+  "src/hooks/useTimerSync.ts": {
+    "no-floating-promises": 4
+  },
+  "src/hooks/useWakeLock.ts": {
+    "no-floating-promises": 2
+  }
+}

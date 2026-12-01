@@ -1,5 +1,47 @@
 # Changelog
 
+## 2.9.0
+
+**Nye faner er browserens egne igen**
+- Udvidelsen overtager ikke længere browserens nye fane af sig selv. Åbner
+  du en ny fane, får du browserens egen side. Chrome spørger ikke længere,
+  om du vil have din nye fane tilbage, og slår ikke udvidelsen fra.
+- Oversigten med kalender, widgets, klippekort og historik åbner med
+  knappen "Oversigt" øverst i popup'en.
+- **Chrome:** Denne udvidelse rører aldrig din nye fane. TimeTrack på nye
+  faner kommer som en lille, selvstændig udvidelse, "TimeTrack Ny fane", som
+  endnu ikke er udgivet. Chrome Web Store tillader kun, at en udvidelse
+  ændrer den nye fane på den måde, hvis det er dens eneste formål, så derfor
+  er det en udvidelse for sig. Indtil den kommer, åbner du oversigten med
+  knappen "Oversigt" i popup'en.
+- **Firefox:** "Brug TimeTrack som ny fane" er et valg, slået fra fra start,
+  under Indstillinger i popup'en eller på oversigten. Første gang beder
+  Firefox om adgang til dine faner. Udvidelsen bruger den kun til at kende
+  en ny fane og sende den videre til oversigten, og den slipper adgangen
+  igen, når du slår valget fra. Valget gemmes først, når du har sagt ja.
+  Du ser kort Firefox' egen nye fane, før oversigten kommer frem, og
+  adresselinjen viser oversigtens adresse i stedet for at være tom.
+- Valget er slået fra, også hvis du havde TimeTrack på nye faner før. Den
+  gamle indstilling "Åbn TimeTrack på nye faner" er væk og ryddes ud af
+  udvidelsens lager, og det samme er søgesiden og tilladelsen `search`, som
+  kun fandtes til den.
+- Til udviklere: `npm run test:build` fejler, hvis Chrome-buildet igen får
+  `chrome_url_overrides`, en `tabs`-tilladelse eller omdirigeringskoden, eller
+  hvis Firefox-buildet mister valget. `scripts/verify-newtab.mjs` indlæser
+  begge udvidelser i Chromium og tester begge builds. Den nye udvidelse ligger
+  i `companion-newtab/` (`npm run build:companion` og `package:companion`),
+  men er ikke udgivet, og 2.9.0 har ingen kobling til den: manifestet har
+  ingen `web_accessible_resources`, og indstillingerne i Chrome nævner den
+  ikke (`NEWTAB_COMPANION_AVAILABLE`). Koblingen kommer med 2.9.1, når den
+  har et id i butikken (`RELEASE.md`). Udgivelsesworkflowet stopper, hvis
+  udviklings-id'et til den står i manifestet (`npm run check:release-ids`).
+
+**Til udviklere (#1361)**
+- Buildet kører på Vite 8 (Rolldown, minificering med Oxc) og TypeScript 7,
+  som webappen. `rollup`-override og `esbuild` er væk. Chrome- og
+  Firefox-buildet giver de samme filer som før (kun chunk-opdelingen er ny), og
+  `npm run test:build` tjekker manifester, indgange og content scripts.
+
 ## 2.8.1
 
 **Ny fane slået fra (#1322)**

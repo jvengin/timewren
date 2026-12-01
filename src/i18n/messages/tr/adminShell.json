@@ -23,7 +23,8 @@
     "onboardingFunnel": "Başlangıç hunisi",
     "scenarios": "Senaryolar",
     "security": "Güvenlik",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "betaSignups": "Beta kayıtları"
   },
   "sections": {
     "insights": "İçgörüler",
@@ -91,20 +92,5 @@
     "updated": "Güncellendi: {ago}",
     "auto": "(otomatik yenileme {seconds} sn)",
     "refresh": "Yenile"
-  },
-  "legacy": {
-    "adminPanel": "Yönetici paneli",
-    "supporterPanel": "Destek paneli",
-    "adminDesc": "Tam yönetici erişimin var. Tüm işlemler otomatik olarak kaydedilir.",
-    "supporterDesc": "Destek erişimin var. Kullanıcılara yardım edebilirsin, ancak hassas verilere erişimin sınırlıdır.",
-    "auditActive": "Denetim günlüğü etkin",
-    "tabs": {
-      "overview": "Genel bakış",
-      "email": "E-posta",
-      "analytics": "Analitik",
-      "finance": "Finans",
-      "traffic": "Trafik",
-      "betaSignups": "Beta kayıtları"
-    }
   }
 }

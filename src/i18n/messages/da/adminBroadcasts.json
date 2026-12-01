@@ -1,0 +1,28 @@
+{
+  "title": "Broadcasts",
+  "subtitle": "Send nyhedsbreve og produktopdateringer til dine brugere",
+  "create": "Opret broadcast",
+  "newTitle": "Ny broadcast",
+  "nameLabel": "Navn (internt)",
+  "namePlaceholder": "Februar nyhedsbrev",
+  "subjectLabel": "Emne",
+  "subjectPlaceholder": "Nyheder fra {brand}",
+  "htmlLabel": "Indhold (HTML)",
+  "htmlPlaceholder": "<h1>Hej!</h1><p>Her er nyheder...</p>",
+  "preview": "Preview",
+  "cancel": "Annuller",
+  "createDraft": "Opret kladde",
+  "empty": "Ingen broadcasts endnu. Opret din første broadcast ovenfor.",
+  "statusSent": "Sendt",
+  "statusDraft": "Kladde",
+  "confirmPrompt": "Skriv navnet for at bekræfte:",
+  "confirmAria": "Bekræft broadcast-navn",
+  "confirmSend": "Bekræft send",
+  "send": "Send",
+  "delete": "Slet",
+  "toast": {
+    "created": "Broadcast oprettet som kladde",
+    "sent": "Broadcast sendt!",
+    "removed": "Broadcast slettet"
+  }
+}

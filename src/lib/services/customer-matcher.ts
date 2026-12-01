@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { getOpenAIForUser, isAIEnabledForUser } from "@/lib/ai/openai";
+import { getAIClient, isAIAvailable } from "@/lib/ai/client";
+import { parseJsonFromModel } from "@/lib/ai/provider";
 import { sanitizeForPrompt } from "@/lib/ai/sanitize";
 import { db } from "@/lib/db";
 import { clients } from "@/lib/db/schema";
@@ -15,11 +16,18 @@ function extractDomain(email: string): string | null {
   return parts.length === 2 ? parts[1] : null;
 }
 
+/**
+ * `scope` er bruger-id'et, eller bruger + den organisation, mailen lander i.
+ * Med en organisation sker AI-kaldet under dens samtykke, og kun dens kunder
+ * sendes med i prompten (#1355).
+ */
 export async function matchCustomer(
   email: string,
-  userId: string,
+  scope: string | { userId: string; orgId: string | null },
   options?: { skipAi?: boolean },
 ): Promise<CustomerMatchResult> {
+  const userId = typeof scope === "string" ? scope : scope.userId;
+  const orgId = typeof scope === "string" ? undefined : scope.orgId;
   const normalized = email.trim().toLowerCase();
 
   // Exact email match
@@ -40,7 +48,7 @@ export async function matchCustomer(
   // Domain match on client email
   const allClients = await db.query.clients.findMany({
     where: eq(clients.userId, userId),
-    columns: { id: true, email: true, company: true },
+    columns: { id: true, email: true, company: true, organizationId: true },
   });
 
   const domainMatch = allClients.find((client) => {
@@ -70,7 +78,16 @@ export async function matchCustomer(
   }
 
   if (!options?.skipAi) {
-    const aiMatch = await aiPoweredMatch(email, userId, allClients);
+    // Kunder fra andre organisationer må ikke ende i en anden orgs prompt
+    const aiCandidates =
+      orgId === undefined
+        ? allClients
+        : allClients.filter((client) => client.organizationId === orgId);
+    const aiMatch = await aiPoweredMatch(
+      email,
+      orgId === undefined ? userId : { userId, orgId },
+      aiCandidates,
+    );
     if (aiMatch) {
       return aiMatch;
     }
@@ -81,46 +98,44 @@ export async function matchCustomer(
 
 async function aiPoweredMatch(
   email: string,
-  userId: string,
+  ctx: string | { userId: string; orgId: string | null },
   clientsList: { id: string; email: string | null; company: string | null }[],
 ): Promise<CustomerMatchResult | null> {
   if (!clientsList.length) {
     return null;
   }
 
-  const aiEnabled = await isAIEnabledForUser(userId);
+  const aiEnabled = await isAIAvailable(ctx);
   if (!aiEnabled) {
     return null;
   }
 
-  const { client, model } = await getOpenAIForUser(userId);
+  const aiClient = await getAIClient(ctx);
   const prompt = buildAIMatchPrompt(email, clientsList.slice(0, 50));
 
-  const response = await client.chat.completions.create({
-    model,
-    messages: [
-      {
-        role: "system",
-        content: "Du matcher en email til en kunde. Svar KUN med JSON objekt.",
-      },
-      { role: "user", content: prompt },
-    ],
-    response_format: { type: "json_object" },
+  const response = await aiClient.complete({
+    system: "Du matcher en email til en kunde. Svar KUN med JSON objekt.",
+    messages: [{ role: "user", content: prompt }],
+    json: true,
     temperature: 0.1,
-    max_tokens: 200,
+    maxTokens: 200,
   });
 
-  const content = response.choices[0]?.message?.content;
+  const content = response.text;
   if (!content) return null;
 
   try {
-    const parsed = JSON.parse(content) as {
+    const parsed = parseJsonFromModel(content) as {
       clientId: string | null;
       confidence: number;
       reason?: string;
     };
 
     if (!parsed.clientId) return null;
+    // Kun kunder fra den liste, modellen fik, kan matches
+    if (!clientsList.some((client) => client.id === parsed.clientId)) {
+      return null;
+    }
 
     const safeConfidence = Math.max(0, Math.min(1, parsed.confidence || 0));
     return {

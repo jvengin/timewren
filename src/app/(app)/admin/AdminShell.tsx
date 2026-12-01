@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { AdminCommandPalette } from "@/components/admin/AdminCommandPalette";
+import { AdminProvider } from "@/components/admin/AdminContext";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminTopBar } from "@/components/admin/AdminTopBar";
 import { TestAccountFilter } from "@/components/admin/TestAccountFilter";
@@ -55,21 +56,23 @@ export default function AdminLayout({
   const userName = userProfile.name || userProfile.email || "Admin";
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
-      <AdminSidebar
-        userName={userName}
-        userRole={userRole}
-        onOpenSearch={() => setPaletteOpen(true)}
-      />
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <AdminTopBar onOpenSearch={() => setPaletteOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="mx-auto max-w-7xl">
-            <TestAccountFilter>{children}</TestAccountFilter>
-          </div>
-        </main>
+    <AdminProvider role={userRole === "admin" ? "admin" : "supporter"}>
+      <div className="flex h-screen overflow-hidden bg-gray-50">
+        <AdminSidebar
+          userName={userName}
+          userRole={userRole}
+          onOpenSearch={() => setPaletteOpen(true)}
+        />
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <AdminTopBar onOpenSearch={() => setPaletteOpen(true)} />
+          <main className="flex-1 overflow-y-auto p-6">
+            <div className="mx-auto max-w-7xl">
+              <TestAccountFilter>{children}</TestAccountFilter>
+            </div>
+          </main>
+        </div>
+        <AdminCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       </div>
-      <AdminCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
-    </div>
+    </AdminProvider>
   );
 }

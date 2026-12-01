@@ -21,6 +21,7 @@ import { formatRange } from "./home-logic";
  * Dato og dag afgøres på serveren i dansk tid (copenhagen.ts).
  */
 export function HomeToday() {
+  "use memo";
   const t = useTranslations("home.today");
   const fmt = useCoverageFormat();
   const tHome = useTranslations("home");

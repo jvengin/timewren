@@ -1,10 +1,5 @@
-import {
-  DEFAULT_MODEL,
-  getOpenAI,
-  getOpenAIForUser,
-  isAIEnabled,
-  isAIEnabledForUser,
-} from "./openai";
+import { getAIClient, isAIAvailable } from "./client";
+import { type AIContextInput, parseJsonFromModel } from "./provider";
 import {
   buildSafePrompt,
   detectInjectionAttempt,
@@ -87,13 +82,13 @@ export interface CategorizationResult {
  * @param input - The task to categorize
  * @param projects - Available projects
  * @param clients - Available clients
- * @param userId - Optional user ID for user-specific AI configuration
+ * @param aiContext - Brugeren (og evt. org) kaldet sker for. Uden kontekst bruges ingen AI.
  */
 export async function categorizeTask(
   input: CategorizationInput,
   projects: Project[],
   clients: Client[],
-  userId?: string,
+  aiContext?: AIContextInput,
 ): Promise<CategorizationResult> {
   // If no projects or clients, return empty result
   if (projects.length === 0 && clients.length === 0) {
@@ -110,7 +105,7 @@ export async function categorizeTask(
   }
 
   // Check if AI is enabled (user-specific or system-level)
-  const aiEnabled = userId ? await isAIEnabledForUser(userId) : isAIEnabled();
+  const aiEnabled = await isAIAvailable(aiContext);
   if (!aiEnabled) {
     return keywordMatch;
   }
@@ -153,27 +148,22 @@ export async function categorizeTask(
     });
 
     // Get AI client (user-specific or system-level)
-    const { client, model } = userId
-      ? await getOpenAIForUser(userId)
-      : { client: getOpenAI(), model: DEFAULT_MODEL };
+    const aiClient = await getAIClient(aiContext);
 
-    const response = await client.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: CATEGORIZATION_SYSTEM_PROMPT },
-        { role: "user", content: userPrompt },
-      ],
-      response_format: { type: "json_object" },
+    const response = await aiClient.complete({
+      system: CATEGORIZATION_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userPrompt }],
+      json: true,
       temperature: 0.2,
-      max_tokens: 300,
+      maxTokens: 300,
     });
 
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
     if (!content) {
       throw new Error("No response from AI");
     }
 
-    const parsed = JSON.parse(content) as CategorizationResult;
+    const parsed = parseJsonFromModel(content) as CategorizationResult;
 
     // Validate project ID exists
     if (

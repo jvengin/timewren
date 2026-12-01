@@ -50,6 +50,12 @@ Each key carries one or more scopes. A scope is `<resource>:<permission>`:
 
 Permissions are `read`, `write` and `all`. `write` and `all` both include `read`. The scope `*` grants everything. Missing scopes return `403` with `Missing required scope: <resource>:<permission>`.
 
+## Subscription and the Public API module
+
+Every request needs the `public_api` module to be enabled for the key's organization. If an owner or admin switches it off under Settings → Modules, every call returns `403` with the code `MODULE_DISABLED`, also `GET`.
+
+Writing needs an active subscription, by the same rule as the app: a paid plan, the free plan, a running trial or a payment within its grace period. Without one, `POST`, `PUT`, `PATCH` and `DELETE` return `402` with the code `SUBSCRIPTION_REQUIRED` and nothing is changed. That includes `POST /invoices/from-time-entries` with `dryRun`. Reading still works after a trial or subscription has expired, so you can always fetch your own data.
+
 ## Rate limits
 
 Authenticated requests are limited to 300 per minute per user. Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (a Unix timestamp in seconds). When the limit is hit you get `429` with a `Retry-After` header in seconds. Failed authentication attempts are additionally limited per IP address.
@@ -100,7 +106,7 @@ Errors share one shape:
 }
 ```
 
-`details` lists the failing fields. It is always present for validation errors (`422`), and some `400` responses carry it too, for example an invalid combination of prepaid fields on `POST /time-entries` or `PATCH /time-entries/{id}`. Treat it as optional on every error. Other codes you will see: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429) and `INTERNAL_SERVER_ERROR` (500). Unexpected errors never include stack traces.
+`details` lists the failing fields. It is always present for validation errors (`422`), and some `400` responses carry it too, for example an invalid combination of prepaid fields on `POST /time-entries` or `PATCH /time-entries/{id}`. Treat it as optional on every error. Other codes you will see: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `SUBSCRIPTION_REQUIRED` (402), `FORBIDDEN` (403), `MODULE_DISABLED` (403), `NOT_FOUND` (404), `CONFLICT` (409), `TOO_MANY_REQUESTS` (429) and `INTERNAL_SERVER_ERROR` (500). Unexpected errors never include stack traces.
 
 ## OpenAPI and the built-in docs
 

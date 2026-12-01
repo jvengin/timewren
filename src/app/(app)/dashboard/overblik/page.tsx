@@ -28,6 +28,7 @@ import {
 
 // Widget loading skeleton
 function WidgetSkeleton() {
+  "use memo";
   return (
     <div className="h-full w-full animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800 p-4">
       <div className="h-4 w-24 rounded bg-gray-200 dark:bg-gray-700 mb-3" />
@@ -310,6 +311,7 @@ function getResponsiveCols(width: number): number {
 }
 
 export default function OverblikPage() {
+  "use memo";
   const t = useTranslations("overview.page");
   const tWidget = useTranslations("overview.widget");
   const { isEnabled } = useModules();

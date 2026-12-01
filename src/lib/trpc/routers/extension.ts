@@ -19,7 +19,7 @@ import {
   type Client as AIClient,
   type Project as AIProject,
   categorizeTask,
-  isAIEnabled,
+  isAIAvailable,
 } from "@/lib/ai";
 import { getAppUrl } from "@/lib/config";
 import {
@@ -1754,10 +1754,13 @@ export const extensionRouter = router({
         null;
       let aiConfidence: string | null = null;
 
+      // Opgavetekst er kundedata: kun med org-samtykke (#1355). Serverens
+      // AI må bruges her, som før.
+      const aiContext = { userId, orgId, allowSystem: true };
       if (
         input.useAiCategorization &&
-        isAIEnabled() &&
-        (input.title || input.description)
+        (input.title || input.description) &&
+        (await isAIAvailable(aiContext))
       ) {
         try {
           // Get user's projects and clients for AI categorization
@@ -1804,6 +1807,7 @@ export const extensionRouter = router({
             { title: input.title, description: input.description },
             aiProjects,
             aiClients,
+            aiContext,
           );
           if (categorization) {
             aiSuggestedProject = categorization.suggestedProjectId;

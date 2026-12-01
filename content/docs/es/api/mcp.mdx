@@ -26,6 +26,8 @@ Sin un token válido, el endpoint responde `401`.
 
 Una clave de API conserva exactamente los scopes que le diste al crearla. Una conexión OAuth recibe los scopes de lectura y escritura que se muestran en la pantalla de consentimiento (`clients`, `projects`, `time`, `invoices`, `prepaid`, `tasks` y `reports`; nunca `webhooks` y nunca el scope de acceso total `*`), y queda vinculada a la única organización que elegiste. Cada herramienta comprueba el scope que necesita antes de ejecutarse, con las mismas reglas que las rutas REST, y devuelve un error si la conexión no lo tiene. Las peticiones están limitadas a 120 por minuto por clave o por aplicación conectada y usuario.
 
+Con una clave de API, el endpoint también sigue las reglas de cuenta de la API REST: si la organización ha desactivado el módulo `public_api`, todas las peticiones devuelven `403`, y sin una suscripción activa las herramientas que escriben devuelven `Subscription required`, mientras que las de lectura siguen funcionando.
+
 ## Herramientas
 
 | Herramienta | Scope | Qué hace |
@@ -42,8 +44,23 @@ Una clave de API conserva exactamente los scopes que le diste al crearla. Una co
 | `list_invoices` | `invoices:read` | Lista facturas, opcionalmente de un cliente o con un estado |
 | `invoice_from_time_entries` | `invoices:write` | Previsualiza (`dryRun`) o crea una factura en borrador a partir de los registros de horas de un cliente; al crearla, los registros se marcan como facturados |
 | `send_invoice` | `invoices:write` | Envía una factura por correo al cliente, algo que no se puede deshacer |
+| `week_timesheet` | `time:read` | Tus propios registros de tiempo de una semana (de lunes a domingo) por día con totales; una hoja de horas interactiva en clientes con MCP Apps |
+| `klippekort_status` | `prepaid:read` | Bonos de horas con horas restantes, saldo bajo o crítico y caducidad, los más urgentes primero; indicadores en clientes con MCP Apps |
 
 Las herramientas de listado devuelven una nota que indica al asistente qué página pedir a continuación cuando el resultado es solo parcial. `invoice_from_time_entries` y `send_invoice` modifican datos o contactan con tu cliente, así que pide a tu asistente que lo confirme contigo antes de llamarlas.
+
+## Vistas interactivas (MCP Apps)
+
+El servidor admite la extensión MCP Apps (`io.modelcontextprotocol/ui`). En un cliente que la admite, por ejemplo Claude o ChatGPT, dos herramientas muestran una vista interactiva en la conversación en lugar de texto:
+
+- **Hoja de horas semanal** (`week_timesheet`). Pide "muestra mi semana". La vista muestra tus registros por día con totales. Cambia de semana con las flechas o usa **Editar** para cambiar las horas o la descripción de un registro. Los registros facturados están bloqueados.
+- **Bonos de horas** (`klippekort_status`). Pregunta "cuánto queda en el bono de Bageriet". Cada bono tiene un indicador, las horas restantes y la fecha de caducidad. **Borrador de factura** envía un mensaje que pide al asistente una vista previa de la factura (`dryRun`) y que espere tu aprobación. La vista no puede imponerlo: el borrador se crea con una llamada aparte a `invoice_from_time_entries`, que necesita `invoices:write` (también para la vista previa) y marca los registros como facturados. Mantén activada la aprobación de llamadas a herramientas en tu cliente para confirmar tú mismo esa llamada. **Recargar en TimeWren** abre el bono en TimeWren.
+
+Las vistas usan el nombre y los colores de la marca de tu instancia, y el idioma y el tema claro u oscuro del cliente. Se sirven como recursos `ui://`, no cargan nada de internet y reciben sus datos del resultado de la herramienta.
+
+Todo lo que cambia una vista pasa por las mismas herramientas que el asistente, con las mismas comprobaciones de scope. Editar un registro llama a `update_time_entry`, que necesita `time:write`; una clave con solo `time:read` puede mostrar la hoja de horas, pero no guardar cambios.
+
+Los clientes sin MCP Apps llaman a las mismas herramientas y reciben un resumen de texto con los datos en JSON, así que no hay nada que configurar. Un cliente que indica en sus capabilities que no admite la extensión recibe las herramientas sin metadatos de UI.
 
 ## Configuración del cliente
 

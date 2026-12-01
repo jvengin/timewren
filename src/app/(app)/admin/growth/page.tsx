@@ -10,18 +10,26 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
+import { useTranslations } from "next-intl";
+import {
+  useAdminBrandFilter,
+  useIncludeTestAccounts,
+} from "@/components/admin/TestAccountFilter";
 import { OnboardingFunnelView } from "@/components/admin/views/OnboardingFunnelView";
 import { ScenariosView } from "@/components/admin/views/ScenariosView";
+import { useAdminTab } from "@/hooks/useAdminTab";
 import { trpc } from "@/providers/trpc-provider";
 
-type Tab = "overview" | "funnel" | "scenarios";
+const TABS = ["overview", "funnel", "scenarios"] as const;
 
-const tabs: { key: Tab; label: string; icon: React.ElementType }[] = [
-  { key: "overview", label: "Overblik", icon: LayoutDashboard },
-  { key: "funnel", label: "Onboarding funnel", icon: FunnelIcon },
-  { key: "scenarios", label: "Scenarios", icon: Calculator },
+const tabs: {
+  key: (typeof TABS)[number];
+  labelKey: string;
+  icon: React.ElementType;
+}[] = [
+  { key: "overview", labelKey: "growth.tabs.overview", icon: LayoutDashboard },
+  { key: "funnel", labelKey: "nav.onboardingFunnel", icon: FunnelIcon },
+  { key: "scenarios", labelKey: "nav.scenarios", icon: Calculator },
 ];
 
 const STAGE_COLORS: Record<string, { bg: string; bar: string; text: string }> =
@@ -49,8 +57,10 @@ const STAGE_COLORS: Record<string, { bg: string; bar: string; text: string }> =
 
 function AttributionSection() {
   const includeTestAccounts = useIncludeTestAccounts();
+  const brand = useAdminBrandFilter();
   const { data } = trpc.admin.getAttributionBreakdown.useQuery({
     includeTestAccounts,
+    brand,
     daysBack: 90,
   });
   if (!data) return null;
@@ -116,8 +126,10 @@ function AttributionSection() {
 
 function JourneySection() {
   const includeTestAccounts = useIncludeTestAccounts();
+  const brand = useAdminBrandFilter();
   const { data } = trpc.admin.getJourneyStages.useQuery({
     includeTestAccounts,
+    brand,
   });
   if (!data) return null;
 
@@ -215,15 +227,16 @@ function JourneySection() {
 }
 
 export default function GrowthPage() {
-  const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const t = useTranslations("adminShell");
+  const [activeTab, setActiveTab] = useAdminTab(TABS, "overview");
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Growth</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Attribution, kunderejse, onboarding funnel og revenue-scenarios
-        </p>
+        <h1 className="text-2xl font-semibold text-gray-900">
+          {t("nav.growth")}
+        </h1>
+        <p className="mt-1 text-sm text-gray-500">{t("growth.subtitle")}</p>
       </div>
 
       <div className="border-b border-gray-200">
@@ -234,6 +247,7 @@ export default function GrowthPage() {
               <button
                 key={tab.key}
                 type="button"
+                aria-current={activeTab === tab.key ? "true" : undefined}
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-colors ${
                   activeTab === tab.key
@@ -242,7 +256,7 @@ export default function GrowthPage() {
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                {tab.label}
+                {t(tab.labelKey)}
               </button>
             );
           })}
@@ -266,7 +280,7 @@ export default function GrowthPage() {
           >
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-gray-500" />
-              <span className="text-gray-900">Brugerliste</span>
+              <span className="text-gray-900">{t("growth.links.users")}</span>
             </div>
             <ArrowRight className="h-4 w-4 text-gray-400" />
           </Link>
@@ -276,7 +290,9 @@ export default function GrowthPage() {
           >
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-gray-500" />
-              <span className="text-gray-900">Detaljeret analyse</span>
+              <span className="text-gray-900">
+                {t("growth.links.analytics")}
+              </span>
             </div>
             <ArrowRight className="h-4 w-4 text-gray-400" />
           </Link>
@@ -286,7 +302,7 @@ export default function GrowthPage() {
           >
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-gray-500" />
-              <span className="text-gray-900">Økonomi</span>
+              <span className="text-gray-900">{t("nav.finance")}</span>
             </div>
             <ArrowRight className="h-4 w-4 text-gray-400" />
           </Link>

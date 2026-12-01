@@ -1,5 +1,15 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { useActivityPreferencesStore } from "./activityPreferencesStore";
+
+/**
+ * En session fra en post eller opgave starter uden aktivitet (#1418). Glem
+ * forslaget fra den stoppede timer, så sessionen får sit eget forslag i
+ * stedet for at arve et "ingen", der aldrig blev valgt for den.
+ */
+function forgetTimerActivitySuggestion() {
+  useActivityPreferencesStore.getState().markTimerSuggested(null);
+}
 
 interface TimerState {
   isRunning: boolean;
@@ -10,6 +20,12 @@ interface TimerState {
   projectId: string | null;
   clientId: string | null;
   taskId: string | null; // Link to task for time blocking feature
+  // Aktivitetstype (#1418), valgfri. Kun lokalt: synkes ikke til andre
+  // enheder; gem-dialogen forvælger den og kan ændre den.
+  activityTypeId: string | null;
+  // Har brugeren selv valgt aktiviteten (også "ingen")? Så forvælger hverken
+  // timeren eller gem-dialogen en anden. Et forslag tæller ikke som valg.
+  activityChosen: boolean;
   description: string;
   continuingEntryId: string | null; // ID of existing entry being continued
   // Timer der allerede står på den fortsatte postering. Bæres SEPARAT fra
@@ -34,6 +50,7 @@ interface TimerState {
     projectId?: string | null;
     description?: string;
     taskId?: string | null;
+    activityTypeId?: string | null;
   }) => void;
   stopTimer: () => {
     duration: number;
@@ -42,6 +59,7 @@ interface TimerState {
     taskId: string | null; // Task that was being tracked
     description: string; // Description at time of stop
     resumeEntryId: string | null; // Entry to append a new segment to (if any)
+    activityTypeId: string | null; // Activity at time of stop (#1418)
   } | null;
   pauseTimer: () => void;
   resumeTimer: () => void;
@@ -51,6 +69,11 @@ interface TimerState {
   updateDescription: (description: string) => void;
   updateProject: (projectId: string, clientId: string) => void;
   updateTask: (taskId: string | null) => void;
+  /** `chosen` false = et forslag, ikke brugerens eget valg */
+  setActivityType: (
+    activityTypeId: string | null,
+    options?: { chosen?: boolean },
+  ) => void;
   addMinutes: (minutes: number) => void;
   tick: () => void;
   resumeFromEntry: (entry: {
@@ -71,6 +94,8 @@ interface TimerState {
     clientId?: string;
     description: string;
     hours: number;
+    // Postens egen aktivitet (#1418); "Fortsæt" ændrer den ikke
+    activityTypeId?: string | null;
   }) => void;
   resumeAsSegment: (entry: {
     entryId: string;
@@ -112,6 +137,8 @@ export const useTimerStore = create<TimerState>()(
       projectId: null,
       clientId: null,
       taskId: null, // Link to task for time blocking feature
+      activityTypeId: null,
+      activityChosen: false,
       description: "",
       continuingEntryId: null,
       continuingEntryHours: 0,
@@ -120,13 +147,27 @@ export const useTimerStore = create<TimerState>()(
       startOpId: null,
 
       startTimer: (opts = {}) => {
-        if (get().isRunning) return;
+        const prev = get();
+        if (prev.isRunning) return;
         const {
           clientId = null,
           projectId = null,
           description = "",
           taskId = null,
         } = opts;
+        // Aktivitet (#1418): udeladt = den, der er valgt på den stoppede timer,
+        // hvis starten er på samme projekt (vælgeren i topbjælken/widgetten
+        // før start), også om det var brugerens eget valg. Et andet projekt
+        // starter uden; en angivet aktivitet (også null) er et valg.
+        const explicit = opts.activityTypeId !== undefined;
+        const carried =
+          !explicit && (projectId || null) === (prev.projectId || null);
+        const activityTypeId = explicit
+          ? opts.activityTypeId
+          : carried
+            ? prev.activityTypeId
+            : null;
+        const activityChosen = explicit || (carried && prev.activityChosen);
         const now = Date.now();
         set({
           isRunning: true,
@@ -137,6 +178,8 @@ export const useTimerStore = create<TimerState>()(
           projectId: projectId || null,
           clientId: clientId || null,
           taskId: taskId || null,
+          activityTypeId: activityTypeId || null,
+          activityChosen,
           description,
           continuingEntryId: null,
           continuingEntryHours: 0,
@@ -156,6 +199,7 @@ export const useTimerStore = create<TimerState>()(
         const taskId = state.taskId;
         const description = state.description; // Capture before clearing
         const resumeEntryId = state.resumeEntryId; // Capture before clearing
+        const activityTypeId = state.activityTypeId;
 
         set({
           isRunning: false,
@@ -166,6 +210,8 @@ export const useTimerStore = create<TimerState>()(
           projectId: null,
           clientId: null,
           taskId: null,
+          activityTypeId: null,
+          activityChosen: false,
           description: "",
           continuingEntryId: null,
           continuingEntryHours: 0,
@@ -181,6 +227,7 @@ export const useTimerStore = create<TimerState>()(
           taskId,
           description,
           resumeEntryId,
+          activityTypeId,
         };
       },
 
@@ -222,6 +269,8 @@ export const useTimerStore = create<TimerState>()(
           projectId: null,
           clientId: null,
           taskId: null,
+          activityTypeId: null,
+          activityChosen: false,
           description: "",
           continuingEntryId: null,
           continuingEntryHours: 0,
@@ -247,6 +296,16 @@ export const useTimerStore = create<TimerState>()(
         set((state) => {
           const nextClientId = clientId || null;
           const clientChanged = nextClientId !== (state.clientId || null);
+          // Aktiviteten er valgt for projektet. Skifter det, gælder valget ikke
+          // længere: på den stoppede timer fjernes aktiviteten (forslaget
+          // gælder det nye projekt); på en kørende står den som forslag.
+          const projectChanged =
+            (projectId || null) !== (state.projectId || null);
+          const activityReset = !projectChanged
+            ? {}
+            : !state.sessionStartTime
+              ? { activityTypeId: null, activityChosen: false }
+              : { activityChosen: false };
           // Skifter kunden midt i en fortsat postering (eller et segment),
           // hører den løbende tid ikke længere til den oprindelige postering.
           // Uden dette blev postering A opdateret med kunde B's data ved stop
@@ -258,13 +317,18 @@ export const useTimerStore = create<TimerState>()(
                 continuingEntryId: null,
                 continuingEntryHours: 0,
                 resumeEntryId: null,
+                ...activityReset,
               }
-            : { projectId, clientId };
+            : { projectId, clientId, ...activityReset };
         });
       },
 
       updateTask: (taskId) => {
         set({ taskId });
+      },
+
+      setActivityType: (activityTypeId, options) => {
+        set({ activityTypeId, activityChosen: options?.chosen ?? true });
       },
 
       addMinutes: (minutes) => {
@@ -293,6 +357,7 @@ export const useTimerStore = create<TimerState>()(
 
       resumeFromEntry: (entry) => {
         if (get().isRunning) return;
+        forgetTimerActivitySuggestion();
         const now = Date.now();
         set({
           isRunning: true,
@@ -303,6 +368,8 @@ export const useTimerStore = create<TimerState>()(
           projectId: entry.projectId || null,
           clientId: entry.clientId || null,
           taskId: entry.taskId || null,
+          activityTypeId: null,
+          activityChosen: false,
           description: entry.description,
           continuingEntryId: null,
           continuingEntryHours: 0,
@@ -314,6 +381,7 @@ export const useTimerStore = create<TimerState>()(
 
       startTimerFromTask: (task) => {
         if (get().isRunning) return;
+        forgetTimerActivitySuggestion();
         const now = Date.now();
         set({
           isRunning: true,
@@ -324,6 +392,8 @@ export const useTimerStore = create<TimerState>()(
           projectId: task.projectId || null,
           clientId: task.clientId || null,
           taskId: task.id,
+          activityTypeId: null,
+          activityChosen: false,
           description: task.title, // Use task title as description
           continuingEntryId: null,
           continuingEntryHours: 0,
@@ -348,6 +418,8 @@ export const useTimerStore = create<TimerState>()(
           projectId: entry.projectId || null,
           clientId: entry.clientId || null,
           taskId: null,
+          activityTypeId: entry.activityTypeId ?? null,
+          activityChosen: true,
           description: entry.description,
           continuingEntryId: entry.entryId,
           continuingEntryHours: Number.isFinite(entry.hours)
@@ -361,6 +433,7 @@ export const useTimerStore = create<TimerState>()(
 
       resumeAsSegment: (entry) => {
         if (get().isRunning) return;
+        forgetTimerActivitySuggestion();
         const now = Date.now();
         set({
           isRunning: true,
@@ -371,6 +444,8 @@ export const useTimerStore = create<TimerState>()(
           projectId: entry.projectId || null,
           clientId: entry.clientId || null,
           taskId: entry.taskId || null,
+          activityTypeId: null,
+          activityChosen: false,
           description: entry.description,
           resumeEntryId: entry.entryId,
           continuingEntryId: null,
@@ -385,3 +460,18 @@ export const useTimerStore = create<TimerState>()(
     },
   ),
 );
+
+/**
+ * Aktiviteten, når serveren (en anden enhed, en adopteret eller genfundet
+ * session) sætter et andet projekt på timeren (#1418): valget hørte til det
+ * gamle projekt, så aktiviteten fjernes, og forslaget gælder det nye.
+ * Spredes ind i et `setState` sammen med det nye projekt.
+ */
+export function activityResetForRemoteProject(
+  nextProjectId: string | null | undefined,
+): Partial<Pick<TimerState, "activityTypeId" | "activityChosen">> {
+  const current = useTimerStore.getState().projectId;
+  return (nextProjectId || null) !== (current || null)
+    ? { activityTypeId: null, activityChosen: false }
+    : {};
+}

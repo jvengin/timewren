@@ -8,7 +8,12 @@ import {
   findActiveStoreSubscription,
   planAccountDeletion,
 } from "@/lib/account-deletion";
-import { clearUserAICache } from "@/lib/ai";
+import {
+  isSystemAIConfigured,
+  testAIConfig,
+  validateAIBaseUrl,
+} from "@/lib/ai/client";
+import { DEFAULT_MODELS, normalizeUserProvider } from "@/lib/ai/provider";
 import { getCompanySettings } from "@/lib/company-settings";
 import {
   clients,
@@ -33,7 +38,6 @@ import { canViewAllOrgTime } from "@/lib/permissions/server";
 import { START_PAGE_HREFS, type StartPageHref } from "@/lib/start-page";
 import { isStartPageAccessible } from "@/lib/start-page.server";
 import { encryptSecretOrNull } from "@/lib/utils/encryption";
-import { validateUrlForSSRF } from "@/lib/utils/ssrf-protection";
 import { orgAdminProcedure, protectedProcedure, router } from "../trpc";
 
 /** Kendte skjulbare bannere/hints (server-side dismissals). Tilføj nye nøgler
@@ -904,7 +908,7 @@ export const userRouter = router({
     }
 
     // Check if AI is enabled (system-level or user's own key)
-    const systemAiEnabled = !!process.env.OPENAI_API_KEY;
+    const systemAiEnabled = isSystemAIConfigured();
     const userHasOwnKey = !!user.aiApiKey;
     const aiEnabled = systemAiEnabled || userHasOwnKey;
 
@@ -933,7 +937,10 @@ export const userRouter = router({
           .enum(["manual", "suggest", "auto_lowrisk", "auto_all"])
           .optional(),
         // BYOK settings
-        aiProvider: z.enum(["system", "openai", "custom"]).optional(),
+        // 'custom' = OpenAI-kompatibel server (Ollama, vLLM …), #1355
+        aiProvider: z
+          .enum(["system", "openai", "anthropic", "mistral", "custom"])
+          .optional(),
         aiApiKey: z.string().optional().nullable(), // null to clear
         aiApiUrl: z.string().url().optional().nullable(),
         aiModel: z.string().max(100).optional().nullable(),
@@ -971,7 +978,7 @@ export const userRouter = router({
       if (input.aiApiUrl !== undefined) {
         // Validate URL against SSRF before persisting
         if (input.aiApiUrl) {
-          const ssrfError = await validateUrlForSSRF(input.aiApiUrl);
+          const ssrfError = await validateAIBaseUrl(input.aiApiUrl);
           if (ssrfError) {
             throw new Error(ssrfError);
           }
@@ -997,9 +1004,6 @@ export const userRouter = router({
         .where(eq(users.id, userId))
         .returning();
 
-      // Clear the AI settings cache so changes take effect immediately
-      clearUserAICache(userId);
-
       return {
         aiAutonomyLevel: updatedUser.aiAutonomyLevel,
         aiProvider: updatedUser.aiProvider,
@@ -1016,8 +1020,9 @@ export const userRouter = router({
   testAIConnection: protectedProcedure
     .input(
       z.object({
-        provider: z.enum(["openai", "custom"]),
-        apiKey: z.string().min(1),
+        provider: z.enum(["openai", "anthropic", "mistral", "custom"]),
+        // Valgfri for en lokal OpenAI-kompatibel server (Ollama)
+        apiKey: z.string().optional(),
         apiUrl: z.string().url().optional(),
         model: z.string().optional(),
       }),
@@ -1025,35 +1030,29 @@ export const userRouter = router({
     .mutation(async ({ input }) => {
       // Validate custom API URL to prevent SSRF
       if (input.apiUrl) {
-        const ssrfError = await validateUrlForSSRF(input.apiUrl);
+        const ssrfError = await validateAIBaseUrl(input.apiUrl);
         if (ssrfError) {
           throw new Error(ssrfError);
         }
       }
 
-      const OpenAI = (await import("openai")).default;
-
       try {
-        const client = new OpenAI({
-          apiKey: input.apiKey,
-          baseURL: input.apiUrl || undefined,
+        const provider =
+          normalizeUserProvider(input.provider, input.apiUrl) ?? "openai";
+        const result = await testAIConfig({
+          provider,
+          model: input.model || DEFAULT_MODELS[provider],
+          apiKey: input.apiKey || null,
+          baseUrl: input.apiUrl || null,
+          source: "user",
         });
-
-        // Simple test: list models or do a minimal completion
-        const response = await client.chat.completions.create({
-          model: input.model || "gpt-4o-mini",
-          messages: [
-            { role: "user", content: "Say 'OK' if you can read this." },
-          ],
-          max_tokens: 10,
-        });
-
-        const reply = response.choices[0]?.message?.content?.trim() || "";
 
         return {
           success: true,
-          message: await tr("serverErrors", "user.aiConnectionOk", { reply }),
-          model: response.model,
+          message: await tr("serverErrors", "user.aiConnectionOk", {
+            reply: result.reply,
+          }),
+          model: result.model,
         };
       } catch (error) {
         const message =

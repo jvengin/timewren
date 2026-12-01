@@ -822,6 +822,26 @@ describe.skipIf(!TEST_DATABASE_URL)("auth pr. host (integration)", () => {
           },
         }),
       );
+    // Nøglen gælder i kontoens egen org (resolveActiveOrgId er mocket her).
+    const [membership] = await pg<{ organization_id: string }[]>`
+      SELECT organization_id FROM members WHERE user_id = ${u.id}`;
+    h.activeOrg = membership.organization_id;
+    // Nye orgs har Public API-modulet slået fra (CORE_BUNDLE). Brand-tjekket
+    // kommer før kontoadgangen: forkert brand er 401 som en ukendt nøgle,
+    // også når modulet er slået fra.
+    const off = await meOn("timewren.com");
+    expect(off.status).toBe(403);
+    expect((await off.json()).error.code).toBe("MODULE_DISABLED");
+    expect((await meOn("timetrack.dk")).status).toBe(401);
+    const enabled = await pg<{ organization_id: string }[]>`
+      UPDATE organization_modules SET is_available = true, is_enabled = true
+      WHERE module_key = 'public_api'
+        AND organization_id IN (
+          SELECT organization_id FROM members WHERE user_id = ${u.id})
+      RETURNING organization_id`;
+    expect(enabled.length).toBeGreaterThan(0);
+    const { invalidateOrgModules } = await import("@/lib/modules/cache");
+    for (const row of enabled) await invalidateOrgModules(row.organization_id);
     expect((await meOn("timewren.com")).status).toBe(200);
     const denied = await meOn("timetrack.dk");
     expect(denied.status).toBe(401);

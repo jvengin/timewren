@@ -3,7 +3,7 @@ title: "Aktualisieren"
 description: "Aktualisiere eine selbst gehostete TimeWren-Instanz sicher: sichern, pullen, neu starten, Versionen pinnen und eine fehlgeschlagene Migration beheben."
 ---
 
-Updates sind manuell. Nichts holt von selbst eine neue Version, und die App prüft nicht, ob es eine gibt.
+Updates sind manuell. Admin → Einstellungen → Instanz prüft standardmäßig die neueste stabile TimeWren-Version und vergleicht sie mit der installierten Version, sofern diese bekannt ist. Beim Öffnen der Einstellungen sendet der Server eine anonyme GET-Anfrage an `https://api.github.com/repos/timewren/timewren/releases/latest`. Die Anfrage enthält keine Instanzkennung, installierte Version, Kontodaten oder Zugangsdaten. Jeder laufende App-Prozess speichert die neueste Version 24 Stunden im Cache und versucht es nach einer Stunde erneut, wenn die Abfrage fehlgeschlagen ist. Das TimeWren-Image bringt seine Version mit (`APP_VERSION`, zum Beispiel `1.4.0-3f2a9c1`), daher funktioniert der Vergleich ohne zusätzliche Konfiguration. Deaktiviere die Prüfung in den Einstellungen oder setze `UPDATE_CHECK=off` in der Umgebung, um sie zu deaktivieren und die Einstellung zu sperren. Die Prüfung lädt oder installiert keine Updates. Sie läuft nur in Images, die mit `BUILD_PROFILE=selfhost` gebaut wurden, wie das fertige Image; ein Build mit `BUILD_PROFILE=full` zeigt sie als nicht zutreffend an.
 
 ## Update-Ablauf
 
@@ -62,7 +62,7 @@ Verwende eine vollständige Version `X.Y.Z` oder `X.Y` für das neueste Patch-Re
 
 ## Was mit der Datenbank passiert
 
-Die Compose-Datei setzt `MIGRATE_ON_START=1`. Bei jedem Start des Containers `app` führt `scripts/startup.sh` `npm run db:migrate` aus (das `scripts/migrate-safe.ts` ausführt), bevor der Webserver startet:
+Die Compose-Datei setzt `MIGRATE_ON_START=1`. Bei jedem Start des Containers `app` führt `scripts/startup.sh` `scripts/migrate-safe.ts` aus, bevor der Webserver startet. Das Image enthält es als gebündelte JavaScript-Datei (`scripts/runtime/migrate-safe.mjs`) und braucht dafür keine `node_modules`; in einem Quellcode-Checkout läuft dasselbe Skript mit `npm run db:migrate`:
 
 - Es nimmt ein Postgres-Advisory-Lock, damit zwei gleichzeitig startende Container nicht parallel migrieren. Ein zweiter wartet bis zu 5 Minuten (`MIGRATION_LOCK_TIMEOUT_MS`) und schlägt dann fehl.
 - Es wendet die ausstehenden Migrationen aus `drizzle/` über den Migrator von Drizzle an, der sie in einer Transaktion ausführt.

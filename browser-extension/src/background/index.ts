@@ -27,6 +27,7 @@ import {
   readIdlePrompt,
   sameIdleSession,
 } from "../lib/idle-prompt";
+import { removeLegacySettings } from "../lib/legacy-settings";
 import {
   readStoredQueue,
   singleFlight,
@@ -61,12 +62,19 @@ import type { TimerState } from "../types";
 import { formatShortDate } from "../utils/date";
 import { badgeManager } from "./badgeManager";
 import { resetElectricTimer, startElectricTimer } from "./electricTimer";
+import { registerNewTabRedirect } from "./newtabRedirect";
 import { initUpdateHandling } from "./updates";
 
 initSentry("background");
 initUpdateHandling();
 
 const IS_FIREFOX = import.meta.env.MODE === "firefox";
+
+// "Brug TimeTrack som ny fane" findes kun i Firefox-buildet. Chrome Web Store
+// tillader ikke andre veje til den nye fane end chrome_url_overrides, så
+// Chrome-buildet har hverken lytterne eller koden (companion-newtab/ er
+// Chromes vej). Lytterne registreres synkront ved indlæsning.
+if (IS_FIREFOX) registerNewTabRedirect();
 
 // Alarm names
 const SYNC_ALARM = "timer-sync";
@@ -135,8 +143,10 @@ const localeReady = initLocale();
 void ensureAlarms();
 
 // Initialize extension
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
   console.log("TimeTrack extension installed");
+  // Forældede indstillinger fra tidligere versioner (fx newTabEnabled)
+  if (details.reason === "update") await removeLegacySettings();
   await ensureAlarms();
 });
 

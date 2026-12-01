@@ -53,6 +53,7 @@ beforeAll(() => {
     registerTool: (name: string, _config: unknown, cb: ToolCb) => {
       tools.set(name, cb);
     },
+    registerResource: () => {},
   });
 });
 

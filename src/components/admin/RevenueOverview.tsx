@@ -8,6 +8,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 import { AdminChart, AdminStatCard } from "@/components/admin";
 
 function formatDkk(amount: number): string {
@@ -20,6 +21,8 @@ function formatDkk(amount: number): string {
 interface RevenueOverviewProps {
   overview: {
     mrrActual: number;
+    mrrByCurrency?: { DKK: number; EUR: number };
+    dkkPerEur?: number;
     arr: number;
     counts: { active: number; trialing: number };
     churnRate: number;
@@ -62,6 +65,9 @@ export function RevenueOverview({
   mrrHistory,
   loadingMrrHistory,
 }: RevenueOverviewProps) {
+  const t = useTranslations("adminShell.growthWidget");
+  const format = useFormatter();
+  const byCurrency = overview.mrrByCurrency;
   return (
     <div className="space-y-6">
       {/* Primary KPIs */}
@@ -91,6 +97,25 @@ export function RevenueOverview({
           color={overview.churnRate > 5 ? "rose" : "green"}
         />
       </div>
+
+      {/* TimeTrack bills in DKK, TimeWren Cloud in EUR (#1381) */}
+      {byCurrency && overview.dkkPerEur && (
+        <p className="text-sm text-gray-600 dark:text-gray-400">
+          {t("mrrByCurrency", {
+            dkk: format.number(byCurrency.DKK, {
+              style: "currency",
+              currency: "DKK",
+            }),
+            eur: format.number(byCurrency.EUR, {
+              style: "currency",
+              currency: "EUR",
+            }),
+            rate: format.number(overview.dkkPerEur, {
+              maximumFractionDigits: 5,
+            }),
+          })}
+        </p>
+      )}
 
       {/* Secondary KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

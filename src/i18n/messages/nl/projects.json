@@ -35,7 +35,6 @@
     "saveFailed": "Activiteiten konden niet worden opgeslagen",
     "title": "Toegestane activiteiten",
     "description": "Medewerkers registreren tijd per activiteit onder het project op de urenstaat. Kies er geen om alle activiteitstypen van de organisatie toe te staan.",
-    "none": "De organisatie heeft nog geen activiteitstypen. Maak ze aan onder Enterprise → Instellingen.",
     "saving": "Opslaan…",
     "save": "Activiteiten opslaan",
     "allAllowedHint": "Alle activiteitstypen zijn toegestaan",

@@ -23,9 +23,10 @@ name = "timetrack"
 path = "src/main.rs"
 
 [dependencies]
-# GPUI via longbridges gpui-kit (Apache-2.0), pinnet eksakt som i spiken.
-# gpui-kit 0.8.1 pinner selv gpui-pre =0.3.10 (zed-industries/zed@08cbb88).
-gpui-kit = { version = "=0.8.1" }
+# GPUI via longbridges gpui-kit (Apache-2.0), pinnet eksakt.
+# gpui-kit 0.11.0 pinner selv gpui-pre =0.3.14 (se docs/v1/RAPPORT-gpui-0.11.md).
+# Bland ikke gpui-pre og gpui-unofficial: begge er snapshots af Zeds gpui.
+gpui-kit = { version = "=0.11.0" }
 # Tray/menulinje (tauri-apps, samme crate som Tauri bruger).
 tray-icon = "=0.26.1"
 # Globale genveje (tauri-apps, samme vedligeholder som tray-icon, intet build-script).
@@ -40,7 +41,7 @@ tt-core.workspace = true
 tt-data.workspace = true
 tt-tracker.workspace = true
 tt-matcher.workspace = true
-tt-ai.workspace = true
+tt-ai = { workspace = true, features = ["matcher"] }
 async-channel.workspace = true
 futures-lite.workspace = true
 serde.workspace = true
@@ -60,7 +61,7 @@ base64 = "=0.22.1"
 semver = "=1.0.28"
 
 # Kun til skærmbilleder: Window::render_to_image ligger bag GPUI's test-support.
-gpui = { package = "gpui-pre", version = "=0.3.10", optional = true }
+gpui = { package = "gpui-pre", version = "=0.3.14", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Notifikationer med knapper (notify_mac.rs) og EventKit (kalenderkilder/eventkit.rs).
@@ -69,7 +70,7 @@ objc2 = "=0.6.5"
 block2 = "=0.6.2"
 objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSArray", "NSBundle", "NSDate", "NSError", "NSObject", "NSSet", "NSString", "NSURL"] }
 objc2-user-notifications = { version = "=0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationAction", "UNNotificationCategory", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSound", "UNNotificationTrigger", "UNUserNotificationCenter"] }
-gpui-macos-shots = { package = "gpui-pre-macos", version = "=0.3.10", optional = true, features = ["test-support"] }
+gpui-macos-shots = { package = "gpui-pre-macos", version = "=0.3.14", optional = true, features = ["test-support"] }
 
 [target.'cfg(target_os = "macos")'.dependencies.apple-native-keyring-store]
 workspace = true
@@ -98,6 +99,10 @@ brand-timewren = ["tt-core/brand-timewren"]
 mas = ["tt-tracker/mas"]
 # Indbygget lokal model (llama.cpp, kræver cmake). Slået fra som standard.
 local-llm = ["tt-ai/local-llm"]
+# Apples Foundation Models (macOS 26+, Apple Intelligence; Swift-bro i tt-ai).
+# Vælges automatisk før den indbyggede model, når Apple Intelligence er klar.
+# Kræver MACOSX_DEPLOYMENT_TARGET >= 12. Slået fra som standard (#105).
+apple-fm = ["tt-ai/apple-fm"]
 # Headless probe-test (src/probe.rs): cargo test --features probe
 probe = ["gpui-kit/test-support"]
 # Skærmbilleder med render_to_image: scripts/shot.sh

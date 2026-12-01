@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "新标签页设置",
+    "title": "概览设置",
     "close": "关闭设置",
-    "enable": "在新标签页中使用 TimeTrack",
-    "enableHint": "用 TimeTrack 替换浏览器的新标签页。关闭后将显示带搜索框的简洁页面",
-    "enableHintChrome": "用 TimeTrack 替换浏览器的新标签页。关闭后将显示 Chrome 自带的新标签页，始终为 Google 版本，即使你的默认搜索引擎不是 Google",
     "appearance": "外观",
     "theme": "主题",
     "themeHint": "扩展的配色主题",
@@ -62,7 +59,7 @@
     "moveUpNamed": "上移 {name}",
     "moveDown": "下移",
     "moveDownNamed": "下移 {name}",
-    "tip": "<b>提示：</b>可以直接在新标签页上拖动小组件来移动，也可以使用这里的箭头。如果没有选择任何小组件，则默认显示时钟、计时器和快速记录。",
+    "tip": "<b>提示：</b>可以直接在概览页上拖动小组件来移动，也可以使用这里的箭头。如果没有选择任何小组件，则默认显示时钟、计时器和快速记录。",
     "saveClose": "保存并关闭"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "每周工时概览",
     "workHours": "{day}的工作时长",
     "dayHours": "{day}：{hours}"
-  },
-  "search": {
-    "label": "搜索网页",
-    "submit": "搜索",
-    "error": "无法开始搜索。请改为在地址栏中输入。"
   }
 }

@@ -4,6 +4,8 @@
   "noInternet": "无网络连接",
   "openApp": "打开 TimeTrack",
   "openAppNewTab": "在新标签页中打开 TimeTrack",
+  "dashboard": "概览",
+  "openDashboardNewTab": "在新标签页中打开概览",
   "settings": "设置",
   "logout": "退出登录",
   "logoutConfirm": "退出 TimeTrack 登录？",

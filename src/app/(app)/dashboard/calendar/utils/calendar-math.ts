@@ -103,6 +103,35 @@ export function blockToMinutes(
   return { startMin, endMin };
 }
 
+export type CalendarView = "day" | "week";
+
+/** The date range the calendar shows for `date`: the day, or Monday to Sunday. */
+export function calendarDateRange(
+  date: Date,
+  view: CalendarView,
+): { start: Date; end: Date } {
+  if (view === "day") {
+    const start = new Date(date);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(date);
+    end.setHours(23, 59, 59, 999);
+    return { start, end };
+  }
+  const monday = getMonday(date);
+  const sunday = addDays(monday, 6);
+  sunday.setHours(23, 59, 59, 999);
+  return { start: monday, end: sunday };
+}
+
+/** One step back (-1) or forward (1): a day in day view, a week in week view. */
+export function stepCalendarDate(
+  date: Date,
+  view: CalendarView,
+  direction: number,
+): Date {
+  return addDays(date, view === "day" ? direction : direction * 7);
+}
+
 /** Check if two time ranges overlap */
 export function rangesOverlap(
   aStart: number,

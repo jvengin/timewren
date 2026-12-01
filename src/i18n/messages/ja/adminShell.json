@@ -23,7 +23,8 @@
     "onboardingFunnel": "オンボーディングファネル",
     "scenarios": "シナリオ",
     "security": "セキュリティ",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "betaSignups": "ベータ登録"
   },
   "sections": {
     "insights": "インサイト",
@@ -91,20 +92,5 @@
     "updated": "{ago}に更新",
     "auto": "(自動更新 {seconds} 秒)",
     "refresh": "更新"
-  },
-  "legacy": {
-    "adminPanel": "管理パネル",
-    "supporterPanel": "サポートパネル",
-    "adminDesc": "管理者として全権限があります。すべての操作は自動的に記録されます。",
-    "supporterDesc": "サポート担当の権限があります。ユーザーを支援できますが、機密データへのアクセスは制限されています。",
-    "auditActive": "監査ログ有効",
-    "tabs": {
-      "overview": "概要",
-      "email": "メール",
-      "analytics": "分析",
-      "finance": "財務",
-      "traffic": "トラフィック",
-      "betaSignups": "ベータ登録"
-    }
   }
 }

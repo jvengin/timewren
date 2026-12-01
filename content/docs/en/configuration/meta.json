@@ -1,4 +1,4 @@
 {
   "title": "Configuration",
-  "pages": ["environment", "email", "storage", "authentication"]
+  "pages": ["environment", "email", "storage", "authentication", "ai"]
 }

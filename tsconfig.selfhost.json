@@ -12,6 +12,7 @@
     "node_modules",
     "tests/**/*",
     "playwright.config.ts",
+    "playwright.perf.config.ts",
     "browser-extension/**/*",
     "videos/**/*",
     "**/*.test.ts",

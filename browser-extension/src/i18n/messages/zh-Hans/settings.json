@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "新标签页",
-    "enable": "在新标签页中打开 TimeTrack",
-    "enableHint": "关闭后将显示带搜索框的简洁页面",
-    "enableHintChrome": "关闭后将显示 Chrome 自带的新标签页，始终为 Google 版本，即使你的默认搜索引擎不是 Google",
-    "widgetsHint": "请在新标签页的设置中选择小组件",
-    "activeWidgets": "已启用的小组件：{count}"
+    "useAsNewTab": "将 TimeTrack 用作新标签页",
+    "useAsNewTabHint": "新标签页会显示概览。浏览器会请求访问你的标签页，并会先短暂显示它自己的页面。",
+    "permissionDenied": "没有标签页访问权限，新标签页无法显示概览。"
   },
   "calendar": {
     "title": "日历",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "每日目标",
     "hours": "每日小时目标",
-    "hoursHint": "用于弹窗和新标签页中的每日进度条"
+    "hoursHint": "用于弹窗和概览页中的每日进度条"
   },
   "reminder": {
     "title": "每日提醒",

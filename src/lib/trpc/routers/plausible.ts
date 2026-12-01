@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { brandFilterSchema, selectedBrand } from "@/lib/admin/brand-filter";
 import { cached } from "@/lib/cache";
 import {
   getAggregateStats,
@@ -9,7 +10,7 @@ import {
   getTopPages,
   getTrafficSources,
   getVisitorTimeseries,
-  isPlausibleConfigured,
+  plausibleSiteFor,
 } from "@/lib/plausible";
 import { router, supporterProcedure } from "../trpc";
 
@@ -19,108 +20,134 @@ const PLAUSIBLE_TTL = 300; // 5 minutes
 
 const dateRangeSchema = z.enum(["day", "7d", "30d", "6mo", "12mo", "all"]);
 
-export const plausibleRouter = router({
-  isConfigured: supporterProcedure.query(() => {
-    return isPlausibleConfigured();
-  }),
+/** Every traffic procedure takes the admin brand filter (#1380). */
+const brandInput = z.object({ brand: brandFilterSchema });
 
-  realtimeVisitors: supporterProcedure.query(async () => {
-    if (!isPlausibleConfigured()) return null;
-    return getRealtimeVisitors();
-  }),
+/**
+ * The Plausible site for the chosen brand, or null without an API key or
+ * when the brand has no site of its own (plausibleSiteFor). Null means "not
+ * configured", so a TimeWren choice never shows the TimeTrack site's numbers.
+ */
+function siteFor(brand: z.infer<typeof brandFilterSchema>): string | null {
+  return plausibleSiteFor(selectedBrand(brand));
+}
+
+export const plausibleRouter = router({
+  isConfigured: supporterProcedure
+    .input(brandInput.optional())
+    .query(({ input }) => {
+      return siteFor(input?.brand) !== null;
+    }),
+
+  realtimeVisitors: supporterProcedure
+    .input(brandInput.optional())
+    .query(async ({ input }) => {
+      const siteId = siteFor(input?.brand);
+      if (!siteId) return null;
+      return getRealtimeVisitors(siteId);
+    }),
 
   getAggregateStats: supporterProcedure
-    .input(z.object({ dateRange: dateRangeSchema }))
+    .input(brandInput.extend({ dateRange: dateRangeSchema }))
     .query(async ({ input }) => {
-      if (!isPlausibleConfigured()) return null;
+      const siteId = siteFor(input.brand);
+      if (!siteId) return null;
       return cached(
-        `plausible:aggregate:${input.dateRange}`,
+        `plausible:aggregate:${siteId}:${input.dateRange}`,
         PLAUSIBLE_TTL,
-        () => getAggregateStats(input.dateRange),
+        () => getAggregateStats(siteId, input.dateRange),
       );
     }),
 
   getVisitorTimeseries: supporterProcedure
-    .input(z.object({ dateRange: dateRangeSchema }))
+    .input(brandInput.extend({ dateRange: dateRangeSchema }))
     .query(async ({ input }) => {
-      if (!isPlausibleConfigured()) return null;
+      const siteId = siteFor(input.brand);
+      if (!siteId) return null;
       return cached(
-        `plausible:timeseries:${input.dateRange}`,
+        `plausible:timeseries:${siteId}:${input.dateRange}`,
         PLAUSIBLE_TTL,
-        () => getVisitorTimeseries(input.dateRange),
+        () => getVisitorTimeseries(siteId, input.dateRange),
       );
     }),
 
   getTopPages: supporterProcedure
     .input(
-      z.object({
+      brandInput.extend({
         dateRange: dateRangeSchema,
         limit: z.number().min(1).max(50).default(10),
       }),
     )
     .query(async ({ input }) => {
-      if (!isPlausibleConfigured()) return null;
+      const siteId = siteFor(input.brand);
+      if (!siteId) return null;
       return cached(
-        `plausible:toppages:${input.dateRange}:${input.limit}`,
+        `plausible:toppages:${siteId}:${input.dateRange}:${input.limit}`,
         PLAUSIBLE_TTL,
-        () => getTopPages(input.dateRange, input.limit),
+        () => getTopPages(siteId, input.dateRange, input.limit),
       );
     }),
 
   getTrafficSources: supporterProcedure
     .input(
-      z.object({
+      brandInput.extend({
         dateRange: dateRangeSchema,
         limit: z.number().min(1).max(50).default(10),
       }),
     )
     .query(async ({ input }) => {
-      if (!isPlausibleConfigured()) return null;
+      const siteId = siteFor(input.brand);
+      if (!siteId) return null;
       return cached(
-        `plausible:sources:${input.dateRange}:${input.limit}`,
+        `plausible:sources:${siteId}:${input.dateRange}:${input.limit}`,
         PLAUSIBLE_TTL,
-        () => getTrafficSources(input.dateRange, input.limit),
+        () => getTrafficSources(siteId, input.dateRange, input.limit),
       );
     }),
 
   getDeviceBreakdown: supporterProcedure
     .input(
-      z.object({
+      brandInput.extend({
         dateRange: dateRangeSchema,
         dimension: z.enum(["device", "browser", "os"]).default("device"),
       }),
     )
     .query(async ({ input }) => {
-      if (!isPlausibleConfigured()) return null;
+      const siteId = siteFor(input.brand);
+      if (!siteId) return null;
       return cached(
-        `plausible:device:${input.dateRange}:${input.dimension}`,
+        `plausible:device:${siteId}:${input.dateRange}:${input.dimension}`,
         PLAUSIBLE_TTL,
-        () => getDeviceBreakdown(input.dateRange, input.dimension),
+        () => getDeviceBreakdown(siteId, input.dateRange, input.dimension),
       );
     }),
 
   getCountryBreakdown: supporterProcedure
     .input(
-      z.object({
+      brandInput.extend({
         dateRange: dateRangeSchema,
         limit: z.number().min(1).max(50).default(10),
       }),
     )
     .query(async ({ input }) => {
-      if (!isPlausibleConfigured()) return null;
+      const siteId = siteFor(input.brand);
+      if (!siteId) return null;
       return cached(
-        `plausible:country:${input.dateRange}:${input.limit}`,
+        `plausible:country:${siteId}:${input.dateRange}:${input.limit}`,
         PLAUSIBLE_TTL,
-        () => getCountryBreakdown(input.dateRange, input.limit),
+        () => getCountryBreakdown(siteId, input.dateRange, input.limit),
       );
     }),
 
   getGoalConversions: supporterProcedure
-    .input(z.object({ dateRange: dateRangeSchema }))
+    .input(brandInput.extend({ dateRange: dateRangeSchema }))
     .query(async ({ input }) => {
-      if (!isPlausibleConfigured()) return null;
-      return cached(`plausible:goals:${input.dateRange}`, PLAUSIBLE_TTL, () =>
-        getGoalConversions(input.dateRange),
+      const siteId = siteFor(input.brand);
+      if (!siteId) return null;
+      return cached(
+        `plausible:goals:${siteId}:${input.dateRange}`,
+        PLAUSIBLE_TTL,
+        () => getGoalConversions(siteId, input.dateRange),
       );
     }),
 });

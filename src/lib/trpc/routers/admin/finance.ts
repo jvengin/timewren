@@ -1,18 +1,38 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import {
+  type BrandFilter,
+  brandFilterSchema,
+  selectedBrand,
+} from "@/lib/admin/brand-filter";
+import {
+  brandCondition,
+  subscriptionBrandSql,
+} from "@/lib/admin/brand-filter-sql";
+import {
+  type CurrencyAmounts,
+  cycleListPriceDkk,
+  DKK_PER_EUR,
+  monthlyListPriceDkk,
+  mrrByCurrency,
+} from "@/lib/admin/mrr-currency";
 import { type AluntaTransaction, alunta } from "@/lib/alunta";
 import { collectAluntaMembershipIds } from "@/lib/billing/alunta-membership-ids";
+import { DEFAULT_BRAND_KEY } from "@/lib/brands/registry";
 import {
-  cycleListPriceForSubscription,
   FOUNDING_MEMBER,
   LEGACY_SUBSCRIPTION_PRICE_MONTHLY,
   LEGACY_SUBSCRIPTION_PRICE_YEARLY,
-  monthlyListPriceForSubscription,
   SUBSCRIPTION_PRICE_MONTHLY,
   SUBSCRIPTION_PRICE_YEARLY,
 } from "@/lib/config";
 import type { db as DbHandle } from "@/lib/db";
-import { subscriptions, testAluntaSubscriptions, users } from "@/lib/db/schema";
+import {
+  organizations,
+  subscriptions,
+  testAluntaSubscriptions,
+  users,
+} from "@/lib/db/schema";
 import { isStoreManaged } from "@/lib/store-billing/state";
 
 import { excludeTestSubscription } from "@/lib/test-accounts";
@@ -27,6 +47,7 @@ import {
   monthStartDateStr,
   toCopenhagenDateStr,
 } from "@/lib/time/copenhagen";
+import { memoize, type RequestMemo } from "../../request-memo";
 import { adminProcedure, router, supporterProcedure } from "../../trpc";
 import { logAdminAction } from "./shared";
 
@@ -79,9 +100,11 @@ function guessBillingCycle(sub: AluntaSubscriptionFull): "monthly" | "yearly" {
  * Shared by every finance procedure so MRR/ARR, breakdowns, history, forecasts
  * and the bookkeeping guide all agree instead of some tabs counting demo rows.
  */
-const metricsInput = z
-  .object({ includeTestAccounts: z.boolean().optional() })
-  .optional();
+const metricFilterFields = {
+  includeTestAccounts: z.boolean().optional(),
+  brand: brandFilterSchema,
+};
+const metricsInput = z.object(metricFilterFields).optional();
 const metricsProcedure = supporterProcedure.input(metricsInput);
 const adminMetricsProcedure = adminProcedure.input(metricsInput);
 
@@ -92,16 +115,70 @@ function subscriptionAccountFilter(includeTestAccounts?: boolean) {
   );
 }
 
-async function fetchNonDemoSubscriptions(
-  db: FinanceDb,
-  includeTestAccounts?: boolean,
+/**
+ * The subscription columns the finance procedures read (#1371). Store
+ * purchase tokens, transaction ids, Stripe and Alunta ids and promo codes are
+ * never selected: finance only needs status, dates, cycle, tier and price
+ * inputs. The billing currency (mrr-currency.ts) needs only whether a Stripe
+ * subscription exists and the brand it bills under, so those two are derived
+ * in SQL instead of selecting the ids.
+ */
+export const FINANCE_SUBSCRIPTION_COLUMNS = {
+  id: subscriptions.id,
+  userId: subscriptions.userId,
+  organizationId: subscriptions.organizationId,
+  billingCycle: subscriptions.billingCycle,
+  status: subscriptions.status,
+  isTrial: subscriptions.isTrial,
+  trialEndsAt: subscriptions.trialEndsAt,
+  currentPeriodStart: subscriptions.currentPeriodStart,
+  currentPeriodEnd: subscriptions.currentPeriodEnd,
+  cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+  canceledAt: subscriptions.canceledAt,
+  foundingTier: subscriptions.foundingTier,
+  discountPercent: subscriptions.discountPercent,
+  discountExpiresAt: subscriptions.discountExpiresAt,
+  pastDueSince: subscriptions.pastDueSince,
+  seatCount: subscriptions.seatCount,
+  planTier: subscriptions.planTier,
+  storeProvider: subscriptions.storeProvider,
+  storeStatus: subscriptions.storeStatus,
+  createdAt: subscriptions.createdAt,
+  hasStripeSubscription: sql<boolean>`(${subscriptions.stripeSubscriptionId} is not null)`,
+  // Workspace brand, else the owner's: decides the billing currency and the
+  // brand filter. Needs the organizations left join below.
+  billingBrand: subscriptionBrandSql,
+} as const;
+
+/**
+ * Non-demo subscriptions with only {@link FINANCE_SUBSCRIPTION_COLUMNS}, for
+ * the selected brand. Memoized per HTTP request (`ctx.memo`), so the finance
+ * procedures that the page batches into one request share a single query per
+ * filter. Callers get their own array copy; rows are shared and must not be
+ * mutated.
+ */
+function fetchNonDemoSubscriptions(
+  ctx: { db: FinanceDb; memo?: RequestMemo },
+  filters?: { includeTestAccounts?: boolean; brand?: BrandFilter },
 ) {
-  const rows = await db
-    .select({ subscription: subscriptions })
-    .from(subscriptions)
-    .innerJoin(users, eq(subscriptions.userId, users.id))
-    .where(subscriptionAccountFilter(includeTestAccounts));
-  return rows.map(({ subscription }) => subscription);
+  const accounts = filters?.includeTestAccounts ? "all" : "real";
+  const brand = selectedBrand(filters?.brand) ?? "all";
+  return memoize(ctx.memo, `finance:subscriptions:${accounts}:${brand}`, () =>
+    ctx.db
+      .select(FINANCE_SUBSCRIPTION_COLUMNS)
+      .from(subscriptions)
+      .innerJoin(users, eq(subscriptions.userId, users.id))
+      .leftJoin(
+        organizations,
+        eq(subscriptions.organizationId, organizations.id),
+      )
+      .where(
+        and(
+          subscriptionAccountFilter(filters?.includeTestAccounts),
+          brandCondition(filters?.brand, subscriptionBrandSql),
+        ),
+      ),
+  ).then((rows) => [...rows]);
 }
 
 export const adminFinanceRouter = router({
@@ -111,10 +188,7 @@ export const adminFinanceRouter = router({
 
   getFinanceOverview: metricsProcedure.query(async ({ ctx, input }) => {
     // Demo users (kunde C seed, test accounts) excluded via the shared helper.
-    const allSubs = await fetchNonDemoSubscriptions(
-      ctx.db,
-      input?.includeTestAccounts,
-    );
+    const allSubs = await fetchNonDemoSubscriptions(ctx, input);
 
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -124,20 +198,20 @@ export const adminFinanceRouter = router({
     const canceledSubs = allSubs.filter((s) => s.status === "canceled");
     const pastDueSubs = allSubs.filter((s) => s.status === "past_due");
 
-    // MRR calculation (actual, with discounts)
-    let mrrActual = 0;
+    // MRR calculation (actual, with discounts). Each subscription is valued
+    // in its billing currency; the totals are DKK (EUR at DKK_PER_EUR).
+    // The same total as the MRR history (getMrrHistory).
+    const mrr = mrrByCurrency(activeSubs);
+    const mrrActual = mrr.totalDkk;
     let mrrFullPrice = 0;
     for (const sub of activeSubs) {
-      const base = monthlyListPriceForSubscription(sub);
-      const discount = sub.discountPercent || 0;
-      mrrActual += base * (1 - discount / 100);
-      mrrFullPrice += base;
+      mrrFullPrice += monthlyListPriceDkk(sub);
     }
 
     // Potential MRR from trials (if they all convert)
     let potentialMrr = 0;
     for (const sub of trialingSubs) {
-      const base = monthlyListPriceForSubscription(sub);
+      const base = monthlyListPriceDkk(sub);
       const discount = sub.discountPercent || 0;
       potentialMrr += base * (1 - discount / 100);
     }
@@ -156,7 +230,6 @@ export const adminFinanceRouter = router({
           new Date(a.trialEndsAt).getTime() - new Date(b.trialEndsAt).getTime(),
       );
 
-    mrrActual = Math.round(mrrActual * 100) / 100;
     mrrFullPrice = Math.round(mrrFullPrice * 100) / 100;
     const discountLoss = Math.round((mrrFullPrice - mrrActual) * 100) / 100;
 
@@ -195,6 +268,9 @@ export const adminFinanceRouter = router({
 
     return {
       mrrActual,
+      // Actual MRR in each billing currency; mrrActual is their DKK total
+      mrrByCurrency: mrr.byCurrency,
+      dkkPerEur: DKK_PER_EUR,
       mrrFullPrice,
       potentialMrr,
       discountLoss,
@@ -215,6 +291,16 @@ export const adminFinanceRouter = router({
 
   // Actual invoiced revenue from Alunta transactions
   getAluntaRevenue: metricsProcedure.query(async ({ ctx, input }) => {
+    // Alunta bills TimeTrack only; TimeWren Cloud bills through Stripe
+    const brand = selectedBrand(input?.brand);
+    if (brand && brand !== DEFAULT_BRAND_KEY) {
+      return {
+        months: [],
+        totalRevenue: 0,
+        upcomingRevenue: 0,
+        transactionCount: 0,
+      };
+    }
     try {
       const excludedSubscriptions = await collectAluntaMembershipIds(
         ctx.db,
@@ -291,10 +377,7 @@ export const adminFinanceRouter = router({
   }),
 
   getSubscriptionBreakdown: metricsProcedure.query(async ({ ctx, input }) => {
-    const allSubs = await fetchNonDemoSubscriptions(
-      ctx.db,
-      input?.includeTestAccounts,
-    );
+    const allSubs = await fetchNonDemoSubscriptions(ctx, input);
     const now = new Date();
 
     // Billing cycle x status breakdown
@@ -315,7 +398,7 @@ export const adminFinanceRouter = router({
     let foundingMrrContribution = 0;
     let foundingMrrLoss = 0;
     for (const sub of foundingMembers) {
-      const base = monthlyListPriceForSubscription(sub);
+      const base = monthlyListPriceDkk(sub);
       const discount = sub.discountPercent || 0;
       foundingMrrContribution += base * (1 - discount / 100);
       foundingMrrLoss += base * (discount / 100);
@@ -340,7 +423,7 @@ export const adminFinanceRouter = router({
       if (!discountGroups[pct])
         discountGroups[pct] = { count: 0, mrrImpact: 0 };
       discountGroups[pct].count++;
-      const base = monthlyListPriceForSubscription(sub);
+      const base = monthlyListPriceDkk(sub);
       discountGroups[pct].mrrImpact += base * (pct / 100);
     }
     const discountDistribution = Object.entries(discountGroups)
@@ -401,19 +484,17 @@ export const adminFinanceRouter = router({
   getMrrHistory: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         monthsBack: z.number().min(1).max(36).default(12),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const allSubs = await fetchNonDemoSubscriptions(
-        ctx.db,
-        input?.includeTestAccounts,
-      );
+      const allSubs = await fetchNonDemoSubscriptions(ctx, input);
       const now = new Date();
       const months: {
         month: string;
         mrr: number;
+        mrrByCurrency: CurrencyAmounts;
         potentialMrr: number;
         subscribers: number;
         trialingSubs: number;
@@ -456,17 +537,14 @@ export const adminFinanceRouter = router({
           return s.trialEndsAt >= monthStart && s.trialEndsAt <= monthEnd;
         });
 
-        let mrr = 0;
-        for (const sub of activeInMonth) {
-          const base = monthlyListPriceForSubscription(sub);
-          const discount = sub.discountPercent || 0;
-          mrr += base * (1 - discount / 100);
-        }
+        // Per billing currency; `mrr` is the DKK total (EUR at DKK_PER_EUR)
+        const monthMrr = mrrByCurrency(activeInMonth);
+        const mrr = monthMrr.totalDkk;
 
         // Potential MRR = actual MRR + what trials would add when they convert
         let trialMrr = 0;
         for (const sub of trialsConvertingInMonth) {
-          const base = monthlyListPriceForSubscription(sub);
+          const base = monthlyListPriceDkk(sub);
           const discount = sub.discountPercent || 0;
           trialMrr += base * (1 - discount / 100);
         }
@@ -492,6 +570,7 @@ export const adminFinanceRouter = router({
         months.push({
           month: label,
           mrr: Math.round(mrr * 100) / 100,
+          mrrByCurrency: monthMrr.byCurrency,
           potentialMrr: Math.round((mrr + trialMrr) * 100) / 100,
           subscribers: activeInMonth.length,
           trialingSubs: trialsConvertingInMonth.length,
@@ -506,15 +585,12 @@ export const adminFinanceRouter = router({
   getAccrualSchedule: adminProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         year: z.number().min(2020).max(2040),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const allSubs = await fetchNonDemoSubscriptions(
-        ctx.db,
-        input?.includeTestAccounts,
-      );
+      const allSubs = await fetchNonDemoSubscriptions(ctx, input);
       const { year } = input;
 
       const monthlySchedule: {
@@ -547,8 +623,7 @@ export const adminFinanceRouter = router({
           sub.currentPeriodEnd ||
           new Date(pStart.getTime() + 365 * 24 * 60 * 60 * 1000);
         const discount = sub.discountPercent || 0;
-        const totalPaid =
-          cycleListPriceForSubscription(sub) * (1 - discount / 100);
+        const totalPaid = cycleListPriceDkk(sub) * (1 - discount / 100);
         const monthlyRecognition = totalPaid / 12;
         yearlyAccruals.push({
           userId: sub.userId,
@@ -597,8 +672,7 @@ export const adminFinanceRouter = router({
         let monthlyRec = 0;
         for (const sub of activeMonthly) {
           const discount = sub.discountPercent || 0;
-          monthlyRec +=
-            cycleListPriceForSubscription(sub) * (1 - discount / 100);
+          monthlyRec += cycleListPriceDkk(sub) * (1 - discount / 100);
         }
 
         const total = yearlyRec + monthlyRec;
@@ -633,15 +707,12 @@ export const adminFinanceRouter = router({
   getRevenueForecasts: supporterProcedure
     .input(
       z.object({
-        includeTestAccounts: z.boolean().optional(),
+        ...metricFilterFields,
         monthsForward: z.number().min(1).max(36).default(12),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const allSubs = await fetchNonDemoSubscriptions(
-        ctx.db,
-        input?.includeTestAccounts,
-      );
+      const allSubs = await fetchNonDemoSubscriptions(ctx, input);
       const now = new Date();
 
       const activeSubs = allSubs.filter((s) => s.status === "active");
@@ -649,7 +720,7 @@ export const adminFinanceRouter = router({
       // Current MRR
       let currentMrr = 0;
       for (const sub of activeSubs) {
-        const base = monthlyListPriceForSubscription(sub);
+        const base = monthlyListPriceDkk(sub);
         const discount = sub.discountPercent || 0;
         currentMrr += base * (1 - discount / 100);
       }
@@ -741,10 +812,7 @@ export const adminFinanceRouter = router({
     }),
 
   getBookkeepingGuide: adminMetricsProcedure.query(async ({ ctx, input }) => {
-    const allSubs = await fetchNonDemoSubscriptions(
-      ctx.db,
-      input?.includeTestAccounts,
-    );
+    const allSubs = await fetchNonDemoSubscriptions(ctx, input);
     const now = new Date();
     const year = now.getFullYear();
 
@@ -758,14 +826,12 @@ export const adminFinanceRouter = router({
     let monthlyCashPerMonth = 0;
     for (const sub of activeMonthly) {
       const discount = sub.discountPercent || 0;
-      monthlyCashPerMonth +=
-        cycleListPriceForSubscription(sub) * (1 - discount / 100);
+      monthlyCashPerMonth += cycleListPriceDkk(sub) * (1 - discount / 100);
     }
     let yearlyCashTotal = 0;
     for (const sub of activeYearly) {
       const discount = sub.discountPercent || 0;
-      yearlyCashTotal +=
-        cycleListPriceForSubscription(sub) * (1 - discount / 100);
+      yearlyCashTotal += cycleListPriceDkk(sub) * (1 - discount / 100);
     }
 
     const annualMonthlyCash = monthlyCashPerMonth * 12;
@@ -781,8 +847,7 @@ export const adminFinanceRouter = router({
         (nowParts.year - pStart.year) * 12 + (nowParts.month - pStart.month),
       );
       const discount = sub.discountPercent || 0;
-      const totalPaid =
-        cycleListPriceForSubscription(sub) * (1 - discount / 100);
+      const totalPaid = cycleListPriceDkk(sub) * (1 - discount / 100);
       const recognized = (totalPaid / 12) * Math.min(12, monthsElapsed);
       deferredRevenue += totalPaid - recognized;
     }
@@ -801,7 +866,7 @@ export const adminFinanceRouter = router({
     for (const sub of activeSubs) {
       // Annualised full price = monthly-normalised list × 12 (works for both
       // cycles, tier + seats included).
-      const base = monthlyListPriceForSubscription(sub) * 12;
+      const base = monthlyListPriceDkk(sub) * 12;
       totalDiscountLoss += base * ((sub.discountPercent || 0) / 100);
     }
 
@@ -1096,13 +1161,6 @@ export const adminFinanceRouter = router({
       if (input?.event) params.event = input.event;
       if (input?.page) params.page = String(input.page);
       return alunta.webhooks.list(params);
-    }),
-
-  getWebhookDelivery: adminProcedure
-    .input(z.object({ uuid: z.string() }))
-    .query(async ({ input }) => {
-      const result = await alunta.webhooks.get(input.uuid);
-      return result.data;
     }),
 
   replayWebhook: adminProcedure

@@ -1,0 +1,32 @@
+# Local AI with Ollama: every AI feature runs on this server, nothing leaves it.
+#   docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull qwen2.5:3b
+# Then an organisation admin turns on "AI may process the organisation's data"
+# under Settings -> AI. See content/docs/en/configuration/ai.mdx.
+services:
+  ollama:
+    # Pinned: bump deliberately after reading the release notes.
+    image: ollama/ollama:0.40.17
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    # No published port: only the app reaches it over the compose network.
+
+  app:
+    environment:
+      AI_PROVIDER: openai-compatible
+      AI_BASE_URL: http://ollama:11434/v1
+      AI_MODEL: ${AI_MODEL:-qwen2.5:3b}
+      # Let every AI feature use the server's model (no personal keys needed).
+      AI_SYSTEM_FOR_ALL: "true"
+      # Only the server's model: keys saved earlier on organisations or users
+      # are ignored, so no text can reach a cloud provider.
+      AI_SYSTEM_ONLY: "true"
+      # The model lives on a private address on the compose network.
+      AI_ALLOW_PRIVATE_URLS: "true"
+    depends_on:
+      ollama:
+        condition: service_started
+
+volumes:
+  ollama:

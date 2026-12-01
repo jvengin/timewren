@@ -1,9 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { deriveWebAppUrl } from "../config";
 import { useTheme } from "../hooks/useTheme";
 import { useT } from "../i18n";
-import { openNativeNewTab } from "../lib/native-newtab";
 import { invalidateEntryQueries } from "../lib/query-invalidation";
 import { LoginPrompt } from "../popup/components/LoginPrompt";
 import { OrgSwitcher } from "../popup/components/OrgSwitcher";
@@ -11,7 +9,6 @@ import { TimerErrorBanner } from "../popup/components/TimerErrorBanner";
 import { useAuthStore } from "../stores/authStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useTimerStore } from "../stores/timerStore";
-import { NewTabSearch } from "./components/NewTabSearch";
 import { StatsBar } from "./components/StatsBar";
 import {
   NEWTAB_TABPANEL_ID,
@@ -21,7 +18,7 @@ import {
 } from "./components/TopBar";
 import { CalendarTab } from "./components/tabs/CalendarTab";
 
-// Kalenderen er den fane, ny fane åbner på; de andre faner og
+// Kalenderen er den fane, oversigten åbner på; de andre faner og
 // indstillingerne hentes først, når de åbnes.
 const NewTabSettings = lazy(() =>
   import("./components/NewTabSettings").then((m) => ({
@@ -47,13 +44,12 @@ const PrepaidTab = lazy(() =>
 export default function App() {
   const { t } = useT();
   const { isAuthenticated, isLoading, checkAuth } = useAuthStore();
-  const { settings, loadSettings } = useSettingsStore();
+  const loadSettings = useSettingsStore((s) => s.loadSettings);
   const fetchTimerState = useTimerStore((s) => s.fetchTimerState);
   const lastStopResult = useTimerStore((s) => s.lastStopResult);
   const queryClient = useQueryClient();
   const [showSettings, setShowSettings] = useState(false);
   const [activeTab, setActiveTab] = useState<NewTabTab>("calendar");
-  const webAppUrl = deriveWebAppUrl(settings.apiUrl);
 
   // Initialize theme
   useTheme();
@@ -76,7 +72,7 @@ export default function App() {
     if (lastStopResult) invalidateEntryQueries(queryClient);
   }, [lastStopResult, queryClient]);
 
-  // En ny fane kan ligge åben i timevis. Hent timeren igen, når fanen bliver
+  // Oversigten kan ligge åben i timevis. Hent timeren igen, når fanen bliver
   // synlig/får fokus, og når baggrunden melder en ændring — ellers viser den
   // en timer, som en anden enhed for længst har stoppet eller skiftet. Det
   // sker stille: ingen spinner og intet fejlbanner ved hvert fokus.
@@ -99,44 +95,6 @@ export default function App() {
       chrome.runtime.onMessage.removeListener(handleMessage);
     };
   }, [isAuthenticated, fetchTimerState]);
-
-  // Slået fra her i fanen (indstillingerne på ny fane): når dialogen lukkes,
-  // går Chrome videre til sin egen nye fane, ligesom boot.ts gør ved åbning.
-  const newTabOff = !settings.newTabEnabled && !isLoading;
-  useEffect(() => {
-    if (newTabOff && !showSettings) void openNativeNewTab();
-  }, [newTabOff, showSettings]);
-
-  // Ny fane slået fra, og browserens egen nye fane kan ikke nås (Edge,
-  // Firefox m.fl., se lib/native-newtab.ts): en enkel side med søgefelt, som
-  // browserens egen, og kun et lille, dæmpet hjørne til TimeTrack (#1322).
-  if (newTabOff) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-6 pb-[20vh] bg-[var(--color-surface-base)]">
-        <NewTabSearch />
-        <div className="fixed bottom-4 right-4 flex items-center gap-3 text-xs text-[var(--color-text-muted)]">
-          <a
-            href={`${webAppUrl}/dashboard`}
-            className="hover:text-[var(--color-text-secondary)] transition-colors"
-          >
-            {t("newtab.openApp")}
-          </a>
-          <button
-            type="button"
-            onClick={() => setShowSettings(true)}
-            className="hover:text-[var(--color-text-secondary)] transition-colors"
-          >
-            {t("newtab.settings")}
-          </button>
-        </div>
-        {showSettings && (
-          <Suspense fallback={null}>
-            <NewTabSettings onClose={() => setShowSettings(false)} />
-          </Suspense>
-        )}
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (

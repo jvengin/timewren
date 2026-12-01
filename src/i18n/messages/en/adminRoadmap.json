@@ -1,0 +1,52 @@
+{
+  "title": "Roadmap",
+  "subtitle": "Manage the product roadmap shown on the public roadmap page",
+  "viewPublic": "View public page",
+  "addItem": "Add item",
+  "newItem": "New roadmap item",
+  "editItem": "Edit roadmap item",
+  "emptyTitle": "No roadmap items yet",
+  "emptyBody": "Create your first roadmap item to get started.",
+  "createFirst": "Create first item",
+  "status": {
+    "planned": "Planned",
+    "inProgress": "In development",
+    "completed": "Completed"
+  },
+  "noCategory": "No category",
+  "form": {
+    "title": "Title *",
+    "titlePlaceholder": "E.g. Multi-currency support",
+    "description": "Description",
+    "descriptionPlaceholder": "A short description of the feature…",
+    "status": "Status",
+    "category": "Category",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "save": "Save",
+    "titleRequired": "Title is required"
+  },
+  "row": {
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "tips": {
+    "title": "Tips",
+    "reorder": "Use the arrow buttons to change the order of items.",
+    "completed": "Items with the status \"Completed\" appear in the \"Completed\" column on the public page.",
+    "category": "Category badges help users understand the type of update."
+  },
+  "toast": {
+    "created": "Roadmap item created",
+    "updated": "Roadmap item updated",
+    "deleted": "Roadmap item deleted",
+    "error": "Error: {message}"
+  },
+  "confirmDelete": {
+    "title": "Delete roadmap item",
+    "description": "Are you sure you want to delete this item?",
+    "confirm": "Delete"
+  }
+}

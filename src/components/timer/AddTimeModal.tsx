@@ -26,6 +26,7 @@ export function AddTimeModal({
   const handleEscKey = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault();
         onClose();
       }
     },

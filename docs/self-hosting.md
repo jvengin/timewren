@@ -31,6 +31,8 @@ The profile script moves the two directories to `.build-profile-stash/` for the 
 
 Shared pages that a selfhost build needs live in `src/components/instance-pages/` (the marketing routes re-export them, so Cloud URLs and layouts are unchanged). `npm run check:build-profile` (part of `npm run check` and run by the profile build) fails on any import from app code into the two omitted directories; the loader module above is the only exception.
 
+Both profiles build with React Compiler in annotation mode. `REACT_COMPILER` (also a Docker build argument) switches it to `infer` or `off`, see [performance/2026-11-28-react-compiler.md](performance/2026-11-28-react-compiler.md).
+
 A selfhost build has no marketing pages, so `NEXT_PUBLIC_MARKETING_URL` has nothing to enable there. Build with `BUILD_PROFILE=full` for that.
 
 Measured on the CI-class runner (16 CPUs, shared, typecheck on): see [research/2026-11-18-selfhost-image-measurement.md](research/2026-11-18-selfhost-image-measurement.md), section "Selfhost build profile (#1100)".

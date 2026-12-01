@@ -72,6 +72,8 @@ export const ORG_EXPORT_TABLES: OrgExportTable[] = [
   t("orgVerifiedDomains", s.orgVerifiedDomains, "verificerede-domaener"),
   t("orgDpaAcceptances", s.orgDpaAcceptances, "dpa-accepter"),
   t("orgNotificationSettings", s.orgNotificationSettings, "org-notifikationer"),
+  // AI-udbyder og samtykke (#1355); nøglen udelades (api_key)
+  t("organizationAiSettings", s.organizationAiSettings, "ai-indstillinger"),
   t("companyProfiles", s.companyProfiles, "firmaoplysninger"),
 
   // Kunder, projekter og opgaver
@@ -274,6 +276,11 @@ export const ORG_EXPORT_TABLES: OrgExportTable[] = [
   t("calendarConnections", s.calendarConnections, "kalenderforbindelser"),
   t("calendarEvents", s.calendarEvents, "kalenderbegivenheder"),
   t("calendarMatchingRules", s.calendarMatchingRules, "kalender-regler"),
+  t(
+    "timeSuggestionDecisions",
+    s.timeSuggestionDecisions,
+    "tidsforslag-beslutninger",
+  ),
   t("outgoingWebhooks", s.outgoingWebhooks, "webhooks"),
   child(
     "webhookDeliveries",
@@ -345,6 +352,8 @@ export const REDACTED_COLUMNS = new Set<string>([
   "economic_agreement_grant_token",
   "timeops_api_key",
   "ai_api_key",
+  // organisationens egen AI-nøgle (#1355)
+  "api_key",
 ]);
 
 /**
@@ -357,6 +366,8 @@ export const SAFE_LOOKALIKE_COLUMNS = new Set<string>([
   "code",
   "promo_code",
   "token_count",
+  // tidsforslagets kildenøgle, fx "calendar:<id>" (#1355)
+  "source_key",
   "token_id",
   "token_expiry",
   "token_expires_at",

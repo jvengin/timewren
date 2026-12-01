@@ -40,6 +40,8 @@
     "draft": "Draft",
     "void": "Void",
     "uncollectible": "Failed",
+    "creditnote": "Credit note",
+    "credited": "Credited",
     "unknown": "Unknown"
   },
   "history": {
@@ -49,6 +51,7 @@
     "columnAmount": "Amount",
     "columnStatus": "Status",
     "columnPdf": "PDF",
+    "pdfFailed": "Could not fetch the PDF. Please try again.",
     "empty": "No payments yet. Your payment history will appear here once you have made your first payment."
   },
   "toast": {

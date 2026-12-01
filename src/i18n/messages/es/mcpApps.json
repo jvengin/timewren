@@ -1,0 +1,48 @@
+{
+  "common": {
+    "loading": "Cargando…",
+    "waiting": "Esperando el resultado de la herramienta.",
+    "error": "Algo salió mal: {message}",
+    "openInApp": "Abrir en {brand}",
+    "hours": "{hours} h"
+  },
+  "timesheet": {
+    "title": "Semana {week}, {year}",
+    "range": "Del {start} al {end}",
+    "previous": "Semana anterior",
+    "next": "Semana siguiente",
+    "total": "Total",
+    "billable": "Facturable",
+    "entries": "Registros",
+    "empty": "Sin registros",
+    "internal": "Tiempo interno",
+    "billed": "Facturado",
+    "billedLocked": "Los registros facturados están bloqueados",
+    "edit": "Editar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "hoursLabel": "Horas",
+    "descriptionLabel": "Descripción",
+    "saving": "Guardando…",
+    "saved": "Guardado",
+    "invalidHours": "Indica un número de horas mayor que 0",
+    "truncated": "Esta semana tiene más registros de los que carga la vista. Consulta el resto en la app."
+  },
+  "klippekort": {
+    "title": "Bonos de horas",
+    "empty": "No hay bonos de horas activos",
+    "attention": "Requieren atención: {count}",
+    "remaining": "Quedan {remaining} de {total} h",
+    "percent": "Queda un {percent} %",
+    "expires": "Caduca el {date}",
+    "expired": "Caducado",
+    "levelOk": "Saldo correcto",
+    "levelLow": "Saldo bajo",
+    "levelCritical": "Casi agotado",
+    "threshold": "Saldo bajo significa que queda un {percent} % o menos.",
+    "draftInvoice": "Borrador de factura",
+    "draftInvoiceMessage": "Muéstrame una vista previa de una factura por las horas sin facturar de {client} (dryRun) y no crees nada hasta que la apruebe.",
+    "topUp": "Recargar en {brand}",
+    "requested": "Enviado a la conversación"
+  }
+}

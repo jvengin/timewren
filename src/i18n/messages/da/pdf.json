@@ -26,6 +26,8 @@
   "subtotal": "Subtotal",
   "vat": "Moms {rate} %",
   "vatCompact": "Moms {rate}%",
+  "vatNoteReverseCharge": "Omvendt betalingspligt",
+  "vatNoteExport": "Ingen moms: levering uden for EU",
   "toPay": "At betale",
   "toCredit": "At kreditere",
   "notes": "Noter",

@@ -68,6 +68,8 @@ Läuft die Instanz ohne Mail und ohne Bestätigung, kann jeder, der die Instanz 
 
 ## Testen, ob Mail funktioniert
 
+Sobald SMTP oder Resend eingerichtet ist, öffne Admin → Einstellungen → Instanz und wähle **Testmail senden**. Die Nachricht geht an die E-Mail-Adresse des angemeldeten Administrators.
+
 Starte die App nach Änderungen an der `.env` neu (`docker compose up -d`) und löse dann eine Mail aus, zum Beispiel indem du einen Benutzer einlädst oder ein zweites Konto registrierst. Beobachte das Log:
 
 ```bash

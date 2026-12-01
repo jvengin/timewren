@@ -23,7 +23,8 @@
     "onboardingFunnel": "온보딩 퍼널",
     "scenarios": "시나리오",
     "security": "보안",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "betaSignups": "베타 가입"
   },
   "sections": {
     "insights": "인사이트",
@@ -91,20 +92,5 @@
     "updated": "{ago} 업데이트됨",
     "auto": "(자동 새로고침 {seconds}초)",
     "refresh": "새로고침"
-  },
-  "legacy": {
-    "adminPanel": "관리자 패널",
-    "supporterPanel": "지원 담당자 패널",
-    "adminDesc": "전체 관리자 권한이 있어요. 모든 작업이 자동으로 기록돼요.",
-    "supporterDesc": "지원 담당자 권한이 있어요. 사용자를 도울 수 있지만 민감한 데이터 접근은 제한돼요.",
-    "auditActive": "감사 로그 활성화됨",
-    "tabs": {
-      "overview": "개요",
-      "email": "이메일",
-      "analytics": "분석",
-      "finance": "재무",
-      "traffic": "트래픽",
-      "betaSignups": "베타 가입"
-    }
   }
 }

@@ -127,7 +127,20 @@ export async function POST(request: NextRequest) {
     billableRate,
     prepaidPackageId,
     prepaidHoursOverride,
+    activityTypeId,
   } = body as Record<string, unknown>;
+
+  if (
+    activityTypeId !== undefined &&
+    activityTypeId !== null &&
+    typeof activityTypeId !== "string"
+  ) {
+    return errorResponse(
+      400,
+      "BAD_REQUEST",
+      "activityTypeId must be a uuid string or null",
+    );
+  }
 
   if (typeof hours !== "number" || !Number.isFinite(hours) || hours <= 0) {
     return errorResponse(
@@ -172,6 +185,8 @@ export async function POST(request: NextRequest) {
       isBillable: typeof isBillable === "boolean" ? isBillable : undefined,
       isBilled: typeof isBilled === "boolean" ? isBilled : undefined,
       taskId: typeof taskId === "string" ? taskId : undefined,
+      activityTypeId:
+        typeof activityTypeId === "string" ? activityTypeId : null,
       // En sats er et beløb, så klienter sender naturligt et tal. Tidligere
       // blev tal kasseret tavst, og posten fik klientens sats i stedet.
       billableRate: normalizeBillableRate(billableRate),

@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Einstellungen für den neuen Tab",
+    "title": "Einstellungen der Übersicht",
     "close": "Einstellungen schließen",
-    "enable": "TimeTrack im neuen Tab verwenden",
-    "enableHint": "Den neuen Tab des Browsers durch TimeTrack ersetzen. Ausgeschaltet bekommst du eine einfache Seite mit Suchfeld",
-    "enableHintChrome": "Den neuen Tab des Browsers durch TimeTrack ersetzen. Ausgeschaltet bekommst du die eigene Seite „Neuer Tab“ von Chrome, immer in der Google-Version, auch wenn deine Standardsuchmaschine eine andere ist",
     "appearance": "Aussehen",
     "theme": "Design",
     "themeHint": "Farbdesign der Erweiterung",
@@ -62,7 +59,7 @@
     "moveUpNamed": "{name} nach oben verschieben",
     "moveDown": "Nach unten",
     "moveDownNamed": "{name} nach unten verschieben",
-    "tip": "<b>Tipp:</b> Ziehe Widgets direkt auf der Seite des neuen Tabs, um sie zu verschieben, oder nutze hier die Pfeile. Wenn keine Widgets ausgewählt sind, werden standardmäßig Uhr, Timer und schnelle Erfassung angezeigt.",
+    "tip": "<b>Tipp:</b> Ziehe Widgets direkt in der Übersicht, um sie zu verschieben, oder nutze hier die Pfeile. Wenn keine Widgets ausgewählt sind, werden standardmäßig Uhr, Timer und schnelle Erfassung angezeigt.",
     "saveClose": "Speichern und schließen"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Wöchentliche Zeitübersicht",
     "workHours": "{day} Arbeitsstunden",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Im Web suchen",
-    "submit": "Suchen",
-    "error": "Die Suche konnte nicht gestartet werden. Gib den Text stattdessen in die Adressleiste ein."
   }
 }

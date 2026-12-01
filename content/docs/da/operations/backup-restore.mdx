@@ -5,6 +5,10 @@ description: "Tag backup af databasen, volumen storage og din krypteringsnøgle,
 
 Tre ting rummer tilstand: PostgreSQL-databasen, volumen `storage` (uploads, vedhæftede filer, dataeksporter) og din `.env`, især `ENCRYPTION_KEY`. Scriptene i `scripts/` tager backup af og gendanner alle tre.
 
+## Backupstatus i indstillingerne
+
+Hvis du vil vise seneste fuldførte backup under Admin → Indstillinger → Instans, skal backupjobbet opdatere en særskilt markørfil, når jobbet er lykkedes. Opret eksempelvis mappen `backup-status` ved siden af Compose-filen, og kør `scripts/backup.sh && touch backup-status/last-success` fra stackmappen. Montér kun markørmappen som skrivebeskyttet volumen i tjenesten `app` (`./backup-status:/backup-status:ro`), og sæt `BACKUP_STATUS_FILE=/backup-status/last-success` i `.env`. Backupstatus viser filens ændringstidspunkt.
+
 ## Scripts
 
 [Installationen med én linje](/da/docs/install/quick) og [Docker Compose](/da/docs/install/docker-compose) opretter kun stackfilerne, ikke `scripts/`. Hent i så fald først backupværktøjerne ind i stackmappen (den med `docker-compose.yml` og `.env`):

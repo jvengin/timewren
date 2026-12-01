@@ -50,4 +50,77 @@ describe("invoicePdfTotals", () => {
     expect(none.total).toBe(125);
     expect(none.currency).toBe("USD");
   });
+
+  it("omvendt betalingspligt og eksport giver 0 % moms med påtegning (#1359)", () => {
+    const base = {
+      companyProfile: { vatRegistered: true },
+      template: { vatRate: "25.00", currency: "EUR" },
+    };
+    const reverse = invoicePdfTotals({
+      ...base,
+      invoice: { amount: "1000", vatTreatment: "reverse_charge" },
+    });
+    expect(reverse).toMatchObject({
+      vatRate: 0,
+      showVat: true,
+      vatAmount: 0,
+      total: 1000,
+      vatNote: "reverseCharge",
+    });
+    const exported = invoicePdfTotals({
+      ...base,
+      invoice: { amount: "1000", vatTreatment: "export" },
+    });
+    expect(exported).toMatchObject({ total: 1000, vatNote: "export" });
+    // Standard og ukendte værdier: moms som før, ingen påtegning.
+    for (const vatTreatment of [null, "standard", "bogus"]) {
+      const t = invoicePdfTotals({
+        ...base,
+        invoice: { amount: "1000", vatTreatment },
+      });
+      expect(t.total).toBe(1250);
+      expect(t.vatNote).toBeUndefined();
+    }
+  });
+
+  it("uden momsregistrering ingen påtegning, uanset kundens momsbehandling", () => {
+    const t = invoicePdfTotals({
+      invoice: { amount: "1000", vatTreatment: "reverse_charge" },
+      companyProfile: { vatRegistered: false },
+      template: null,
+    });
+    expect(t.vatNote).toBeUndefined();
+    expect(t.total).toBe(1000);
+  });
+
+  it("runder et halvt øre moms op, også når float-produktet ligger lige under", () => {
+    // 906,25 × 0,24 % = 2,175 kr. præcis; float giver 217,49999999999997 øre.
+    const t = invoicePdfTotals({
+      invoice: { amount: "906.25" },
+      companyProfile: { vatRegistered: true },
+      template: { vatRate: "0.24", currency: "DKK" },
+    });
+    expect(t.vatAmount).toBe(2.18);
+    expect(t.total).toBe(908.43);
+  });
+
+  it("momsen er altid den decimalt korrekte afrunding (heltalsreference)", () => {
+    // Exact reference in integer øre: vat = S × R / 10000, half up.
+    const rates = [24, 125, 625, 1000, 1250, 2200, 2500, 2550];
+    const mismatches: string[] = [];
+    for (const r of rates) {
+      for (let s = 1; s <= 200_000; s += 7) {
+        const exact = Math.floor((s * r * 2 + 10_000) / 20_000);
+        const t = invoicePdfTotals({
+          invoice: { amount: (s / 100).toFixed(2) },
+          companyProfile: { vatRegistered: true },
+          template: { vatRate: (r / 100).toFixed(2), currency: "DKK" },
+        });
+        if (Math.round(t.vatAmount * 100) !== exact) {
+          mismatches.push(`${s / 100} @ ${r / 100} %`);
+        }
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
 });

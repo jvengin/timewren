@@ -1,9 +1,14 @@
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import { z } from "zod";
 import {
-  emailDeliveryLogs,
+  emailStatusGroup,
+  emailStatusGroupFilter,
+  summarizeEmailStatuses,
+} from "@/lib/admin/email-health";
+import {
   emailEvents,
   integrationSyncLogs,
+  sentEmails,
   webhookEvents,
 } from "@/lib/db/schema";
 import { adminProcedure, router } from "../../trpc";
@@ -107,65 +112,66 @@ export const adminWebhooksRouter = router({
         ctx.headers,
       );
 
-      const since = new Date();
-      since.setDate(since.getDate() - input.daysBack);
+      const since = new Date(Date.now() - input.daysBack * 24 * 60 * 60 * 1000);
 
-      const whereConditions = [gte(emailDeliveryLogs.sentAt, since)];
+      // sent_emails is the mail log that is actually written (see
+      // src/lib/admin/email-health.ts).
+      const whereConditions = [gte(sentEmails.sentAt, since)];
       if (input.status) {
-        whereConditions.push(eq(emailDeliveryLogs.status, input.status));
+        whereConditions.push(emailStatusGroupFilter(input.status));
       }
       if (input.templateType) {
-        whereConditions.push(
-          eq(emailDeliveryLogs.templateType, input.templateType),
-        );
+        whereConditions.push(eq(sentEmails.emailType, input.templateType));
       }
 
       const [rows, totalCount, statusCounts, templateCounts] =
         await Promise.all([
           ctx.db
-            .select()
-            .from(emailDeliveryLogs)
+            .select({
+              id: sentEmails.id,
+              to: sentEmails.recipientEmail,
+              subject: sentEmails.subject,
+              templateType: sentEmails.emailType,
+              status: sentEmails.latestStatus,
+              sentAt: sentEmails.sentAt,
+              deliveredAt: sentEmails.deliveredAt,
+              bouncedAt: sentEmails.bouncedAt,
+            })
+            .from(sentEmails)
             .where(and(...whereConditions))
-            .orderBy(desc(emailDeliveryLogs.sentAt))
+            .orderBy(desc(sentEmails.sentAt))
             .limit(input.limit)
             .offset(input.offset),
           ctx.db
             .select({ count: count() })
-            .from(emailDeliveryLogs)
+            .from(sentEmails)
             .where(and(...whereConditions)),
           ctx.db
             .select({
-              status: emailDeliveryLogs.status,
+              status: sentEmails.latestStatus,
               count: count(),
             })
-            .from(emailDeliveryLogs)
-            .where(gte(emailDeliveryLogs.sentAt, since))
-            .groupBy(emailDeliveryLogs.status),
+            .from(sentEmails)
+            .where(gte(sentEmails.sentAt, since))
+            .groupBy(sentEmails.latestStatus),
           ctx.db
             .select({
-              templateType: emailDeliveryLogs.templateType,
+              templateType: sentEmails.emailType,
               count: count(),
             })
-            .from(emailDeliveryLogs)
-            .where(gte(emailDeliveryLogs.sentAt, since))
-            .groupBy(emailDeliveryLogs.templateType)
+            .from(sentEmails)
+            .where(gte(sentEmails.sentAt, since))
+            .groupBy(sentEmails.emailType)
             .orderBy(desc(count())),
         ]);
 
-      const statusSummary = {
-        sent: 0,
-        delivered: 0,
-        bounced: 0,
-        failed: 0,
-      };
-      for (const row of statusCounts) {
-        if (row.status in statusSummary) {
-          statusSummary[row.status as keyof typeof statusSummary] = row.count;
-        }
-      }
+      const statusSummary = summarizeEmailStatuses(statusCounts);
 
       return {
-        events: rows,
+        events: rows.map((row) => ({
+          ...row,
+          status: emailStatusGroup(row.status),
+        })),
         total: totalCount[0]?.count ?? 0,
         statusSummary,
         templateSummary: templateCounts,

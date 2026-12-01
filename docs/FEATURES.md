@@ -21,6 +21,7 @@
 - **Timeoversigt** - Liste over alle registrerede timer med filtrering på dato, kunde, projekt og status
 - **Redigering af timer** - Mulighed for at rette i registrerede timer (tidspunkt, beskrivelse, tilknytning)
 - **Timer per kunde/projekt** - Grupperet visning af timer fordelt på kunder og projekter
+- **Aktivitetstyper** (#1418) - Faste opgavetyper (fx bogføring, løn, moms, årsregnskab) defineres én gang under **Indstillinger → Aktivitetstyper** og vælges på tid for alle kunder, uden at oprette de samme opgaver pr. kunde. Alle konti har dem, ikke kun enterprise. Ét klik giver et neutralt startsæt (Administration, Møder, Rådgivning, Kundekontakt, Andet). Aktiviteten er valgfri og vælges på timeren (topbjælken ved siden af projektet på brede skærme, ellers under "Mere", widgetten og gem-dialogen efter stop; et skift mens timeren kører gælder den kørende timer), i hurtig-registrering, på "Registrér tid" og i redigering; den sidst brugte pr. projekt forvælges. Et projekt kan begrænse de tilladte typer ("Tilladte aktiviteter" på projektsiden), og serveren afviser en type, projektet ikke tillader. Tidslisten viser aktiviteten, kan filtrere på den og gruppere efter den. Ændringer kræver ejer/admin. Public API (`activityTypeId` på POST/PATCH `/api/v1/time-entries`) og MCP (`list_activity_types`, `activityTypeId` på `create_time_entry`/`update_time_entry`) understøtter dem
 - **Ugentlig/månedlig rapportering** - Automatisk sammenfatning af timer i kalenderperioder
 
 ### Klippekort System (Prepaid Hours)
@@ -72,6 +73,7 @@
 - **Fakturering af klippekort-rest** - Fakturer ikke-forbrugte timer på udløbne klippekort (valgfrit)
 - **Fakturastatus tracking** - Markér timer/klippekort som faktureret og spor betalingsstatus
 - **Kreditnota håndtering** - Opret kreditnotaer for tilbagebetalinger
+- **E-faktura (OIOUBL 2.1 og Peppol BIS 3)** - Hent en udstedt faktura som XML til Nemhandel, offentlige kunder og EU-kunder; EAN/GLN, Peppol-ID og omvendt betalingspligt på kunden (#1359, se [integrations/einvoice.md](integrations/einvoice.md))
 
 ### Rapportering (Reporting)
 
@@ -255,7 +257,7 @@
 - **Real-time timer sync**: Intent-baseret synkronisering
 - **Project auto-detection**: URL pattern matching
 - **Gmail integration**: Email-to-task direkte fra Gmail
-- **New tab dashboard**: 14 widgets, konfigurerbart. Kan slås fra: Chrome viser så sin egen nye fane (Googles udgave), andre browsere en enkel side med søgefelt (#1322)
+- **Oversigt**: 14 widgets, konfigurerbart. Åbnes fra popup'en. Udvidelsen rører ikke browserens nye fane: i Chrome kommer en lille udvidelse, TimeTrack Ny fane (endnu ikke udgivet), som viser oversigten på nye faner, i Firefox er "Brug TimeTrack som ny fane" et valg (slået fra fra start)
 - **Offline support**: Offline queue med sync
 - **Smart notifications**: Pattern detection, DND, digest mode
 

@@ -25,13 +25,20 @@ echo "✅ Environment variables are set"
 # Optionally run database migrations (default: off)
 if [ "$MIGRATE_ON_START" = "1" ]; then
   echo "🔄 Running database migrations..."
-  echo "📍 Migration script: tsx scripts/migrate.ts"
+  # Bundled migrate-safe.ts (scripts/build-runtime-scripts.mjs, #1356): the
+  # image has neither tsx nor npm. Outside the image fall back to npm.
+  MIGRATE_BUNDLE=scripts/runtime/migrate-safe.mjs
+  echo "📍 Migration script: $MIGRATE_BUNDLE"
 
   # Disable exit on error temporarily. Capture output to a file (and echo it)
   # so a failure can be sent to Discord with the actual error attached.
   MIGRATE_LOG=/tmp/migrate.log
   set +e
-  npm run db:migrate > "$MIGRATE_LOG" 2>&1
+  if [ -f "$MIGRATE_BUNDLE" ]; then
+    node "$MIGRATE_BUNDLE" > "$MIGRATE_LOG" 2>&1
+  else
+    npm run db:migrate > "$MIGRATE_LOG" 2>&1
+  fi
   MIGRATION_EXIT_CODE=$?
   set -e
   cat "$MIGRATE_LOG"

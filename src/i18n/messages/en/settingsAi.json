@@ -19,6 +19,16 @@
     "custom": {
       "label": "Other endpoint",
       "description": "Any OpenAI-compatible API"
+    },
+    "mistral": {
+      "label": "Mistral (EU)",
+      "description": "Mistral Small and other models, hosted in the EU",
+      "note": "Create an API key at console.mistral.ai. Data is processed in the EU."
+    },
+    "ollama": {
+      "label": "Local (Ollama)",
+      "description": "A model on your own server, nothing leaves the machine",
+      "note": "Needs a running Ollama and AI_ALLOW_PRIVATE_URLS=true on a self-hosted server. See docs/self-hosting-ai.md."
     }
   },
   "autonomy": {

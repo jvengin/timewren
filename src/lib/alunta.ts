@@ -190,14 +190,21 @@ export interface AluntaPortalLink {
 
 export interface AluntaInvoice {
   uuid: string;
-  invoice_number: string | null;
+  /** Invoice number. Alunta sends it as a number. */
+  number?: number | string | null;
+  document_number?: number | string | null;
+  /** Older field name, kept as a fallback. */
+  invoice_number?: string | null;
   status: string;
   total: number;
   currency: string;
+  date?: string | null;
   created_at: string;
-  date_from: string;
-  date_to: string;
-  pdf_url: string | null;
+  date_from?: string;
+  date_to?: string;
+  customer?: { uuid: string } | null;
+  /** Not sent by Alunta any more; the PDF comes from `/invoices/{uuid}/pdf`. */
+  pdf_url?: string | null;
   [key: string]: unknown;
 }
 
@@ -482,7 +489,28 @@ export const alunta = {
         `/invoices${params ? `?${new URLSearchParams(params)}` : ""}`,
       ),
     get: (uuid: string) =>
-      aluntaFetch<{ data: AluntaInvoice }>(`/invoices/${uuid}`),
+      aluntaFetch<{ data: AluntaInvoice }>(
+        `/invoices/${encodeURIComponent(uuid)}`,
+      ),
+    /** The invoice PDF. Needs the API key, so the app proxies it. */
+    pdf: async (uuid: string): Promise<Uint8Array> => {
+      const apiKey = process.env.ALUNTA_API_KEY;
+      if (!apiKey) throw new Error("ALUNTA_API_KEY is not configured");
+      const path = `/invoices/${encodeURIComponent(uuid)}/pdf`;
+      const res = await fetch(`${ALUNTA_BASE}${path}`, {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          Accept: "application/pdf",
+        },
+        signal: AbortSignal.timeout(20_000),
+      });
+      const contentType = res.headers.get("content-type") || "";
+      if (!res.ok || !contentType.includes("application/pdf")) {
+        console.error(`[Alunta] PDF ${res.status} ${path}`);
+        throw new AluntaApiError(res.status, `Alunta API ${res.status}`);
+      }
+      return new Uint8Array(await res.arrayBuffer());
+    },
   },
 
   /** /subscription-transactions */

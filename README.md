@@ -31,10 +31,10 @@ curl -fsSL https://timewren.com/install.sh | bash
 ## Why TimeWren
 
 - **Prepaid hours ("klippekort").** Clients buy a block of hours up front; every time entry draws from the balance, with alerts before it runs out and a client portal where they can follow along.
-- **From hours to invoices.** Invoices as PDF or straight into Billy, Dinero or e-conomic, with payment status synced back.
+- **From hours to invoices.** Invoices as PDF, as Peppol or OIOUBL e-invoice XML, or straight into Billy, Dinero or e-conomic, with payment status synced back.
 - **Track it however you work.** Live timer, manual entries, calendar, a browser extension, mobile apps and a desktop app that detects what you work on. A self-hosted instance has the web app today; see [Apps](#apps) for the other clients.
 - **Privacy first.** The desktop app classifies activity on your machine; raw activity never leaves it.
-- **AI-ready, on your terms.** A built-in MCP server lets Claude or ChatGPT log and look up time through OAuth, with scopes you approve and can revoke.
+- **AI-ready, on your terms.** A built-in MCP server lets Claude or ChatGPT log and look up time through OAuth, with scopes you approve and can revoke. In clients that support MCP Apps, your week timesheet and klippekort balances appear as interactive views in the chat.
 - **Your language.** Complete in Danish and English, plus 16 more languages in beta (among them German, Spanish, Swedish, Norwegian, Finnish, Dutch and French) that fall back to English, with a shared glossary so terms stay consistent. See [docs/i18n](docs/i18n/README.md).
 - **Teams when you need them.** Organisations, roles, team overview, approvals and audit log.
 
@@ -50,7 +50,7 @@ One command installs TimeWren with Docker Compose on a Linux server. See [Self-h
 
 ### Local development
 
-Requirements: Node.js 22+, Docker and npm.
+Requirements: Node.js 26+, Docker and npm.
 
 ```bash
 cp .env.example .env.local   # at least DATABASE_URL and BETTER_AUTH_SECRET
@@ -115,12 +115,13 @@ for reverse proxies, TLS, upgrades, backups, mail, file storage and integrations
 | -------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Time tracking        | Live timer, manual entries, segments, CSV import, calendar view                                                |
 | Prepaid hours        | Packages per client or project, automatic deduction, low-balance alerts, usage history with CSV and PDF export |
-| Invoicing            | PDF invoices, email delivery, Billy, Dinero and e-conomic sync                                                 |
+| Invoicing            | PDF invoices, email delivery, Billy, Dinero and e-conomic sync, e-invoice XML (Peppol BIS 3, OIOUBL 2.1)       |
 | Clients and projects | Lightweight CRM, CVR lookup, rate hierarchy (project, client, default), and client hours by period and project |
 | Tasks                | Kanban board, recurring tasks, email-to-task                                                                   |
 | Client portal        | A portal where clients see hours and balances                                                                  |
 | Teams                | Organisations, roles, team day and week overview                                                               |
 | Integrations         | Billy, Dinero, e-conomic, Google Calendar (per brand), Outlook and iCloud calendars, REST API, MCP server      |
+| AI (optional)        | Timesheet autopilot with scored daily suggestions, any provider or local Ollama, org consent ([AI docs](content/docs/en/configuration/ai.mdx)) |
 
 ## Apps
 
@@ -129,9 +130,9 @@ for reverse proxies, TLS, upgrades, backups, mail, file storage and integrations
 | Web               | This repository                                                   | Yes                                                 |
 | Browser extension | Chrome and Firefox, in [`browser-extension/`](browser-extension/) | Yes: enter your server's address when you sign in   |
 | Desktop           | macOS and Windows, written in Rust ([licence](#license))          | Planned. Works locally without any server           |
-| Mobile            | iOS in the App Store; Android coming to Google Play               | Planned. Builds can point at a server at build time |
+| Mobile            | iOS in the App Store; Android as a signed APK (TimeWren) until Google Play is live | Android APK (TimeWren): yes, it can connect to your server. iOS: planned |
 
-Each brand has a `/download` page: `src/components/instance-pages/DownloadPage.tsx` for TimeTrack and self-hosted instances, `src/app/(timewren)/timewren-site/[locale]/download/page.tsx` for timewren.com. The server guesses the device from `User-Agent` and `Sec-CH-UA-Platform` (`src/lib/device-detect.ts`), shows it first and lists every platform below, so the page works without client JavaScript. A self-hosted instance offers the web app instead of the App Store app, which cannot connect to another server yet.
+Each brand has a `/download` page: `src/components/instance-pages/DownloadPage.tsx` for TimeTrack and self-hosted instances, `src/app/(timewren)/timewren-site/[locale]/download/page.tsx` for timewren.com. The server guesses the device from `User-Agent` and `Sec-CH-UA-Platform` (`src/lib/device-detect.ts`), shows it first and lists every platform below, so the page works without client JavaScript. A self-hosted instance offers the web app instead of the App Store app, which cannot connect to another server yet. For TimeWren, while Google Play is not live and `androidApkUrl("timewren")` (`src/lib/app-stores.ts`) is set, the instance page also shows the APK download button and a note that the Android app can connect to this server; it follows the flag by itself.
 
 - **Store links** live in one place, `src/lib/app-stores.ts`: `https://apps.apple.com/app/id6812371822` (TimeTrack) and `https://apps.apple.com/app/id6832757501` (TimeWren), without a country, so Apple picks the visitor's own store. The same IDs drive Safari's Smart App Banner on both marketing sites.
 - **Google Play** is not public yet, so the pages say "coming soon" without a link. When a listing goes public, set `playLive: true` for that brand in `STORE_APPS`; the pages then link `https://play.google.com/store/apps/details?id=dk.timetrack.app` or `?id=com.timewren.app`. The download pages' Android text and the TimeWren home page's app list follow the flag by themselves. Running prose does not, so rewrite these "coming soon" sentences in the same change: the TimeTrack FAQs in `src/app/(marketing)/page.tsx`, `timeregistrering-app/page.tsx` (including its Android beta tester section), `timeregistrering-haandvaerker/page.tsx` and `timeops-alternativ/page.tsx`, the phone section in `src/components/marketing/SegmentPage.tsx`, the Android answer in `faq/page.tsx`, the mobile card in `features/page.tsx`, the Android row in `hourtick-alternativ/page.tsx` (it says only "Kommer snart", so grep for that too), and the TimeWren FAQ answer about the apps in `src/i18n/timewren-site/*.json` (`grep -rn "Google Play" src` finds the rest).
@@ -205,6 +206,8 @@ browser-extension/    # Browser extension
 ## Contributing
 
 Bug reports, translations, integrations and fixes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; every commit needs a DCO sign-off (`git commit -s`).
+
+To regenerate the documentation screenshots with fictional data, see the [local screenshot workflow](scripts/screenshots/README.md), which runs its Cloud isolation check directly over loopback with a two-minute deadline per route.
 
 ## License
 

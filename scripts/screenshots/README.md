@@ -22,10 +22,16 @@ initialises the existing schema (no migration files are created), starts a
 TimeWren `next dev` server on a free port, seeds and captures all 48 images, then
 stops both processes and removes its disposable database container. It also
 cleans up on failure, SIGINT and SIGTERM. It never runs `next build`.
+Both HTTP passes bind to `localhost` on a free port so Next.js handles
+middleware rewrites internally regardless of the host's IPv4/IPv6 preference.
+The disposable PostgreSQL server uses `127.0.0.1`.
 Before capture it starts with the TimeTrack brand and requests `/docs`, `/llms.txt`
-and `/install.sh` with `Host: timetrack.dk`, without following redirects. Docs and
-install must return 404; the existing Cloud llms.txt must return 200 with TimeTrack
-content without TimeWren references. It then restarts as TimeWren. The missing
+and `/install.sh` with `Host: timetrack.dk`. The pre-check connects directly to
+loopback regardless of Node.js proxy settings and does not follow redirects.
+Each request has two minutes to receive the complete response. A timeout stops
+the pre-check and reports the affected route.
+Docs and install must return 404, and the existing Cloud llms.txt must return
+200 with TimeTrack content without TimeWren references. It then restarts as TimeWren. The missing
 routes are checked by status, since Next.js 404 HTML also serialises shared assets.
 This checks the actual route responses as well as the middleware unit tests.
 On agent-worker, use `~/dev/pw-chrome.sh sync` if the browser revision is missing.
@@ -43,16 +49,16 @@ export DATABASE_URL='postgres://postgres:LOCAL_PASSWORD@127.0.0.1:LOCAL_PORT/tim
 npx drizzle-kit push
 export NEXT_PUBLIC_BRAND=timewren
 export TIMEWREN_APP_ENABLED=1
-export NEXT_PUBLIC_APP_URL=http://127.0.0.1:LOCAL_HTTP_PORT
+export NEXT_PUBLIC_APP_URL=http://localhost:LOCAL_HTTP_PORT
 export BETTER_AUTH_SECRET=LOCAL_RANDOM_SECRET
 export MAIL_TRANSPORT=log
-npm run dev -- --hostname 127.0.0.1 --port LOCAL_HTTP_PORT
+npm run dev -- --hostname localhost --port LOCAL_HTTP_PORT
 ```
 
 From another terminal, with the same database URL:
 
 ```sh
-export SCREENSHOT_BASE_URL=http://127.0.0.1:LOCAL_HTTP_PORT
+export SCREENSHOT_BASE_URL=http://localhost:LOCAL_HTTP_PORT
 npm run screenshots:timewren
 ```
 

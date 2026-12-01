@@ -23,7 +23,8 @@
     "onboardingFunnel": "Käyttöönoton suppilo",
     "scenarios": "Skenaariot",
     "security": "Tietoturva",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "betaSignups": "Beta-rekisteröitymiset"
   },
   "sections": {
     "insights": "Oivallukset",
@@ -91,20 +92,5 @@
     "updated": "Päivitetty {ago}",
     "auto": "(automaattinen päivitys {seconds} s)",
     "refresh": "Päivitä"
-  },
-  "legacy": {
-    "adminPanel": "Ylläpitopaneeli",
-    "supporterPanel": "Tukipaneeli",
-    "adminDesc": "Sinulla on täydet ylläpitäjän oikeudet. Kaikki toimet kirjataan automaattisesti.",
-    "supporterDesc": "Sinulla on tukihenkilön oikeudet. Voit auttaa käyttäjiä, mutta pääsysi arkaluonteisiin tietoihin on rajattu.",
-    "auditActive": "Auditointiloki aktiivinen",
-    "tabs": {
-      "overview": "Yleiskatsaus",
-      "email": "Sähköposti",
-      "analytics": "Analytiikka",
-      "finance": "Talous",
-      "traffic": "Liikenne",
-      "betaSignups": "Beta-rekisteröitymiset"
-    }
   }
 }

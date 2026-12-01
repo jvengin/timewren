@@ -1,8 +1,24 @@
 {
+  "domainBans": {
+    "title": "Blokerede domæner",
+    "empty": "Ingen blokerede domæner på denne side.",
+    "unban": "Tillad tilmelding",
+    "confirm": "Tillad tilmelding fra {domain}?",
+    "unbanned": "Domænet er ikke længere blokeret.",
+    "loadError": "Kunne ikke hente blokerede domæner."
+  },
   "activeOrganizations": "Aktive organisationer (30 dage)",
   "includeTestAccounts": "Vis testkonti",
+  "brandFilter": {
+    "label": "Brand",
+    "all": "Begge brands",
+    "timetrack": "TimeTrack",
+    "timewren": "TimeWren",
+    "trafficNotConfigured": "Trafik for {brand} er ikke sat op. Angiv brandets Plausible-site som plausibleSiteId i BRANDS_CONFIG, eller vælg begge brands for at se instansens site."
+  },
   "markTestOrganization": "Markér organisation som test",
   "verifying": "Verificerer admin adgang...",
+  "stabilityUser": "Bruger {id}",
   "nav": {
     "dashboard": "Dashboard",
     "users": "Brugere",
@@ -26,7 +42,11 @@
     "onboardingFunnel": "Onboarding funnel",
     "scenarios": "Scenarios",
     "security": "Sikkerhed",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "retention": "Fastholdelse (kohorter)",
+    "supportTemplates": "Svarskabeloner",
+    "cronJobs": "Cron-jobs",
+    "betaSignups": "Beta-tilmeldinger"
   },
   "sections": {
     "insights": "Insights",
@@ -95,19 +115,73 @@
     "auto": "(auto-refresh {seconds}s)",
     "refresh": "Opdater"
   },
-  "legacy": {
-    "adminPanel": "Admin Panel",
-    "supporterPanel": "Supporter Panel",
-    "adminDesc": "Du har fuld administratoradgang. Alle handlinger logges automatisk.",
-    "supporterDesc": "Du har supporter-adgang. Du kan hjælpe brugere, men har begrænset adgang til følsomme data.",
-    "auditActive": "Audit log aktiv",
-    "tabs": {
-      "overview": "Oversigt",
-      "email": "E-mail",
-      "analytics": "Analytics",
-      "finance": "Finans",
-      "traffic": "Trafik",
-      "betaSignups": "Beta-tilmeldinger"
+  "compliance": {
+    "desc": {
+      "security": "Login-aktivitet, sikkerhedshandlinger og flag-status (seneste 14 dage)",
+      "gdpr": "Dataeksport og sletning. GDPR art. 12: højst 30 dage til at svare.",
+      "activity": "Alle admin-handlinger logges som audit trail"
     }
+  },
+  "growth": {
+    "subtitle": "Attribution, kunderejse, onboarding funnel og omsætningsscenarier",
+    "tabs": {
+      "overview": "Overblik"
+    },
+    "links": {
+      "users": "Brugerliste",
+      "analytics": "Detaljeret analyse"
+    }
+  },
+  "growthWidget": {
+    "title": "Omsætning og vækst",
+    "details": "Detaljer →",
+    "vsLastMonth": "abonnements-MRR mod forrige måned",
+    "arr": "ARR (fremskrevet)",
+    "arrHint": "MRR × 12",
+    "arpuHint": "pr. aktivt abonnement",
+    "churn": "Churn",
+    "canceled": "{count} opsagt",
+    "active": "Aktive",
+    "trial": "Prøveperiode",
+    "pastDue": "Restance",
+    "retention": "Fastholdt",
+    "retentionHint": "Aktive abonnementer i forhold til aktive plus opsagte",
+    "discountNote": "{loss}/md. går til rabatter ({avg} i gennemsnit). Uden rabatter ville MRR være {full}.",
+    "mrrByCurrency": "MRR pr. valuta: {dkk} (DKK) og {eur} (EUR). Totalerne er i DKK, med EUR omregnet til ERM II-centralkursen {rate}."
+  },
+  "dashboard": {
+    "subtitle": "Overblik over {brand}",
+    "totalUsers": "Brugere i alt",
+    "newThisMonth": "Nye denne måned",
+    "activeSubscriptions": "Aktive abonnementer",
+    "today": "I dag",
+    "openTickets": "{count, plural, one {# åben ticket} other {# åbne tickets}}",
+    "trialsEnding": "Prøveperiode slutter inden 7 dage",
+    "noneTrialsEnding": "Ingen prøveperioder slutter den kommende uge",
+    "notActivated": "Ikke kommet i gang (3-14 dage, ingen tid)",
+    "noneNotActivated": "Alle nye brugere har registreret tid",
+    "pastDue": "Betaling fejlet",
+    "nonePastDue": "Ingen i restance",
+    "byBrand": "Pr. brand",
+    "col": {
+      "brand": "Brand",
+      "signups7": "Nye, 7 dage",
+      "signups30": "Nye, 30 dage",
+      "activated": "Aktiveret",
+      "active": "Betalende",
+      "trialing": "Prøve",
+      "pastDue": "Restance"
+    },
+    "activationHint": "Aktiveret = andel af brugerne, der oprettede sig for 37 til 7 dage siden, som registrerede tid inden for 7 dage efter oprettelsen. Alle i gruppen har haft deres 7 dage. Personalekonti (admin og supporter) tæller ikke med. Tragtens trin \"Aktiveret\" tæller alle tilmeldinger nogensinde, så de to tal kan ikke sammenlignes direkte.",
+    "recentSignups": "Seneste tilmeldinger",
+    "recentChanges": "Seneste ændringer",
+    "seeAll": "Se alle",
+    "unnamed": "Unavngivet",
+    "noSignups": "Ingen nye tilmeldinger",
+    "noActivity": "Ingen ændringer endnu",
+    "system": "System"
+  },
+  "funnel": {
+    "activatedHint": "\"Aktiveret\" = brugere, der registrerede tid inden for 7 dage efter oprettelsen, talt over alle tilmeldinger nogensinde. Dashboardets aktiveringsrate er målt på en lukket kohorte (oprettet for 37 til 7 dage siden). Personalekonti (admin og supporter) tæller ikke med."
   }
 }

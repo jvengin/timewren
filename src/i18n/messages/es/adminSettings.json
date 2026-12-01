@@ -100,5 +100,30 @@
     "delete": "Eliminar",
     "created": "Novedades creadas",
     "deleted": "Novedades eliminadas"
+  },
+  "instance": {
+    "title": "Instancia",
+    "description": "Versión y qué servicios tiene configurados esta instalación",
+    "version": "Versión",
+    "unknownVersion": "desconocida (APP_VERSION no está definida)",
+    "demo": "Modo demo",
+    "on": "Activado",
+    "off": "Desactivado",
+    "mail": {
+      "label": "Envío de correo",
+      "hint": "Sin SMTP ni Resend, los usuarios no reciben correos"
+    },
+    "billing": {
+      "label": "Facturación",
+      "hint": "Desactivado = sin planes, pruebas ni límites"
+    },
+    "marketing": {
+      "label": "Páginas de marketing",
+      "hint": "Portada pública, precios y hoja de ruta"
+    },
+    "analytics": {
+      "label": "Analítica de tráfico",
+      "hint": "Cifras de Plausible en Análisis"
+    }
   }
 }

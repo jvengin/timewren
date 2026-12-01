@@ -26,6 +26,8 @@ Uden et gyldigt token svarer endpointet `401`.
 
 En API-nøgle beholder præcis de scopes, du gav den, da du oprettede den. En OAuth-forbindelse får de læse- og skrivescopes, der vises på samtykkeskærmen (`clients`, `projects`, `time`, `invoices`, `prepaid`, `tasks` og `reports`, aldrig `webhooks` og aldrig scopet `*` med fuld adgang), og er bundet til den ene organisation, du valgte. Hvert værktøj tjekker det scope, det kræver, før det kører, efter de samme regler som REST-ruterne, og returnerer en fejl, hvis forbindelsen mangler det. Forespørgsler er begrænset til 120 pr. minut pr. nøgle eller forbundet app og bruger.
 
+Med en API-nøgle følger endpointet også REST-API'ets regler for kontoen: har organisationen slået modulet `public_api` fra, giver alle forespørgsler `403`, og uden et aktivt abonnement returnerer de værktøjer, der skriver, `Subscription required`, mens læseværktøjerne stadig virker.
+
 ## Værktøjer
 
 | Værktøj | Scope | Hvad det gør |
@@ -42,8 +44,23 @@ En API-nøgle beholder præcis de scopes, du gav den, da du oprettede den. En OA
 | `list_invoices` | `invoices:read` | Viser fakturaer, eventuelt for én kunde eller status |
 | `invoice_from_time_entries` | `invoices:write` | Viser en forhåndsvisning (`dryRun`) af eller opretter en fakturakladde ud fra en kundes tidsregistreringer. Oprettelse markerer registreringerne som faktureret |
 | `send_invoice` | `invoices:write` | Sender en faktura på mail til kunden, hvilket ikke kan fortrydes |
+| `week_timesheet` | `time:read` | Dine egne tidsregistreringer for én uge (mandag til søndag) pr. dag med totaler; en interaktiv ugeseddel i klienter med MCP Apps |
+| `klippekort_status` | `prepaid:read` | Klippekort med resterende timer, lav eller kritisk saldo og udløb, de mest akutte først; målere i klienter med MCP Apps |
 
 Listeværktøjer returnerer en note, der fortæller assistenten, hvilken side den skal bede om næste gang, når resultatet kun er delvist. `invoice_from_time_entries` og `send_invoice` ændrer data eller kontakter din kunde, så bed din assistent om at få din bekræftelse, før den kalder dem.
+
+## Interaktive visninger (MCP Apps)
+
+Serveren understøtter udvidelsen MCP Apps (`io.modelcontextprotocol/ui`). I en klient, der understøtter den, for eksempel Claude eller ChatGPT, viser to værktøjer en interaktiv visning i samtalen i stedet for ren tekst:
+
+- **Ugeseddel** (`week_timesheet`). Skriv "vis min uge". Visningen viser dine registreringer pr. dag med totaler. Skift uge med pilene, eller ret timer og beskrivelse på en registrering med **Ret**. Fakturerede registreringer er låst.
+- **Klippekort** (`klippekort_status`). Skriv "hvor meget er der tilbage på Bageriets klippekort". Hvert kort har en måler, de resterende timer og udløbsdatoen. **Lav fakturakladde** sender en besked, der beder assistenten om en forhåndsvisning af fakturaen (`dryRun`) og om at vente på din godkendelse. Visningen kan ikke håndhæve det: selve kladden oprettes med et særskilt kald til `invoice_from_time_entries`, som kræver `invoices:write` (også til forhåndsvisningen) og markerer registreringerne som faktureret. Lad godkendelse af værktøjskald være slået til i din klient, så du selv bekræfter det kald. **Fyld op i TimeWren** åbner kortet i TimeWren.
+
+Visningerne følger din instans' brandnavn og farver og klientens sprog og lyse eller mørke tema. De udleveres som `ui://`-ressourcer, henter intet fra internettet og får deres data fra værktøjets resultat.
+
+Alt, hvad en visning ændrer, går gennem de samme værktøjer som assistenten, med de samme scope-tjek. Når du retter en registrering, kaldes `update_time_entry`, som kræver `time:write`. En nøgle med kun `time:read` kan altså vise ugesedlen, men ikke gemme ændringer.
+
+Klienter uden MCP Apps kalder de samme værktøjer og får en tekstopsummering med data som JSON, så der skal ikke sættes noget op. En klient, der i sine capabilities siger, at den ikke understøtter udvidelsen, får værktøjerne uden UI-metadata.
 
 ## Konfiguration af klienter
 

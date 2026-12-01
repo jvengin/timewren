@@ -96,6 +96,7 @@ railway.json
 render.yaml
 init.sql
 playwright.config.ts
+playwright.perf.config.ts
 vitest.config.ts
 vitest.dbtest.config.ts
 .build-profile-stash/

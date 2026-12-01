@@ -10,6 +10,7 @@ import {
   timeEntries,
 } from "@/lib/db/schema";
 import { roundMoney, sumMoney } from "@/lib/format";
+import { clientVatTreatmentSql } from "@/lib/invoices/client-vat-treatment";
 import { draftInvoiceNumber } from "@/lib/invoices/draft-number";
 import {
   notBilledFilter,
@@ -207,6 +208,8 @@ export async function generateRecurringInvoiceInTx(
       dueDate,
       templateId: template.invoiceTemplateId,
       notes,
+      // Fastfrosset fra kunden (#1359), se invoices.vatTreatment.
+      vatTreatment: clientVatTreatmentSql(template.clientId),
     })
     .returning({ id: invoices.id });
 

@@ -1,4 +1,36 @@
 {
+  "supportContext": {
+    "tab": "Supportoverblik",
+    "loadError": "Kunne ikke hente supportoverblikket.",
+    "empty": "Ingen oplysninger.",
+    "subscription": "Abonnement",
+    "subscriptionSummary": "{source} ({status})",
+    "organizations": "Organisationer",
+    "organizationSummary": "{name} ({role})",
+    "devices": "Computere med desktopappen",
+    "unnamedDevice": "Unavngivet enhed",
+    "lastSync": "Sidst synkroniseret {date}",
+    "neverSynced": "Ingen synkronisering registreret",
+    "tickets": "Seneste supportsager",
+    "findings": "Seneste stabilitetsfund",
+    "recordSummary": "{status} · {date}",
+    "findingSummary": "{detector} ({severity}, {count, number})",
+    "openFindings": "Åbne stabilitetsfund",
+    "openFindingsCount": "{count, plural, =0 {Ingen åbne fund} one {# åbent fund} other {# åbne fund}}",
+    "highestSeverity": "Højeste alvorlighed: {severity}",
+    "severity": {
+      "critical": "Kritisk",
+      "warning": "Advarsel",
+      "info": "Info"
+    },
+    "source": {
+      "apple": "App Store",
+      "google": "Google Play",
+      "alunta": "Alunta",
+      "stripe": "Stripe",
+      "none": "Ingen betalingsudbyder"
+    }
+  },
   "activity": {
     "actions": {
       "view_user_for_support": "Visede bruger (support)",
@@ -173,7 +205,8 @@
     "weeklyGoal": "Ugemaal (timer)",
     "onboarding": "Onboarding",
     "onboardingDone": "Fuldfoert",
-    "onboardingInProgress": "Igangvaerende"
+    "onboardingInProgress": "Igangvaerende",
+    "reasonTooLong": "Årsagen må højst være {max} tegn"
   },
   "actions": {
     "delete": {
@@ -266,7 +299,7 @@
   "list": {
     "title": "Brugere",
     "total": "{count} brugere i alt",
-    "searchPlaceholder": "Soeg efter navn...",
+    "searchPlaceholder": "Søg efter navn, e-mail eller id…",
     "all": "Alle",
     "segments": {
       "new_7d": "Nye (7 dage)",
@@ -330,6 +363,8 @@
     "successDomainsUsers": "{domains} domaener tilfojet til ban-listen, {users} brugere banned"
   },
   "bulkEmail": {
+    "emptyRenderedSubject": "Udfyld emnet, så det også har tekst efter indsættelse af variabler for alle modtagere.",
+    "unknownVariables": "Ukendte eller utilgængelige skabelonvariabler: {variables}",
     "title": "Send bulk email",
     "modeFreeText": "Fritekst",
     "modeTemplate": "Skabelon",

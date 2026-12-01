@@ -22,7 +22,7 @@ Alle tabeller (ca. 170) er defineret i `src/lib/db/schema.ts` (Drizzle). Det er 
   sæt den nye værdi til den foregående plus 1, inden du kører migrationen.
   Kontrollér journalen med `node scripts/check-migration-journal.mjs`.
 - Kør migrationer: `npm run db:migrate` (sikker tilstand). `db:push` er kun til lokal udvikling.
-- Container og Helm sætter `MIGRATE_ON_START=1` (se `docker-compose.yml` og `charts/timewren/templates/app.yaml`), så migrationer kører ved opstart. Uden variablen kører de ikke af sig selv; kør da `npm run deploy:migrate`.
+- Container og Helm sætter `MIGRATE_ON_START=1` (se `docker-compose.yml` og `charts/timewren/templates/app.yaml`), så migrationer kører ved opstart. Uden variablen kører de ikke af sig selv. Kør dem da i containeren med `node scripts/runtime/migrate-safe.mjs` (arbejdsmappe `/app`, fx `docker compose exec app node scripts/runtime/migrate-safe.mjs`); imaget har hverken npm eller tsx. Fra en kildekode-checkout bruges `npm run deploy:migrate`.
 
 ## Tests
 

@@ -81,9 +81,7 @@
   "cron": {
     "title": "Cron úlohy",
     "refresh": "Obnovit",
-    "never": "Nikdy",
     "badge": {
-      "neverRun": "Nikdy nespuštěno",
       "silent": "Mlčí",
       "error": "Chyba",
       "partial": "Částečně",

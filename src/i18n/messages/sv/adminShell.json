@@ -23,7 +23,8 @@
     "onboardingFunnel": "Onboardingtratt",
     "scenarios": "Scenarier",
     "security": "Säkerhet",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "betaSignups": "Betaregistreringar"
   },
   "sections": {
     "insights": "Insikter",
@@ -91,20 +92,5 @@
     "updated": "Uppdaterad {ago}",
     "auto": "(uppdateras automatiskt var {seconds}:e s)",
     "refresh": "Uppdatera"
-  },
-  "legacy": {
-    "adminPanel": "Adminpanel",
-    "supporterPanel": "Supportpanel",
-    "adminDesc": "Du har full administratörsåtkomst. Alla åtgärder loggas automatiskt.",
-    "supporterDesc": "Du har supportåtkomst. Du kan hjälpa användare, men din åtkomst till känsliga data är begränsad.",
-    "auditActive": "Granskningslogg aktiv",
-    "tabs": {
-      "overview": "Översikt",
-      "email": "E-post",
-      "analytics": "Analys",
-      "finance": "Ekonomi",
-      "traffic": "Trafik",
-      "betaSignups": "Betaregistreringar"
-    }
   }
 }

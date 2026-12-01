@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "새 탭",
-    "enable": "새 탭에서 TimeTrack 열기",
-    "enableHint": "끄면 검색창이 있는 간단한 페이지가 열려요",
-    "enableHintChrome": "끄면 Chrome 기본 새 탭이 항상 Google 버전으로 열려요. 기본 검색엔진이 다른 곳이어도 같아요",
-    "widgetsHint": "새 탭의 설정에서 위젯을 선택하세요",
-    "activeWidgets": "활성 위젯: {count}개"
+    "useAsNewTab": "TimeTrack을 새 탭으로 사용",
+    "useAsNewTabHint": "새 탭에 개요가 표시돼요. 브라우저가 탭 접근 권한을 요청하고, 잠깐 브라우저 자체 페이지가 먼저 보여요.",
+    "permissionDenied": "탭 접근 권한이 없으면 새 탭에 개요를 표시할 수 없어요."
   },
   "calendar": {
     "title": "캘린더",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "일일 목표",
     "hours": "일일 목표 시간",
-    "hoursHint": "팝업과 새 탭의 일일 진행률 표시줄에 사용돼요"
+    "hoursHint": "팝업과 개요 페이지의 일일 진행률 표시줄에 사용돼요"
   },
   "reminder": {
     "title": "일일 알림",

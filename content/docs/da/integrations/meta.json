@@ -1,4 +1,12 @@
 {
   "title": "Integrationer",
-  "pages": ["billy", "dinero", "e-conomic", "calendar", "cvr", "automation"]
+  "pages": [
+    "billy",
+    "dinero",
+    "e-conomic",
+    "calendar",
+    "cvr",
+    "einvoice",
+    "automation"
+  ]
 }

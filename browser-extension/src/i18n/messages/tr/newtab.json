@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Yeni sekme ayarları",
+    "title": "Genel bakış ayarları",
     "close": "Ayarları kapat",
-    "enable": "Yeni sekmede TimeTrack'i kullan",
-    "enableHint": "Tarayıcının yeni sekmesini TimeTrack ile değiştir. Kapalıyken arama kutusu olan sade bir sayfa açılır",
-    "enableHintChrome": "Tarayıcının yeni sekmesini TimeTrack ile değiştir. Kapalıyken varsayılan arama motorun farklı olsa bile Chrome'un kendi yeni sekme sayfası her zaman Google sürümüyle açılır",
     "appearance": "Görünüm",
     "theme": "Tema",
     "themeHint": "Eklenti için renk teması",
@@ -62,7 +59,7 @@
     "moveUpNamed": "{name} widget'ını yukarı taşı",
     "moveDown": "Aşağı taşı",
     "moveDownNamed": "{name} widget'ını aşağı taşı",
-    "tip": "<b>İpucu:</b> Widget'ları taşımak için doğrudan yeni sekme sayfasında sürükle ya da buradaki okları kullan. Hiç widget seçilmezse varsayılan olarak saat, zamanlayıcı ve hızlı kayıt gösterilir.",
+    "tip": "<b>İpucu:</b> Widget'ları taşımak için doğrudan genel bakış sayfasında sürükle ya da buradaki okları kullan. Hiç widget seçilmezse varsayılan olarak saat, zamanlayıcı ve hızlı kayıt gösterilir.",
     "saveClose": "Kaydet ve kapat"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Haftalık süre özeti",
     "workHours": "{day} çalışma saatleri",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Web'de ara",
-    "submit": "Ara",
-    "error": "Arama başlatılamadı. Bunun yerine adres çubuğuna yazın."
   }
 }

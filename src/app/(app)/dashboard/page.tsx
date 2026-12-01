@@ -26,6 +26,7 @@ import { trpc } from "@/providers/trpc-provider";
  * Research: docs/research/2026-10-02-hjem-dashboard.md
  */
 export default function HomePage() {
+  "use memo";
   const t = useTranslations("home");
   const { data: session } = useSession();
   const { isEnabled, isPlaceholder } = useModules();

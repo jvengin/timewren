@@ -30,6 +30,7 @@ import {
   buildInvoicePdfProps,
   renderInvoicePdfBuffer,
 } from "@/lib/invoice-pdf";
+import { clientVatTreatmentSql } from "@/lib/invoices/client-vat-treatment";
 import {
   DRAFT_NUMBER_PREFIXES,
   draftInvoiceNumber,
@@ -742,6 +743,8 @@ export const invoicesRouter = router({
             dueDate,
             templateId: input.templateId || null,
             notes: input.notes || null,
+            // Fastfrosset fra kunden (#1359), se invoices.vatTreatment.
+            vatTreatment: clientVatTreatmentSql(input.clientId),
           })
           .returning();
 
@@ -1426,6 +1429,7 @@ export const invoicesRouter = router({
             issueDate: new Date(),
             dueDate: generatedDueDate,
             notes: fullNotes,
+            vatTreatment: clientVatTreatmentSql(input.clientId),
           })
           .returning();
 
@@ -1616,6 +1620,13 @@ export const invoicesRouter = router({
             status: "paid", // en kreditnota er udlignet ved udstedelse
             kind: "credit_note",
             relatedInvoiceId: original.id,
+            // Krediterer med originalens moms (#1359), også hvis kunden
+            // har skiftet momsbehandling siden.
+            vatTreatment: original.vatTreatment,
+            // Og med originalens skabelon (momssats, valuta): uden den gav
+            // en faktura på en 0 %-skabelon en kreditnota med standard-
+            // skabelonens 25 %.
+            templateId: original.templateId,
             // Dansk dato som UTC-midnat — samme konvention som fakturaer (#649)
             issueDate: entryDateFromStr(copenhagenToday(now)),
             paidDate: now,
@@ -1682,7 +1693,7 @@ export const invoicesRouter = router({
       });
 
       if (ctx.orgId) {
-        logOrgAudit(ctx.db, ctx.orgId, userId, "credit_note_created", {
+        void logOrgAudit(ctx.db, ctx.orgId, userId, "credit_note_created", {
           metadata: { originalInvoiceId: input.invoiceId },
         });
       }
@@ -1960,9 +1971,15 @@ export const invoicesRouter = router({
         });
 
         if (ctx.orgId) {
-          logOrgAudit(ctx.db, ctx.orgId, userId, "invoice_status_changed", {
-            metadata: { invoiceId: input.id, to: "sent" },
-          });
+          void logOrgAudit(
+            ctx.db,
+            ctx.orgId,
+            userId,
+            "invoice_status_changed",
+            {
+              metadata: { invoiceId: input.id, to: "sent" },
+            },
+          );
         }
       }
 

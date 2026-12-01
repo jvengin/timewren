@@ -4,6 +4,8 @@
   "noInternet": "İnternet bağlantısı yok",
   "openApp": "TimeTrack'i aç",
   "openAppNewTab": "TimeTrack'i yeni sekmede aç",
+  "dashboard": "Genel bakış",
+  "openDashboardNewTab": "Genel bakışı yeni sekmede aç",
   "settings": "Ayarlar",
   "logout": "Çıkış yap",
   "logoutConfirm": "TimeTrack'ten çıkış yapılsın mı?",

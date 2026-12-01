@@ -129,6 +129,9 @@ export async function buildInvoicePdfProps({
         country: client.country,
         cvrNumber: client.cvrNumber,
       },
+      // Fakturaens egen, fastfrosne momsbehandling (#1359), ikke kundens
+      // aktuelle: en udstedt faktura må aldrig skifte beløb.
+      vatTreatment: invoice.vatTreatment,
       lines: sortedLines.map((line) => ({
         description: line.description,
         quantity: line.quantity,

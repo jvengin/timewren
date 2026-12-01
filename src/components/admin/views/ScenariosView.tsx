@@ -2,7 +2,10 @@
 
 import { Calculator, Info, TrendingDown, TrendingUp } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
+import {
+  useAdminBrandFilter,
+  useIncludeTestAccounts,
+} from "@/components/admin/TestAccountFilter";
 import { trpc } from "@/providers/trpc-provider";
 
 function formatDKK(amount: number): string {
@@ -179,8 +182,10 @@ function KPI({
 
 export function ScenariosView() {
   const includeTestAccounts = useIncludeTestAccounts();
+  const brand = useAdminBrandFilter();
   const { data: finance } = trpc.admin.getFinanceOverview.useQuery({
     includeTestAccounts,
+    brand,
   });
 
   const baselineCustomers = finance?.counts.active ?? 1;

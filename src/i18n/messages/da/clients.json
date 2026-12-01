@@ -230,7 +230,25 @@
     "saving": "Gemmer...",
     "saveChanges": "Gem ændringer",
     "updated": "Kunde opdateret",
-    "saveFailed": "Kunne ikke gemme ændringer"
+    "saveFailed": "Kunne ikke gemme ændringer",
+    "einvoice": {
+      "title": "E-faktura",
+      "intro": "Bruges, når du henter fakturaen som e-faktura (OIOUBL eller Peppol). Offentlige kunder skal have EAN-nummer og reference.",
+      "gln": "EAN-nummer (GLN)",
+      "glnHint": "13 cifre. Står i kundens bestilling",
+      "glnInvalid": "Et EAN-nummer har 13 cifre, og det sidste er et kontrolciffer. Tjek nummeret.",
+      "peppolId": "Peppol-ID",
+      "peppolIdHint": "Fx 0184:12345678. Udfyldes kun, hvis kunden har oplyst et",
+      "peppolIdInvalid": "Skriv Peppol-ID'et som 0184:12345678, og tjek nummeret: kontrolcifferet passer ikke, eller ordningen findes ikke i Peppol",
+      "buyerReference": "Kundens reference",
+      "buyerReferenceHint": "Ordrenummer eller personreference, som kunden har bedt om",
+      "vatTreatment": "Moms",
+      "vatStandard": "Almindelig moms",
+      "vatReverseCharge": "Omvendt betalingspligt (EU-virksomhed)",
+      "vatExport": "Ingen moms: levering uden for EU",
+      "vatHint": "Omvendt betalingspligt og eksport giver 0 % moms på fakturaen og en påtegning.",
+      "vatHintEu": "Kunden ligger i EU. Er det en virksomhed med momsnummer, gælder normalt omvendt betalingspligt for ydelser."
+    }
   },
   "list": {
     "stats": {

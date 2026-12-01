@@ -354,7 +354,7 @@ describe("TimeTrackingBar: stop mod en session, der er afløst (#1333)", () => {
       SESSION_A,
     );
     // Imens skifter fanen til B, som afstemningen ville gøre.
-    act(() =>
+    void act(() =>
       useTimerStore.setState({
         isRunning: true,
         sessionId: SESSION_B,
@@ -450,7 +450,7 @@ describe("TimeTrackingBar: stop mod en session, der er afløst (#1333)", () => {
     await clickStop();
     expect(h.saveModal?.isOpen).toBe(true);
     const startB = Date.now() - 2 * MIN;
-    act(() =>
+    void act(() =>
       useTimerStore.setState({
         isRunning: false,
         sessionId: SESSION_B,

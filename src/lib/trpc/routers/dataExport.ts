@@ -33,6 +33,7 @@ import {
   USER_EXPORT_REQUEST_TYPE,
   ZIP_EXPORT_TYPES,
 } from "@/lib/export/org-export/access";
+import { clientVatTreatmentSql } from "@/lib/invoices/client-vat-treatment";
 import { hashToken, revealToken } from "@/lib/security/token-hash";
 import { dateUpperBound } from "@/lib/time/date-bounds";
 import { encryptSecret } from "@/lib/utils/encryption";
@@ -1135,6 +1136,9 @@ export const dataExportRouter = router({
             dueDate: entry.dueDate ? new Date(entry.dueDate) : null,
             paidDate: entry.paidDate ? new Date(entry.paidDate) : null,
             notes: entry.notes || null,
+            // Fastfrosset fra kunden (#1359) som ved oprettelse, ellers får
+            // en importeret faktura til en EU-kunde 25 % moms på PDF'en.
+            vatTreatment: clientVatTreatmentSql(clientId),
           });
           imported++;
           existingSet.add(entry.invoiceNumber);

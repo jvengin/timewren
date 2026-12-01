@@ -274,7 +274,7 @@ describe("resolveMailBrand og brandUrl", () => {
 });
 
 describe("lifecycle mail recipient checks", () => {
-  const recipient = "account+customer@example.net";
+  const recipient = "account+customer@firma.dk";
   const name = "Example Customer";
   const senders = [
     {

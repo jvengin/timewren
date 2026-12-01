@@ -120,6 +120,16 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # APP_VERSION is X.Y.Z-<sha7> (the tag without "v", plus the short
+      # commit), the same format TimeTrack's release images use. Admin
+      # Settings compares it with the latest release (#1386), and
+      # src/lib/admin/app-version-format.test.ts keeps the two in step.
+      - name: App version
+        id: app-version
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: echo "value=${VERSION#v}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       # Only labels are used here; tags are applied by the merge job.
       - name: Image labels
         id: meta
@@ -149,7 +159,7 @@ jobs:
             BUILD_PROFILE=selfhost
             BETTER_AUTH_SECRET=build-time-placeholder
             DATABASE_URL=postgresql://build:build@localhost:5432/build
-            APP_VERSION=${{ github.sha }}
+            APP_VERSION=${{ steps.app-version.outputs.value }}
           provenance: mode=max
           sbom: true
           outputs: type=image,"name=${{ env.GHCR_IMAGE }}${{ needs.prepare.outputs.hub-enabled == 'true' && format(',{0}', env.DOCKERHUB_IMAGE) || '' }}",push-by-digest=true,name-canonical=true,push=true

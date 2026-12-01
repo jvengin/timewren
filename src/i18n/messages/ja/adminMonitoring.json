@@ -81,9 +81,7 @@
   "cron": {
     "title": "Cronジョブ",
     "refresh": "更新",
-    "never": "なし",
     "badge": {
-      "neverRun": "未実行",
       "silent": "無応答",
       "error": "エラー",
       "partial": "一部成功",

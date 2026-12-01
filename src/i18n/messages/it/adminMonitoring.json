@@ -81,9 +81,7 @@
   "cron": {
     "title": "Job cron",
     "refresh": "Aggiorna",
-    "never": "Mai",
     "badge": {
-      "neverRun": "Mai eseguito",
       "silent": "Silenzioso",
       "error": "Errore",
       "partial": "Parziale",

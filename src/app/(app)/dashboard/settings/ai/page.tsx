@@ -12,6 +12,7 @@ import {
   Loader2,
   Mail,
   RefreshCw,
+  Server,
   Settings2,
   Shield,
   Sparkles,
@@ -20,6 +21,8 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
+import { AutopilotSettingsCard } from "@/components/autopilot/AutopilotSettingsCard";
+import { OrgAISettingsCard } from "@/components/autopilot/OrgAISettingsCard";
 import { useBrand } from "@/components/BrandContext";
 import { PageHeader } from "@/components/dashboard-nav";
 import { trpc } from "@/providers/trpc-provider";
@@ -51,6 +54,22 @@ const AI_PROVIDER_PRESETS = [
     defaultModel: "odin-2",
     dbProvider: "custom" as const,
     badge: true,
+    hasNote: true,
+  },
+  {
+    id: "mistral",
+    icon: Globe,
+    baseUrl: "https://api.mistral.ai/v1/",
+    defaultModel: "mistral-small-latest",
+    dbProvider: "custom" as const,
+    hasNote: true,
+  },
+  {
+    id: "ollama",
+    icon: Server,
+    baseUrl: "http://localhost:11434/v1/",
+    defaultModel: "qwen3:4b",
+    dbProvider: "custom" as const,
     hasNote: true,
   },
   {
@@ -315,6 +334,10 @@ export default function AISettingsPage() {
     <div className="mx-auto max-w-4xl space-y-8">
       {/* Header */}
       <PageHeader title={t("title")} description={t("description")} />
+
+      {/* Samtykke, udbyder og model for hele organisationen (#1355) */}
+      <OrgAISettingsCard />
+      <AutopilotSettingsCard />
 
       {/* AI Status Card */}
       {aiStats && (

@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Nová karta",
-    "enable": "Otevírat TimeTrack na nových kartách",
-    "enableHint": "Když je vypnuto, uvidíš jednoduchou stránku s vyhledávacím polem",
-    "enableHintChrome": "Když je vypnuto, uvidíš vlastní novou kartu Chromu, vždy ve verzi pro Google, i když máš jiný výchozí vyhledávač",
-    "widgetsHint": "Widgety vybereš v nastavení na nové kartě",
-    "activeWidgets": "Aktivní widgety: {count}"
+    "useAsNewTab": "Používat TimeTrack jako novou kartu",
+    "useAsNewTabHint": "Nové karty zobrazí přehled. Prohlížeč požádá o přístup ke kartám a nejdřív krátce uvidíš jeho vlastní stránku.",
+    "permissionDenied": "Bez přístupu ke kartám nemohou nové karty zobrazit přehled."
   },
   "calendar": {
     "title": "Kalendář",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Denní cíl",
     "hours": "Denní cíl v hodinách",
-    "hoursHint": "Používá se v ukazateli denního postupu ve vyskakovacím okně a na nové kartě"
+    "hoursHint": "Používá se v ukazateli denního postupu ve vyskakovacím okně a v přehledu"
   },
   "reminder": {
     "title": "Denní připomenutí",

@@ -23,7 +23,8 @@
     "onboardingFunnel": "Funnel onboardingu",
     "scenarios": "Scénáře",
     "security": "Zabezpečení",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "betaSignups": "Registrace do bety"
   },
   "sections": {
     "insights": "Přehledy",
@@ -91,20 +92,5 @@
     "updated": "Aktualizováno {ago}",
     "auto": "(automatická obnova {seconds} s)",
     "refresh": "Obnovit"
-  },
-  "legacy": {
-    "adminPanel": "Panel správce",
-    "supporterPanel": "Panel podpory",
-    "adminDesc": "Máš plný přístup správce. Všechny akce se zaznamenávají automaticky.",
-    "supporterDesc": "Máš přístup podpory. Můžeš pomáhat uživatelům, ale přístup k citlivým datům je omezený.",
-    "auditActive": "Auditní protokol je aktivní",
-    "tabs": {
-      "overview": "Přehled",
-      "email": "E-mail",
-      "analytics": "Analytika",
-      "finance": "Finance",
-      "traffic": "Návštěvnost",
-      "betaSignups": "Registrace do bety"
-    }
   }
 }

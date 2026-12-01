@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm";
 import { z } from "zod";
 import { st, tr } from "@/i18n/server-text";
-import { getOpenAIForUser, isAIEnabledForUser } from "@/lib/ai/openai";
+import { getAIClient, isAIAvailable } from "@/lib/ai/client";
 import { accountBrand } from "@/lib/auth/account-brand";
 import { DEFAULT_BRAND_KEY } from "@/lib/brands/registry";
 import { db } from "@/lib/db";
@@ -1697,7 +1697,9 @@ export const calendarRouter = router({
     const userId = ctx.session.user.id;
 
     // Check AI availability
-    const aiEnabled = await isAIEnabledForUser(userId);
+    // Kalendertitler er kundedata: kun med org-samtykke (#1355)
+    const aiContext = { userId, orgId: ctx.orgId };
+    const aiEnabled = await isAIAvailable(aiContext);
     if (!aiEnabled) return { available: false, suggestions: [] };
 
     // Get untracked past events (last 24h)
@@ -1709,6 +1711,11 @@ export const calendarRouter = router({
         eq(calendarEvents.userId, userId),
         eq(calendarEvents.isCancelled, false),
         eq(calendarEvents.isAllDay, false),
+        // Kun begivenheder synket i den aktive organisation: samtykket
+        // ovenfor er den organisations, ikke en andens (#1355)
+        ctx.orgId
+          ? eq(calendarEvents.organizationId, ctx.orgId)
+          : isNull(calendarEvents.organizationId),
         lte(calendarEvents.endTime, now),
         gte(calendarEvents.startTime, oneDayAgo),
         sql`${calendarEvents.linkedTimeEntryId} IS NULL`,
@@ -1740,7 +1747,7 @@ export const calendarRouter = router({
       );
 
     try {
-      const { client, model } = await getOpenAIForUser(userId);
+      const aiClient = await getAIClient(aiContext);
 
       const prompt = `Du er en assistent for en dansk freelancer. Baseret på disse kalenderevents, foreslå hvilket projekt de hører til.
 
@@ -1753,14 +1760,13 @@ ${userProjects.map((p) => `- ${p.name} (${p.clientName || "ingen kunde"})`).join
 Svar med JSON array: [{"eventTitle": "...", "projectName": "...", "confidence": 0.0-1.0, "reason": "kort forklaring"}]
 Kun inkluder events du er rimelig sikre på (confidence > 0.5). Svar kun med JSON, ingen markdown.`;
 
-      const completion = await client.chat.completions.create({
-        model,
+      const completion = await aiClient.complete({
         messages: [{ role: "user", content: prompt }],
         temperature: 0.3,
-        max_tokens: 500,
+        maxTokens: 500,
       });
 
-      const raw = completion.choices[0]?.message?.content || "[]";
+      const raw = completion.text || "[]";
       // Extract JSON from response
       const jsonMatch = raw.match(/\[[\s\S]*\]/);
       if (!jsonMatch) return { available: true, suggestions: [] };

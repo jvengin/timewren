@@ -11,7 +11,6 @@ import {
   organizations,
   stabilityFindings,
   timerEvents,
-  users,
 } from "@/lib/db/schema";
 import { parseDbTimestamp } from "@/lib/time/db-timestamp";
 import { adminProcedure, router } from "../../trpc";
@@ -42,33 +41,21 @@ export const adminStabilityRouter = router({
         )
         .limit(input.limit);
 
-      const userIds = [
-        ...new Set(rows.map((r) => r.userId).filter(Boolean)),
-      ] as string[];
+      // Brugeren vises kun som id med link til brugersiden, ikke navn eller
+      // e-mail (#1388), så listen ikke viser persondata i skærmbilleder.
       const orgIds = [
         ...new Set(rows.map((r) => r.organizationId).filter(Boolean)),
       ] as string[];
-      const [userRows, orgRows] = await Promise.all([
-        userIds.length
-          ? ctx.db
-              .select({ id: users.id, name: users.name, email: users.email })
-              .from(users)
-              .where(inArray(users.id, userIds))
-          : Promise.resolve([]),
-        orgIds.length
-          ? ctx.db
-              .select({ id: organizations.id, name: organizations.name })
-              .from(organizations)
-              .where(inArray(organizations.id, orgIds))
-          : Promise.resolve([]),
-      ]);
-      const userById = new Map(userRows.map((u) => [u.id, u]));
+      const orgRows = orgIds.length
+        ? await ctx.db
+            .select({ id: organizations.id, name: organizations.name })
+            .from(organizations)
+            .where(inArray(organizations.id, orgIds))
+        : [];
       const orgById = new Map(orgRows.map((o) => [o.id, o.name]));
 
       return rows.map((r) => ({
         ...r,
-        userName: r.userId ? (userById.get(r.userId)?.name ?? null) : null,
-        userEmail: r.userId ? (userById.get(r.userId)?.email ?? null) : null,
         organizationName: r.organizationId
           ? (orgById.get(r.organizationId) ?? null)
           : null,

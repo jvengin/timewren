@@ -20,6 +20,7 @@ import {
   type PermissionModuleKey,
   resolveModuleAccess,
 } from "@/lib/permissions/role-access";
+import { getAccessibleClientIds } from "@/lib/trpc/routers/clientAccess";
 import { resolveModules } from "@/lib/trpc/routers/enterprise/middleware";
 
 export type RouteGuardResult =
@@ -90,4 +91,25 @@ export async function checkRouteModuleAccess(input: {
   }
 
   return { ok: true, userId, orgId };
+}
+
+/**
+ * Kundeadgangen pr. medlem (som `assertClientAccess` i tRPC's
+ * invoices.getById) til routes, der har slået en faktura op på id: et
+ * begrænset medlem må ikke hente en anden kundes faktura, selv om det
+ * kender id'et. Sand for solobrugere, ejere/admins og organisationer uden
+ * begrænsning, og for fakturaer uden kunde.
+ */
+export async function routeCanAccessClient(input: {
+  userId: string;
+  orgId: string | null;
+  clientId: string | null;
+}): Promise<boolean> {
+  if (!input.orgId || !input.clientId) return true;
+  const accessible = await getAccessibleClientIds(
+    db,
+    input.userId,
+    input.orgId,
+  );
+  return accessible === null || accessible.includes(input.clientId);
 }

@@ -46,7 +46,9 @@
     "onInvoiceUnmark": "{count, plural, one {# of the selected time entries is on an invoice. Credit the invoice or remove the entries from the draft invoice before removing the mark.} other {# of the selected time entries are on an invoice. Credit the invoice or remove the entries from the draft invoice before removing the mark.}}",
     "invalidWeek": "Invalid week",
     "importInvalidDate": "Invalid date: \"{date}\"",
-    "importNoProjectOrClient": "Could not find project \"{project}\" or client \"{client}\""
+    "importNoProjectOrClient": "Could not find project \"{project}\" or client \"{client}\"",
+    "activityTypeArchived": "This activity is archived and can't be selected",
+    "activityTypeNotAllowed": "This activity can't be used on this project"
   },
   "resourcePlan": {
     "needsOrg": "The resource plan requires an organisation",
@@ -116,7 +118,13 @@
   "ai": {
     "noOwnKey": "Set up your own API key under Settings → AI to use AI suggestions.",
     "fillableWithoutAi": "The text could be filled in without AI.",
-    "providerFailed": "Your AI provider could not produce a suggestion. Check the key and model under Settings → AI."
+    "providerFailed": "Your AI provider could not produce a suggestion. Check the key and model under Settings → AI.",
+    "consentRequired": "The organisation has not allowed AI to process its data. An owner or admin can turn it on under Settings → AI.",
+    "notConfigured": "Set up your own API key under Settings → AI to use AI features.",
+    "invalidUrl": "Invalid URL. Use an http or https address.",
+    "httpsRequired": "The address must use HTTPS.",
+    "privateUrl": "The address points to an internal address and cannot be used.",
+    "unresolvable": "The address host name could not be resolved."
   },
   "apiKeys": {
     "notFound": "API key not found",
@@ -305,6 +313,7 @@
     "clientHasNoEmail": "The client has no email address",
     "exportInProgress": "This invoice is already being exported. Try again in a moment.",
     "providerEmailUncertain": "We couldn't confirm that your accounting system sent the invoice. Check the email status in Billy or Dinero and mark the result on the invoice page before you send it again.",
+    "providerZeroVat": "The invoice has reverse charge or export (0% VAT), but Billy and Dinero add VAT from the product's VAT rate. Send the invoice from TimeTrack, or create it as a draft in your accounting system and check the VAT there before you send it.",
     "sendReviewChanged": "The invoice changed after you confirmed it. Open the confirmation again."
   },
   "logbook": {
@@ -795,5 +804,13 @@
   },
   "demo": {
     "notAvailable": "This isn't available in the demo."
+  },
+  "autopilot": {
+    "entryRequired": "An accepted suggestion must point to the entry that was created.",
+    "entryNotFound": "The entry does not exist.",
+    "noOrg": "AI settings need an organisation.",
+    "urlRequired": "A local or OpenAI-compatible server needs a URL.",
+    "noOrgModel": "The organisation has not picked its own AI model.",
+    "keyRequired": "A new provider or address needs a new API key. The saved key is not sent to another server."
   }
 }

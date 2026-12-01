@@ -81,9 +81,7 @@
   "cron": {
     "title": "Cron-ajot",
     "refresh": "Päivitä",
-    "never": "Ei koskaan",
     "badge": {
-      "neverRun": "Ei ajettu",
       "silent": "Hiljainen",
       "error": "Virhe",
       "partial": "Osittain",

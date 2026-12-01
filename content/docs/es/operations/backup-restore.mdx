@@ -5,6 +5,10 @@ description: "Haz copias de la base de datos, del volumen de almacenamiento y de
 
 Tres cosas guardan estado: la base de datos PostgreSQL, el volumen `storage` (archivos subidos, adjuntos y exportaciones de datos) y tu `.env`, sobre todo `ENCRYPTION_KEY`. Los scripts de `scripts/` copian y restauran las tres.
 
+## Estado de las copias en Configuración
+
+Para mostrar la última copia correcta en Admin → Configuración → Instancia, actualiza un archivo marcador separado solo cuando la copia termine correctamente. Por ejemplo, crea el directorio `backup-status` junto al archivo de Compose y ejecuta `scripts/backup.sh && touch backup-status/last-success` desde el directorio del stack. Monta solo el directorio del marcador en el servicio `app` como volumen de solo lectura (`./backup-status:/backup-status:ro`) y define `BACKUP_STATUS_FILE=/backup-status/last-success` en `.env`. Se muestra la fecha de modificación del archivo.
+
 ## Scripts
 
 La [instalación en una línea](/es/docs/install/quick) y [Docker Compose](/es/docs/install/docker-compose) solo crean los archivos del stack, no `scripts/`. En ese caso, descarga primero las herramientas de copia de seguridad en el directorio del stack (el que tiene `docker-compose.yml` y `.env`):

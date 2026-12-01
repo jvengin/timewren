@@ -24,6 +24,7 @@ export function HomeWelcome({
   showSurvey: boolean;
   primaryUse: PrimaryUse | null;
 }) {
+  "use memo";
   const t = useTranslations("home.welcome");
   // Hostens brand (TimeWren på timewren.com), ikke build-brandet.
   const brand = useBrand();

@@ -1,0 +1,60 @@
+---
+title: "Factura electrónica (OIOUBL y Peppol)"
+description: "Descarga una factura emitida como XML Peppol BIS Billing 3.0 u OIOUBL 2.1, con los datos del cliente y las reglas de IVA que necesita una factura electrónica."
+---
+
+Una factura emitida se puede descargar como factura electrónica: un archivo XML que el sistema contable del cliente lee sin que nadie tenga que teclearlo. TimeWren escribe dos formatos:
+
+- **Peppol BIS Billing 3.0**, el estándar europeo. Úsalo para clientes en la UE y para clientes daneses en Nemhandel.
+- **OIOUBL 2.1**, el estándar danés actual, que todavía usan los clientes públicos daneses.
+
+TimeWren no envía el archivo. Lo descargas y lo entregas tú, por ejemplo subiéndolo a tu punto de acceso o al portal del cliente. El envío a través de un punto de acceso Peppol es un paso posterior que aún no está construido.
+
+## Descargar una factura electrónica
+
+1. Abre una factura emitida. Un borrador no puede ser factura electrónica, porque su número no es definitivo.
+2. Elige Factura electrónica (XML) y después Peppol BIS 3 u OIOUBL 2.1.
+
+Si faltan datos, TimeWren no escribe el archivo y te dice qué añadir, por ejemplo tu número CVR o la dirección electrónica del cliente.
+
+Los importes son los mismos que en el PDF: las mismas líneas, el mismo tipo de IVA de la plantilla y el mismo total.
+
+## Lo que necesita la factura electrónica
+
+Los datos de tu empresa (Ajustes, Empresa):
+
+- Una empresa danesa necesita su número CVR. El CVR es también tu dirección Peppol (esquema 0184).
+- Una empresa registrada a efectos de IVA necesita su número de IVA. Para una empresa danesa se deriva del CVR.
+- ID Peppol: solo si tu dirección Peppol no es tu CVR, por ejemplo 9930:DE123456789.
+- Los datos bancarios se añaden como forma de pago cuando están rellenados.
+
+El cliente (Clientes, Editar, Factura electrónica):
+
+- **GLN (número EAN)**: 13 dígitos; el último es un dígito de control. TimeWren rechaza un número con un dígito de control incorrecto. Los clientes públicos daneses reciben facturas en su GLN.
+- **ID Peppol**: por ejemplo 0184:12345678. Solo si el cliente te ha dado uno. Si el esquema tiene un dígito de control (por ejemplo, los números de organización noruegos, suecos y belgas), TimeWren rechaza un número en el que no cuadra.
+- **Referencia del cliente**: un número de pedido o referencia de contacto que pidió el cliente. Sin ella se usa el número de factura.
+- **IVA**: IVA normal, inversión del sujeto pasivo (empresa de la UE) o sin IVA para servicios fuera de la UE.
+
+Para Peppol, el cliente necesita una dirección Peppol: un ID Peppol, un GLN o un número CVR danés. Una dirección de correo no es una dirección Peppol.
+
+## IVA en la factura
+
+El ajuste de IVA del cliente cambia tanto el PDF como la factura electrónica:
+
+- **IVA normal**: el tipo de la plantilla, normalmente el 25 %.
+- **Inversión del sujeto pasivo**: 0 % de IVA y la mención "Reverse charge". Para clientes empresariales de otros países de la UE. Hace falta el número de IVA del cliente con código de país, por ejemplo DE123456789.
+- **Sin IVA, servicio fuera de la UE**: 0 % de IVA y una mención.
+
+Una empresa que no está registrada a efectos de IVA nunca cobra IVA, sea cual sea el ajuste del cliente.
+
+El ajuste se aplica a las facturas nuevas y a los borradores del cliente. Una factura emitida conserva el IVA con el que se emitió, aunque cambies el cliente después, y una nota de crédito abona el mismo IVA que la factura.
+
+## Billy, Dinero y e-conomic
+
+Si la factura también se exportó a Billy, Dinero o e-conomic, el sistema contable puede enviar su propia factura electrónica por Nemhandel. Envía la factura desde un solo sitio, o el cliente la recibirá dos veces. El menú de la factura electrónica avisa cuando la factura se ha exportado.
+
+Billy y Dinero calculan el IVA según sus propios productos. Por eso, una factura con inversión del sujeto pasivo o sin IVA por exportación no se puede enviar por correo a través de Billy o Dinero desde TimeWren. Créala como borrador en el sistema contable, comprueba allí el IVA y envíala desde allí.
+
+## Validación
+
+Las pruebas de TimeWren comprueban el XML contra las reglas oficiales: el esquema UBL 2.1, los schematrons de CEN EN 16931 y Peppol BIS 3 y el schematron OIOUBL de la Agencia Danesa de Empresas.

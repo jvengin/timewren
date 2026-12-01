@@ -425,5 +425,35 @@
     "wasSent": "{provider} har sendt den",
     "notSent": "Den er ikke sendt",
     "resolved": "Mailstatus gemt"
+  },
+  "einvoice": {
+    "button": "E-faktura (XML)",
+    "menuLabel": "Vælg format",
+    "peppol": "Peppol BIS 3",
+    "peppolHint": "EU-standarden, også til Nemhandel",
+    "oioubl": "OIOUBL 2.1",
+    "oioublHint": "Den danske standard, til offentlige kunder",
+    "note": "Filen sendes ikke. Du henter den og sender den selv videre.",
+    "downloaded": "E-faktura hentet",
+    "failed": "E-fakturaen kunne ikke laves",
+    "issuesTitle": "E-fakturaen mangler oplysninger",
+    "issues": {
+      "sellerMissing": "Udfyld dine virksomhedsoplysninger under Indstillinger.",
+      "sellerCvrMissing": "Tilføj dit CVR-nummer under virksomhedsoplysninger.",
+      "sellerCountryUnknown": "Landet i dine virksomhedsoplysninger blev ikke genkendt.",
+      "sellerVatIdMissing": "Tilføj dit momsnummer under virksomhedsoplysninger.",
+      "sellerVatIdInvalid": "Dit momsnummer har ikke den form, dit land kræver. Norge: NO + 9 cifre + MVA. Sverige: SE + 12 cifre.",
+      "sellerCountryUnsupported": "E-faktura kan endnu ikke laves for virksomheder i Grækenland eller Island.",
+      "sellerAddressMissing": "Tilføj vej, postnummer og by under virksomhedsoplysninger.",
+      "sellerEndpointMissing": "Tilføj dit CVR-nummer eller dit Peppol-ID under virksomhedsoplysninger.",
+      "buyerCountryUnknown": "Kundens land blev ikke genkendt. Skriv fx Danmark eller Tyskland.",
+      "buyerEndpointMissing": "Kunden har ingen elektronisk adresse. Tilføj CVR, EAN-nummer eller Peppol-ID på kunden.",
+      "buyerVatIdMissing": "Omvendt betalingspligt kræver kundens momsnummer med landekode, fx DE123456789.",
+      "peppolIdInvalid": "Et Peppol-ID (kundens eller dit eget) er ugyldigt: det skal skrives som 0184:12345678, og kontrolcifferet skal passe.",
+      "glnInvalid": "Kundens EAN-nummer er ikke gyldigt. Tjek de 13 cifre på kunden.",
+      "creditNoteWithoutOriginal": "Kreditnotaen er ikke knyttet til en faktura.",
+      "invoiceIsDraft": "Udsted fakturaen først. En kladde kan ikke blive til en e-faktura."
+    },
+    "exportedNote": "Fakturaen ligger også i {provider}. Sender {provider} den som e-faktura, så send ikke denne fil, ellers får kunden den to gange."
   }
 }

@@ -59,17 +59,19 @@ type JobStatus = "success" | "partial" | "error" | "running" | null;
 function StatusBadge({
   status,
   isSilent,
-  isEverRun,
+  hasRunInWindow,
+  windowDays,
 }: {
   status: JobStatus;
   isSilent: boolean;
-  isEverRun: boolean;
+  hasRunInWindow: boolean;
+  windowDays: number;
 }) {
   const t = useTranslations("adminMonitoring");
-  if (!isEverRun) {
+  if (!hasRunInWindow) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-        {t("cron.badge.neverRun")}
+        {t("cron.badge.noRunInWindow", { days: windowDays })}
       </span>
     );
   }
@@ -118,8 +120,8 @@ function StatusBadge({
 function RunDetailPanel({ jobName }: { jobName: string }) {
   const t = useTranslations("adminMonitoring");
   const locale = useLocale();
-  const { data, isLoading } = trpc.admin.getCronJobRuns.useQuery(
-    { jobName, limit: 25 },
+  const { data, isLoading } = trpc.admin.getCronJobLogs.useQuery(
+    { jobName, limit: 25, runsOnly: true },
     { refetchInterval: REFRESH_INTERVAL },
   );
 
@@ -131,7 +133,7 @@ function RunDetailPanel({ jobName }: { jobName: string }) {
     );
   }
 
-  if (!data || data.length === 0) {
+  if (!data || data.logs.length === 0) {
     return (
       <p className="py-4 text-center text-sm text-gray-400">
         {t("cron.noRows")}
@@ -162,7 +164,7 @@ function RunDetailPanel({ jobName }: { jobName: string }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-          {data.map((run) => (
+          {data.logs.map((run) => (
             <tr
               key={run.id}
               className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
@@ -237,7 +239,11 @@ export default function CronMonitoringPage() {
   const handleRefresh = () => {
     utils.admin.getCronJobsOverview.invalidate();
     if (expandedJob)
-      utils.admin.getCronJobRuns.invalidate({ jobName: expandedJob });
+      utils.admin.getCronJobLogs.invalidate({
+        jobName: expandedJob,
+        limit: 25,
+        runsOnly: true,
+      });
   };
 
   const toggleExpand = (jobName: string) => {
@@ -421,7 +427,8 @@ export default function CronMonitoringPage() {
                         <StatusBadge
                           status={job.lastStatus as JobStatus}
                           isSilent={job.isSilent}
-                          isEverRun={job.isEverRun}
+                          hasRunInWindow={job.hasRunInWindow}
+                          windowDays={job.windowDays}
                         />
                       </td>
 
@@ -439,7 +446,13 @@ export default function CronMonitoringPage() {
 
                       {/* last run */}
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
-                        {relativeTime(job.lastRunAt, locale, t("cron.never"))}
+                        {relativeTime(
+                          job.lastRunAt,
+                          locale,
+                          t("cron.badge.noRunInWindow", {
+                            days: job.windowDays,
+                          }),
+                        )}
                       </td>
 
                       {/* runs 24h */}

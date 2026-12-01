@@ -1,0 +1,60 @@
+---
+title: "E-Rechnung (OIOUBL und Peppol)"
+description: "Eine ausgestellte Rechnung als Peppol BIS Billing 3.0 oder OIOUBL 2.1 XML herunterladen, mit den Kundendaten und Umsatzsteuerregeln, die eine E-Rechnung braucht."
+---
+
+Eine ausgestellte Rechnung lässt sich als E-Rechnung herunterladen: eine XML-Datei, die das Buchhaltungssystem des Kunden ohne Abtippen einliest. TimeWren schreibt zwei Formate:
+
+- **Peppol BIS Billing 3.0**, der europäische Standard. Für Kunden in der EU und für dänische Kunden auf Nemhandel.
+- **OIOUBL 2.1**, der aktuelle dänische Standard, den dänische öffentliche Auftraggeber noch nutzen.
+
+TimeWren versendet die Datei nicht. Du lädst sie herunter und gibst sie selbst weiter, zum Beispiel über deinen Access Point oder das Portal des Kunden. Der Versand über einen Peppol Access Point ist ein späterer Schritt und noch nicht gebaut.
+
+## E-Rechnung herunterladen
+
+1. Öffne eine ausgestellte Rechnung. Ein Entwurf kann keine E-Rechnung werden, weil seine Nummer nicht endgültig ist.
+2. Wähle E-Rechnung (XML) und dann Peppol BIS 3 oder OIOUBL 2.1.
+
+Fehlen Angaben, schreibt TimeWren keine Datei, sondern nennt, was fehlt, zum Beispiel deine CVR-Nummer oder die elektronische Adresse des Kunden.
+
+Die Beträge entsprechen dem PDF: dieselben Positionen, derselbe Steuersatz aus der Rechnungsvorlage und dieselbe Summe.
+
+## Was die E-Rechnung braucht
+
+Deine Firmendaten (Einstellungen, Unternehmen):
+
+- Ein dänisches Unternehmen braucht seine CVR-Nummer. Sie ist zugleich deine Peppol-Adresse (Schema 0184).
+- Ein umsatzsteuerpflichtiges Unternehmen braucht seine USt-IdNr. Für dänische Unternehmen wird sie aus der CVR-Nummer abgeleitet.
+- Peppol-ID: nur wenn deine Peppol-Adresse nicht die CVR-Nummer ist, zum Beispiel 9930:DE123456789.
+- Bankdaten werden als Zahlungsart übernommen, wenn sie ausgefüllt sind.
+
+Der Kunde (Kunden, Bearbeiten, E-Rechnung):
+
+- **GLN (EAN-Nummer)**: 13 Ziffern, die letzte ist eine Prüfziffer. TimeWren lehnt eine Nummer mit falscher Prüfziffer ab. Dänische öffentliche Auftraggeber empfangen Rechnungen über ihre GLN.
+- **Peppol-ID**: zum Beispiel 0184:12345678. Nur wenn der Kunde eine angegeben hat. Hat das Schema eine Prüfziffer (zum Beispiel norwegische, schwedische und belgische Organisationsnummern), lehnt TimeWren eine Nummer ab, bei der sie nicht stimmt.
+- **Referenz des Kunden**: eine Bestellnummer oder Ansprechpartner-Referenz. Ohne sie wird die Rechnungsnummer verwendet.
+- **Umsatzsteuer**: normale Umsatzsteuer, Reverse Charge (EU-Unternehmen) oder keine Umsatzsteuer bei Leistungen außerhalb der EU.
+
+Für Peppol braucht der Kunde eine Peppol-Adresse: eine Peppol-ID, eine GLN oder eine dänische CVR-Nummer. Eine E-Mail-Adresse ist keine Peppol-Adresse.
+
+## Umsatzsteuer auf der Rechnung
+
+Die Einstellung am Kunden ändert PDF und E-Rechnung gleichermaßen:
+
+- **Normale Umsatzsteuer**: der Satz der Vorlage, meist 25 %.
+- **Reverse Charge**: 0 % und der Vermerk "Reverse charge". Für Geschäftskunden in anderen EU-Ländern. Die USt-IdNr. des Kunden mit Länderkennung ist Pflicht, zum Beispiel DE123456789.
+- **Keine Umsatzsteuer, Leistung außerhalb der EU**: 0 % und ein Vermerk.
+
+Ein nicht umsatzsteuerpflichtiges Unternehmen berechnet nie Umsatzsteuer, egal was am Kunden eingestellt ist.
+
+Die Einstellung gilt für neue Rechnungen und die Entwürfe des Kunden. Eine ausgestellte Rechnung behält die Umsatzsteuer, mit der sie ausgestellt wurde, auch wenn du den Kunden später änderst, und eine Gutschrift schreibt dieselbe Umsatzsteuer gut wie die Rechnung.
+
+## Billy, Dinero und e-conomic
+
+Wurde die Rechnung auch nach Billy, Dinero oder e-conomic exportiert, kann das Buchhaltungssystem eine eigene E-Rechnung über Nemhandel senden. Versende die Rechnung nur an einer Stelle, sonst erhält der Kunde sie doppelt. Das Menü der E-Rechnung warnt, wenn die Rechnung exportiert wurde.
+
+Billy und Dinero berechnen die Umsatzsteuer nach ihren eigenen Produkten. Eine Rechnung mit Reverse Charge oder ohne Umsatzsteuer beim Export kann deshalb nicht aus TimeWren per E-Mail über Billy oder Dinero versendet werden. Lege sie als Entwurf im Buchhaltungssystem an, prüfe dort die Umsatzsteuer und versende sie von dort.
+
+## Validierung
+
+Die XML wird in den Tests von TimeWren gegen die offiziellen Regeln geprüft: das UBL-2.1-Schema, die Schematrons für CEN EN 16931 und Peppol BIS 3 und das OIOUBL-Schematron der dänischen Erhvervsstyrelsen.

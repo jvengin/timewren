@@ -24,20 +24,20 @@ function gmailContentScript(outDir: string): Plugin {
             {
               find: /^\.\/catalog-modules$/,
               replacement: resolve(
-                __dirname,
+                import.meta.dirname,
                 "src/i18n/catalog-modules.gmail.ts",
               ),
             },
-            { find: "@", replacement: resolve(__dirname, "src") },
+            { find: "@", replacement: resolve(import.meta.dirname, "src") },
           ],
         },
         build: {
           outDir,
           emptyOutDir: false,
           sourcemap: false,
-          minify: "esbuild",
+          minify: true,
           lib: {
-            entry: resolve(__dirname, "src/content/gmail.ts"),
+            entry: resolve(import.meta.dirname, "src/content/gmail.ts"),
             formats: ["iife"],
             name: "TimeTrackGmail",
             fileName: () => "gmail.js",
@@ -56,7 +56,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       react(),
-      gmailContentScript(resolve(__dirname, outDir)),
+      gmailContentScript(resolve(import.meta.dirname, outDir)),
       viteStaticCopy({
         targets: [
           {
@@ -64,10 +64,8 @@ export default defineConfig(({ mode }) => {
             dest: ".",
             rename: "manifest.json",
           },
-          {
-            src: "public/icons/*",
-            dest: "icons",
-          },
+          // public/icons reaches dist/icons through Vite's publicDir; no copy
+          // target here (vite-plugin-static-copy 4 keeps the source path).
           {
             src: "_locales",
             dest: ".",
@@ -80,12 +78,12 @@ export default defineConfig(({ mode }) => {
       outDir,
       emptyOutDir: true,
       sourcemap: false,
-      minify: "esbuild",
-      rollupOptions: {
+      minify: true,
+      rolldownOptions: {
         input: {
-          popup: resolve(__dirname, "popup.html"),
-          newtab: resolve(__dirname, "newtab.html"),
-          background: resolve(__dirname, "src/background/index.ts"),
+          popup: resolve(import.meta.dirname, "popup.html"),
+          newtab: resolve(import.meta.dirname, "newtab.html"),
+          background: resolve(import.meta.dirname, "src/background/index.ts"),
         },
         output: {
           entryFileNames: "[name].js",
@@ -96,7 +94,7 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        "@": resolve(__dirname, "src"),
+        "@": resolve(import.meta.dirname, "src"),
       },
     },
   };

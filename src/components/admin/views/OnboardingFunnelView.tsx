@@ -7,8 +7,12 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AdminFunnel } from "@/components/admin";
-import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
+import {
+  useAdminBrandFilter,
+  useIncludeTestAccounts,
+} from "@/components/admin/TestAccountFilter";
 import { trpc } from "@/providers/trpc-provider";
 
 function formatPercent(n: number): string {
@@ -16,9 +20,12 @@ function formatPercent(n: number): string {
 }
 
 export function OnboardingFunnelView() {
+  const t = useTranslations("adminShell.funnel");
   const includeTestAccounts = useIncludeTestAccounts();
+  const brand = useAdminBrandFilter();
   const { data: funnel, isLoading } = trpc.admin.getOnboardingFunnel.useQuery({
     includeTestAccounts,
+    brand,
   });
 
   const conversions = funnel
@@ -169,6 +176,9 @@ export function OnboardingFunnelView() {
             })}
           </tbody>
         </table>
+        <p className="border-t border-gray-100 px-4 py-2 text-xs text-gray-500">
+          {t("activatedHint")}
+        </p>
       </div>
     </div>
   );

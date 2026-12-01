@@ -18,11 +18,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { AdminTableColumn } from "@/components/admin";
 import { AdminTable } from "@/components/admin";
+import { useAdminContext } from "@/components/admin/AdminContext";
 import { BulkBanDomainModal } from "@/components/admin/BulkBanDomainModal";
 import { BulkEmailModal } from "@/components/admin/BulkEmailModal";
 import { BulkRoleChangeModal } from "@/components/admin/BulkRoleChangeModal";
 import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
-import { UserHealthScore } from "@/components/admin/UserHealthScore";
+import { UserHealthBadge } from "@/components/admin/UserHealthScore";
 import { FoundingTierBadge } from "@/components/ui/FoundingTierBadge";
 import { toIntlLocale } from "@/i18n/format-locale";
 import { trpc } from "@/providers/trpc-provider";
@@ -97,6 +98,7 @@ export default function AdminUsersPage() {
   const t = useTranslations("adminUsers");
   const locale = useLocale();
   const searchParams = useSearchParams();
+  const isAdmin = useAdminContext().role === "admin";
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [segment, setSegment] = useState<Segment>(undefined);
@@ -124,6 +126,19 @@ export default function AdminUsersPage() {
     sortBy,
     sortDir,
   });
+
+  // One request for the health badges of the whole page (#1370)
+  const pageUserIds = (data?.users ?? []).map((u) => u.id);
+  const { data: healthScores, isSuccess: healthLoaded } =
+    trpc.admin.getUserHealthScores.useQuery(
+      { userIds: pageUserIds },
+      { enabled: pageUserIds.length > 0 },
+    );
+  const healthByUser = new Map(
+    (healthScores ?? []).map((h) => [h.userId, h] as const),
+  );
+  const healthFor = (userId: string) =>
+    healthByUser.get(userId) ?? (healthLoaded ? null : undefined);
 
   const bulkFlagMutation = trpc.admin.bulkFlagUsers.useMutation({
     onSuccess: (result) => {
@@ -237,7 +252,7 @@ export default function AdminUsersPage() {
     {
       key: "health",
       header: t("list.columns.health"),
-      render: (u) => <UserHealthScore userId={u.id} variant="badge" />,
+      render: (u) => <UserHealthBadge health={healthFor(u.id)} />,
     },
     {
       key: "clients",
@@ -413,7 +428,7 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      {selectedIds.size > 0 && (
+      {isAdmin && selectedIds.size > 0 && (
         <div className="flex items-center gap-3 rounded-lg border border-brand-200 bg-brand-50 p-3 flex-wrap">
           <span className="text-sm font-medium text-brand-700">
             {t("list.selected", { count: selectedIds.size })}
@@ -486,8 +501,10 @@ export default function AdminUsersPage() {
         emptyIcon={Users}
         emptyMessage={t("list.empty")}
         rowKey={(row) => row.id}
-        selectedIds={selectedIds}
-        onSelectChange={setSelectedIds}
+        // Every bulk action is admin-only on the server; supporters get no
+        // selection instead of buttons that fail with 403.
+        selectedIds={isAdmin ? selectedIds : undefined}
+        onSelectChange={isAdmin ? setSelectedIds : undefined}
       />
 
       {/* Bulk action modals */}

@@ -81,9 +81,7 @@
   "cron": {
     "title": "Cron işleri",
     "refresh": "Yenile",
-    "never": "Hiç",
     "badge": {
-      "neverRun": "Hiç çalışmadı",
       "silent": "Sessiz",
       "error": "Hata",
       "partial": "Kısmi",

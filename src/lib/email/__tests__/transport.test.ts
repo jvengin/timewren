@@ -14,11 +14,12 @@ const {
   resetMailTransportForTests,
   sendMail,
   toSmtpMessage,
+  withoutUndeliverable,
 } = await import("../transport");
 
 const payload = {
   from: "TimeTrack <noreply@example.com>",
-  to: "kunde@example.com",
+  to: "kunde@firma.dk",
   subject: "Hej",
   html: "<p>Hej</p>",
   text: "Hej",
@@ -209,7 +210,7 @@ describe("demo-tilstand (DEMO_MODE=1)", () => {
     expect(info).toHaveBeenCalledTimes(3);
     // Ingen modtager eller emne i loggen
     for (const call of info.mock.calls) {
-      expect(String(call[0])).not.toContain("kunde@example.com");
+      expect(String(call[0])).not.toContain("kunde@firma.dk");
       expect(String(call[0])).not.toContain("Hej");
     }
   });
@@ -217,5 +218,47 @@ describe("demo-tilstand (DEMO_MODE=1)", () => {
   it("melder mail tilgængelig, så flows (fx send faktura) gennemføres uden mail", () => {
     expect(isMailAvailable({ DEMO_MODE: "1" } as never)).toBe(true);
     expect(isMailTransportConfigured({ DEMO_MODE: "1" } as never)).toBe(false);
+  });
+});
+
+describe("sendMail til testadresser", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const resendEnv = { RESEND_API_KEY: "re_x" } as never;
+
+  it("sender intet, når alle modtagere er testadresser", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const deliver = vi.fn();
+    for (const to of [
+      "probe+8f3k2@example.com",
+      ["Demo <demo@timetrack.dk>", "owner@seeded-org.demo"],
+      "idor@mail-test.example",
+    ]) {
+      const res = await sendMail({ ...payload, to }, deliver, resendEnv);
+      expect(res.error).toBeNull();
+      expect(res.data?.id).toMatch(/^test-/);
+    }
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it("sender kun til de rigtige modtagere, når listen er blandet", async () => {
+    const deliver = vi
+      .fn()
+      .mockResolvedValue({ data: { id: "r" }, error: null });
+    await sendMail(
+      {
+        ...payload,
+        to: ["kunde@firma.dk", "demo@timetrack.dk"],
+        cc: ["x@example.org"],
+      },
+      deliver,
+      resendEnv,
+    );
+    expect(deliver).toHaveBeenCalledWith(
+      expect.objectContaining({ to: ["kunde@firma.dk"], cc: [] }),
+    );
+  });
+
+  it("rører ikke en mail uden testadresser", () => {
+    expect(withoutUndeliverable(payload)).toBe(payload);
   });
 });

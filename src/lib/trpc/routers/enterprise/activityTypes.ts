@@ -2,11 +2,18 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { st, tr } from "@/i18n/server-text";
+import {
+  archiveActivityType,
+  assertActiveOrgActivityTypes,
+  createActivityType,
+  reorderActivityTypes,
+  replaceProjectActivityTypes,
+  updateActivityType,
+} from "@/lib/activity-types/service";
 import type { db as dbClient } from "@/lib/db";
-import { isUniqueViolation } from "@/lib/db/pg-errors";
 import { activityTypes, projectActivityTypes, projects } from "@/lib/db/schema";
 import { ensureDefaultActivityTypes } from "@/lib/enterprise/activity-types";
-import { auditDiff, logOrgAudit, pickAuditFields } from "@/lib/org-audit";
+import { logOrgAudit } from "@/lib/org-audit";
 import { router } from "../../trpc";
 import {
   orgAdminProcedure,
@@ -25,35 +32,6 @@ const colorString = z
   .regex(/^#[0-9a-fA-F]{6}$/, { error: () => st("zod.invalidColor") });
 const payrollCodeString = z.string().trim().max(50).nullable();
 
-const ACTIVITY_AUDIT_FIELDS = [
-  "name",
-  "color",
-  "payrollCode",
-  "isDefault",
-  "isArchived",
-  "defaultBillable",
-] as const;
-
-async function assertOrgActivityType(
-  db: typeof dbClient,
-  orgId: string,
-  id: string,
-) {
-  const type = await db.query.activityTypes.findFirst({
-    where: and(
-      eq(activityTypes.id, id),
-      eq(activityTypes.organizationId, orgId),
-    ),
-  });
-  if (!type) {
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: await tr("serverErrors", "enterprise.activityTypeNotInOrg"),
-    });
-  }
-  return type;
-}
-
 async function assertOrgProject(
   db: typeof dbClient,
   orgId: string,
@@ -70,16 +48,6 @@ async function assertOrgProject(
     });
   }
   return project;
-}
-
-function rethrowDuplicateName(err: unknown): never {
-  if (isUniqueViolation(err)) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: st("enterprise.activityTypeNameExists"),
-    });
-  }
-  throw err;
 }
 
 export const enterpriseActivityTypesRouter = router({
@@ -128,53 +96,9 @@ export const enterpriseActivityTypesRouter = router({
         defaultBillable: z.boolean().nullable().default(null),
       }),
     )
-    .mutation(async ({ ctx, input }) => {
-      const existing = await ctx.db.query.activityTypes.findMany({
-        where: eq(activityTypes.organizationId, ctx.orgId),
-        columns: { sortOrder: true },
-      });
-      const sortOrder =
-        existing.length > 0
-          ? Math.max(...existing.map((t) => t.sortOrder)) + 1
-          : 0;
-      try {
-        return await ctx.db.transaction(async (tx) => {
-          if (input.isDefault) {
-            await tx
-              .update(activityTypes)
-              .set({ isDefault: false })
-              .where(eq(activityTypes.organizationId, ctx.orgId));
-          }
-          const [created] = await tx
-            .insert(activityTypes)
-            .values({
-              organizationId: ctx.orgId,
-              name: input.name,
-              color: input.color,
-              payrollCode: input.payrollCode || null,
-              isDefault: input.isDefault,
-              defaultBillable: input.defaultBillable,
-              sortOrder,
-            })
-            .returning();
-          await logOrgAudit(
-            tx,
-            ctx.orgId,
-            ctx.session.user.id,
-            "activity_type_created",
-            {
-              metadata: {
-                activityTypeId: created.id,
-                ...pickAuditFields(created, ACTIVITY_AUDIT_FIELDS),
-              },
-            },
-          );
-          return created;
-        });
-      } catch (err) {
-        rethrowDuplicateName(err);
-      }
-    }),
+    .mutation(({ ctx, input }) =>
+      createActivityType(ctx.db, ctx.orgId, ctx.session.user.id, input),
+    ),
 
   /** updateActivityType — navn/farve/lønart/standard/arkiveret/fakturerbar. */
   updateActivityType: orgAdminProcedure
@@ -189,63 +113,9 @@ export const enterpriseActivityTypesRouter = router({
         defaultBillable: z.boolean().nullable().optional(),
       }),
     )
-    .mutation(async ({ ctx, input }) => {
-      const before = await assertOrgActivityType(ctx.db, ctx.orgId, input.id);
-      const { id, ...patch } = input;
-      try {
-        return await ctx.db.transaction(async (tx) => {
-          if (patch.isDefault === true) {
-            await tx
-              .update(activityTypes)
-              .set({ isDefault: false })
-              .where(eq(activityTypes.organizationId, ctx.orgId));
-          }
-          const [updated] = await tx
-            .update(activityTypes)
-            .set({
-              ...(patch.name !== undefined ? { name: patch.name } : {}),
-              ...(patch.color !== undefined ? { color: patch.color } : {}),
-              ...(patch.payrollCode !== undefined
-                ? { payrollCode: patch.payrollCode || null }
-                : {}),
-              ...(patch.isDefault !== undefined
-                ? { isDefault: patch.isDefault }
-                : {}),
-              ...(patch.isArchived !== undefined
-                ? { isArchived: patch.isArchived }
-                : {}),
-              ...(patch.defaultBillable !== undefined
-                ? { defaultBillable: patch.defaultBillable }
-                : {}),
-            })
-            .where(
-              and(
-                eq(activityTypes.id, id),
-                eq(activityTypes.organizationId, ctx.orgId),
-              ),
-            )
-            .returning();
-          const diff = auditDiff(
-            pickAuditFields(before, ACTIVITY_AUDIT_FIELDS),
-            pickAuditFields(updated, ACTIVITY_AUDIT_FIELDS),
-          );
-          if (Object.keys(diff).length > 0) {
-            await logOrgAudit(
-              tx,
-              ctx.orgId,
-              ctx.session.user.id,
-              diff.isArchived?.to === true
-                ? "activity_type_archived"
-                : "activity_type_updated",
-              { metadata: { activityTypeId: id, name: updated.name, diff } },
-            );
-          }
-          return updated;
-        });
-      } catch (err) {
-        rethrowDuplicateName(err);
-      }
-    }),
+    .mutation(({ ctx, input }) =>
+      updateActivityType(ctx.db, ctx.orgId, ctx.session.user.id, input),
+    ),
 
   /**
    * archiveActivityType — arkivér (aldrig slet: poster peger på typen og
@@ -254,61 +124,16 @@ export const enterpriseActivityTypesRouter = router({
    */
   archiveActivityType: orgAdminProcedure
     .input(z.object({ id: z.string().uuid() }))
-    .mutation(async ({ ctx, input }) => {
-      const type = await assertOrgActivityType(ctx.db, ctx.orgId, input.id);
-      await ctx.db.transaction(async (tx) => {
-        await tx
-          .update(activityTypes)
-          .set({ isArchived: true, isDefault: false })
-          .where(
-            and(
-              eq(activityTypes.id, input.id),
-              eq(activityTypes.organizationId, ctx.orgId),
-            ),
-          );
-        await tx
-          .delete(projectActivityTypes)
-          .where(eq(projectActivityTypes.activityTypeId, input.id));
-        if (!type.isArchived) {
-          await logOrgAudit(
-            tx,
-            ctx.orgId,
-            ctx.session.user.id,
-            "activity_type_archived",
-            { metadata: { activityTypeId: input.id, name: type.name } },
-          );
-        }
-      });
-      return { id: input.id, archived: true };
-    }),
+    .mutation(({ ctx, input }) =>
+      archiveActivityType(ctx.db, ctx.orgId, ctx.session.user.id, input.id),
+    ),
 
   /** reorderActivityTypes — ny rækkefølge (alle org'ens ikke-arkiverede id'er). */
   reorderActivityTypes: orgAdminProcedure
     .input(z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }))
-    .mutation(async ({ ctx, input }) => {
-      const own = await ctx.db.query.activityTypes.findMany({
-        where: and(
-          eq(activityTypes.organizationId, ctx.orgId),
-          inArray(activityTypes.id, input.ids),
-        ),
-        columns: { id: true },
-      });
-      if (own.length !== new Set(input.ids).size) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: await tr("serverErrors", "enterprise.activityTypesNotInOrg"),
-        });
-      }
-      await ctx.db.transaction(async (tx) => {
-        for (const [index, id] of input.ids.entries()) {
-          await tx
-            .update(activityTypes)
-            .set({ sortOrder: index })
-            .where(eq(activityTypes.id, id));
-        }
-      });
-      return { count: input.ids.length };
-    }),
+    .mutation(({ ctx, input }) =>
+      reorderActivityTypes(ctx.db, ctx.orgId, input.ids),
+    ),
 
   /** listProjectActivityTypes — tilladte aktiviteter på et projekt (tom = alle). */
   listProjectActivityTypes: orgManagerProcedure
@@ -395,54 +220,3 @@ export const enterpriseActivityTypesRouter = router({
       return { projects: projectIds.length, count: wanted.length };
     }),
 });
-
-/** Dedupliker og kræv at alle id'er er org'ens aktive aktivitetstyper. */
-async function assertActiveOrgActivityTypes(
-  db: typeof dbClient,
-  orgId: string,
-  ids: readonly string[],
-): Promise<string[]> {
-  const wanted = Array.from(new Set(ids));
-  if (wanted.length === 0) return wanted;
-  const own = await db.query.activityTypes.findMany({
-    where: and(
-      eq(activityTypes.organizationId, orgId),
-      eq(activityTypes.isArchived, false),
-      inArray(activityTypes.id, wanted),
-    ),
-    columns: { id: true },
-  });
-  if (own.length !== wanted.length) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: await tr("serverErrors", "enterprise.activityTypesUnknown"),
-    });
-  }
-  return wanted;
-}
-
-/** Erstat tilladt-listen atomisk på et eller flere (org-verificerede) projekter. */
-async function replaceProjectActivityTypes(
-  db: typeof dbClient,
-  projectIds: readonly string[],
-  activityTypeIds: readonly string[],
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    await tx
-      .delete(projectActivityTypes)
-      .where(inArray(projectActivityTypes.projectId, [...projectIds]));
-    if (activityTypeIds.length > 0) {
-      await tx
-        .insert(projectActivityTypes)
-        .values(
-          projectIds.flatMap((projectId) =>
-            activityTypeIds.map((activityTypeId) => ({
-              projectId,
-              activityTypeId,
-            })),
-          ),
-        )
-        .onConflictDoNothing();
-    }
-  });
-}

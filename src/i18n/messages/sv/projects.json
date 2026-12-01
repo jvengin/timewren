@@ -35,7 +35,6 @@
     "saveFailed": "Kunde inte spara aktiviteterna",
     "title": "Tillåtna aktiviteter",
     "description": "Anställda registrerar tid per aktivitet under projektet i tidrapporten. Välj ingen för att tillåta alla organisationens aktivitetstyper.",
-    "none": "Organisationen har inga aktivitetstyper ännu. Skapa dem under Enterprise → Inställningar.",
     "saving": "Sparar…",
     "save": "Spara aktiviteter",
     "allAllowedHint": "Alla aktivitetstyper är tillåtna",

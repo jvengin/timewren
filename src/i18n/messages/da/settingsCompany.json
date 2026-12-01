@@ -58,5 +58,8 @@
   "dayOffTitle": "Helligdage og firmafridage",
   "dayOffDescription": "Gælder for alle i organisationen. Fridagene trækkes fra arbejdstiden i dækningsgrad, belægningsgrad, normtid og flex, og helligdage trækker ikke fra ferien.",
   "fromInvoiceHint": "Udfyld mindst virksomhedsnavn og e-mail. Alt gemmes automatisk, så du kan gå tilbage til fakturaen, når du er klar.",
-  "backToInvoice": "Tilbage til fakturaen"
+  "backToInvoice": "Tilbage til fakturaen",
+  "peppolId": "Peppol-ID (e-faktura)",
+  "peppolIdHint": "Kun hvis din Peppol-adresse ikke er dit CVR-nummer. Fx 0184:12345678 eller 0088 + EAN-nummer.",
+  "peppolIdInvalid": "Skriv Peppol-ID'et som 0184:12345678, og tjek nummeret: kontrolcifferet passer ikke, eller ordningen findes ikke i Peppol"
 }

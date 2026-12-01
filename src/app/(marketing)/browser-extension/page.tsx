@@ -295,14 +295,24 @@ export default function BrowserExtensionPage() {
 
           {/* Flere features */}
           <div className="mt-14 grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200/60 bg-white p-6 shadow-sm">
+            <div
+              id="ny-fane"
+              className="scroll-mt-24 rounded-2xl border border-slate-200/60 bg-white p-6 shadow-sm"
+            >
               <Command className="mb-4 h-8 w-8 text-brand-600" />
               <h3 className="text-xl font-semibold text-slate-900">
-                New Tab dashboard
+                Oversigt med dagens tal
               </h3>
               <p className="mt-2 text-slate-600">
-                Brug TimeTrack som ny fane-side med widgets for dagens timer,
-                aktive klippekort og seneste registreringer.
+                Dagens timer, aktive klippekort og seneste registreringer samlet
+                på én side. Åbn den fra knappen Oversigt i popup&apos;en.
+              </p>
+              <p className="mt-2 text-slate-600">
+                Udvidelsen rører ikke din nye fane. Vil du have oversigten på
+                nye faner i Chrome, kommer den som en lille udvidelse for sig,{" "}
+                <strong>TimeTrack Ny fane</strong>. Den er ikke udgivet endnu. I
+                Firefox slår du &quot;Brug TimeTrack som ny fane&quot; til i
+                indstillingerne.
               </p>
             </div>
 
@@ -318,15 +328,15 @@ export default function BrowserExtensionPage() {
             </div>
           </div>
 
-          {/* New Tab screenshot */}
+          {/* Oversigt screenshot */}
           <div className="mt-14">
             <h3 className="mb-6 text-center text-2xl font-bold text-slate-900">
-              New Tab: dit daglige overblik
+              Oversigten: dit daglige overblik
             </h3>
             <div className="mx-auto max-w-4xl">
               <AppScreenshot
                 src="/screenshots/extension/newtab.png"
-                alt="TimeTrack New Tab dashboard: dagens timer, klippekort og seneste registreringer"
+                alt="TimeTrack-udvidelsens oversigt: dagens timer, klippekort og seneste registreringer"
               />
             </div>
           </div>

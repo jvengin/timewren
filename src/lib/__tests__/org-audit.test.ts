@@ -102,6 +102,7 @@ describe("audit-kategorier", () => {
       "admin_impersonation_started",
       "mcp_app_connected",
       "mcp_app_revoked",
+      "ai_settings_updated",
     ]);
     expect(actionsInCategory("members")).toContain("member_auto_joined");
     expect(actionsInCategory("settings")).toContain("dpa_accepted");

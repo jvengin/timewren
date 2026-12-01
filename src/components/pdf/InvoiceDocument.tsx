@@ -65,7 +65,7 @@ export function InvoiceDocument({
     template?.primaryColor || DEFAULT_INVOICE_PRIMARY_COLOR,
   );
   const c = theme.colors;
-  const { currency, vatRate, showVat, subtotal, vatAmount, total } =
+  const { currency, vatRate, showVat, subtotal, vatAmount, total, vatNote } =
     invoicePdfTotals({
       invoice,
       companyProfile,
@@ -349,6 +349,15 @@ export function InvoiceDocument({
                   </TableRow>
                 </TableFooter>
               </Table>
+              {vatNote && (
+                <Text variant="xs" color={c.mutedForeground}>
+                  {t(
+                    vatNote === "reverseCharge"
+                      ? "vatNoteReverseCharge"
+                      : "vatNoteExport",
+                  )}
+                </Text>
+              )}
             </View>
           </View>
 

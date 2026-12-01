@@ -17,7 +17,14 @@
     "save": "Save settings",
     "saved": "Notification settings saved",
     "testSent": "Test message sent to Discord",
-    "webhookRequired": "Enter a Discord webhook URL first"
+    "webhookRequired": "Enter a Discord webhook URL first",
+    "webhookConfigured": "Saved: {masked}",
+    "webhookFromEnv": "From ADMIN_DISCORD_WEBHOOK_URL: {masked}",
+    "webhookReplacePlaceholder": "Paste a new URL to replace the saved one",
+    "webhookRemove": "Remove",
+    "webhookUndo": "Undo",
+    "webhookRemoving": "The saved webhook is removed when you save.",
+    "webhookInvalid": "Only webhooks from discord.com or discordapp.com"
   },
   "events": {
     "notify_signup": {
@@ -100,5 +107,62 @@
     "delete": "Delete",
     "created": "Changelog created",
     "deleted": "Changelog deleted"
+  },
+  "instance": {
+    "operations": {
+      "loading": "Loading instance operations…",
+      "unavailable": "Instance operations are unavailable.",
+      "mailTitle": "Test mail",
+      "mailHint": "Sends a test message to your own account email.",
+      "mailUnavailable": "Test mail is unavailable for this account or mail configuration.",
+      "sendMail": "Send test mail",
+      "sending": "Sending…",
+      "mailSent": "The mail provider accepted your test message.",
+      "mailFailed": "Test mail could not be sent.",
+      "mailRateLimited": "Too many test messages. Try again in a minute.",
+      "mailSubject": "{brand} test mail",
+      "mailBody": "Your instance sent this message to test its email configuration.",
+      "openSettings": "Open instance settings",
+      "updateTitle": "Release check",
+      "updateLocked": "Turned off by the server configuration.",
+      "updateNotApplicable": "Not relevant here. The check compares with TimeWren releases and only runs on self-hosted TimeWren installations.",
+      "updateOff": "Update checks are off.",
+      "releaseUnavailable": "The latest release could not be retrieved.",
+      "disable": "Turn off update checks",
+      "enable": "Turn on update checks",
+      "updateSaveFailed": "The update check setting could not be saved.",
+      "release": {
+        "available": "Version {version} is available.",
+        "current": "You are running the latest release ({version}).",
+        "ahead": "Your version is newer than the latest release ({version}).",
+        "unknown": "Latest release: {version}. This build has no comparable release version."
+      },
+      "backupTitle": "Last backup",
+      "backupUnavailable": "No backup timestamp could be read.",
+      "backupOff": "Backup status is not configured."
+    },
+    "title": "Instance",
+    "description": "Version and which services this installation has set up",
+    "version": "Version",
+    "unknownVersion": "unknown (APP_VERSION is not set)",
+    "demo": "Demo mode",
+    "on": "On",
+    "off": "Off",
+    "mail": {
+      "label": "Sending mail",
+      "hint": "Without SMTP or Resend, users get no mail"
+    },
+    "billing": {
+      "label": "Billing",
+      "hint": "Off = no plans, trials or limits"
+    },
+    "marketing": {
+      "label": "Marketing pages",
+      "hint": "Public home page, pricing and roadmap"
+    },
+    "analytics": {
+      "label": "Traffic analytics",
+      "hint": "Plausible numbers under Analytics"
+    }
   }
 }

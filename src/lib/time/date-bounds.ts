@@ -9,6 +9,8 @@
 
 import { type AnyColumn, and, gte, lt, lte, type SQL, sql } from "drizzle-orm";
 
+import { z } from "zod";
+
 import { copenhagenDayStart } from "./copenhagen";
 
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,3 +78,26 @@ export function copenhagenDateRange(
     lt(column, copenhagenDayStart(until)),
   );
 }
+
+/**
+ * Eksklusiv øvre grænse på et fuldt ISO-tidsstempel (med offset). Strengen
+ * sendes uændret til PostgreSQL og omregnes dér til UTC-vægur, så
+ * mikrosekunder bevares: `new Date()` ville afkorte "…59.999900Z" til
+ * "…59.999Z" og tabe en post på "…59.999500Z" (#1357).
+ */
+export function beforeInstant(column: AnyColumn, isoInstant: string): SQL {
+  return sql`${column} < (${isoInstant}::timestamptz AT TIME ZONE 'UTC')`;
+}
+
+/**
+ * Højst 6 decimaler på sekunderne. PostgreSQL gemmer mikrosekunder og
+ * afrunder resten, så "…59.9999996Z" ville blive til næste hele sekund og
+ * tage en post på præcis den grænse med i et eksklusivt interval.
+ */
+const AT_MOST_MICROSECONDS_RE = /^(?!.*\.\d{7})/;
+
+/** ISO-tidsstempel med offset og højst mikrosekund-præcision (til `beforeInstant`). */
+export const isoInstantSchema = z
+  .string()
+  .datetime({ offset: true })
+  .regex(AT_MOST_MICROSECONDS_RE);

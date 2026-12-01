@@ -25,6 +25,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { useSession } from "@/lib/auth-client";
 import type { AutoSaveStatus as SaveStatus } from "@/lib/auto-save";
 import { zodFieldValidator } from "@/lib/auto-save";
+import { parsePeppolId } from "@/lib/einvoice/identifiers";
 import { decideVat } from "@/lib/invoices/vat-default";
 import { trpc } from "@/providers/trpc-provider";
 
@@ -46,6 +47,8 @@ type CompanyForm = {
   /** Har brugeren selv valgt momsfluebenet? Sendes ikke som felt. */
   vatRegisteredChosen: boolean;
   vatNumber: string;
+  /** E-faktura (#1359): Peppol-adresse, når den ikke er CVR. */
+  peppolId: string;
   logoUrl: string | null;
 };
 type CompanyInfoForm = {
@@ -71,6 +74,7 @@ const COMPANY_DEFAULTS: CompanyForm = {
   vatRegistered: false,
   vatRegisteredChosen: false,
   vatNumber: "",
+  peppolId: "",
   logoUrl: null,
 };
 
@@ -89,6 +93,12 @@ export default function CompanySettingsPage() {
       zodFieldValidator<CompanyForm>({
         name: z.string().min(2, t("nameMin")),
         email: z.string().email(t("emailInvalid")),
+        peppolId: z
+          .string()
+          .refine(
+            (v) => v.trim() === "" || parsePeppolId(v) !== null,
+            t("peppolIdInvalid"),
+          ),
       }),
     [t],
   );
@@ -141,6 +151,7 @@ export default function CompanySettingsPage() {
             vatRegistered: profile.vatRegistered || false,
             vatRegisteredChosen: profile.vatRegisteredChosen ?? false,
             vatNumber: profile.vatNumber || "",
+            peppolId: profile.peppolId || "",
             logoUrl: profile.logoUrl || null,
           }
         : // Ingen profil endnu: email fra kontoen
@@ -216,6 +227,7 @@ export default function CompanySettingsPage() {
     vatRegistered,
     vatRegisteredChosen,
     vatNumber,
+    peppolId,
     logoUrl,
   } = company.values;
   const { companyType, vatPeriod, fiscalYearEnd, hasEmployees } =
@@ -682,6 +694,44 @@ export default function CompanySettingsPage() {
                   />
                 </div>
               )}
+
+              <div>
+                <label htmlFor="peppolId" className={labelClass}>
+                  {t("peppolId")}
+                </label>
+                <input
+                  id="peppolId"
+                  type="text"
+                  value={peppolId}
+                  onChange={(e) =>
+                    setCompany("moms", "peppolId", e.target.value)
+                  }
+                  onBlur={company.flush}
+                  className={inputClass}
+                  placeholder="0184:12345678"
+                  maxLength={64}
+                  aria-invalid={!!company.errors.peppolId}
+                  aria-describedby={
+                    company.errors.peppolId ? "peppolId-error" : "peppolId-hint"
+                  }
+                />
+                {company.errors.peppolId ? (
+                  <p
+                    id="peppolId-error"
+                    aria-live="polite"
+                    className="mt-1 text-sm text-red-600 dark:text-red-400"
+                  >
+                    {company.errors.peppolId}
+                  </p>
+                ) : (
+                  <p
+                    id="peppolId-hint"
+                    className="mt-1 text-sm text-gray-600 dark:text-gray-400"
+                  >
+                    {t("peppolIdHint")}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </fieldset>

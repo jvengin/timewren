@@ -9,8 +9,8 @@ import { seedDemo } from "./seed-demo";
 export async function captureTimewren() {
   const base = process.env.SCREENSHOT_BASE_URL ?? "http://127.0.0.1:3000";
   const url = new URL(base);
-  if (url.hostname !== "127.0.0.1")
-    throw new Error("Capture only accepts 127.0.0.1");
+  if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost")
+    throw new Error("Capture only accepts localhost or 127.0.0.1");
   const { password, today } = await seedDemo();
   const browser = await chromium.launch({ chromiumSandbox: true });
   const rows: string[] = [];

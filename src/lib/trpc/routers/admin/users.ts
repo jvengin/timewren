@@ -1,42 +1,57 @@
 import { TRPCError } from "@trpc/server";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gt,
-  gte,
-  ilike,
-  inArray,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { tr } from "@/i18n/server-text";
+import {
+  unbannableDomainMessage,
+  unbannableDomainReason,
+} from "@/lib/admin/bannable-domain";
 import { calculateChurnRisk } from "@/lib/admin/churn-risk";
+import { summarizeOpenFindings } from "@/lib/admin/finding-summary";
+import {
+  computeHealthScore,
+  loadHealthScoreInputs,
+} from "@/lib/admin/health-score";
+import { listUsersPageQuery } from "@/lib/admin/list-users-query";
+import {
+  auditDetailsForRole,
+  ipForRole,
+  textForRole,
+} from "@/lib/admin/supporter-view";
+import { compileAdminTemplates } from "@/lib/admin/template-variables";
+import { adminUserSearchCondition } from "@/lib/admin/user-search";
 import { authForBrand } from "@/lib/auth";
+import { resolvePrimaryOrgId } from "@/lib/auth/active-org";
+import { resolveActiveSubscription } from "@/lib/billing/governing-subscription";
 import {
   accounts,
   adminActivityLogs,
   adminUserNotes,
   bannedDomains,
+  bannedEmailDomains,
   calendarConnections,
   clients,
   companyProfiles,
+  desktopDevices,
   emailIntegrations,
   emailPreferences,
   invoices,
+  members,
   onboardingProgress,
+  organizations,
   passkeys,
   projects,
   sessions,
+  stabilityFindings,
   subscriptions,
+  supportTickets,
   timeEntries,
   trustedDevices,
   twoFactors,
   users,
 } from "@/lib/db/schema";
 import { recipientMailBrand } from "@/lib/email/mail-brand";
-import { getFoundingAvailability } from "@/lib/founding-tier";
+import { escapeHtml } from "@/lib/email/support";
 import { PERSONAL_FROM_EMAIL, resend } from "@/lib/resend";
 import { excludeTestUsers } from "@/lib/test-accounts";
 import { parseDbTimestamp } from "@/lib/time/db-timestamp";
@@ -96,9 +111,8 @@ export const adminUsersRouter = router({
       if (input.role) {
         conditions.push(eq(users.role, input.role));
       }
-      if (input.search) {
-        conditions.push(ilike(users.name, `%${input.search}%`));
-      }
+      const searchCondition = adminUserSearchCondition(input.search ?? "");
+      if (searchCondition) conditions.push(searchCondition);
 
       // Segment filters
       if (input.segment === "new_7d") {
@@ -163,30 +177,15 @@ export const adminUsersRouter = router({
       const whereClause =
         conditions.length > 0 ? and(...conditions) : undefined;
 
-      // Determine sort direction
-      const orderDirection = input.sortDir === "asc" ? sql`ASC` : sql`DESC`;
-
-      // Optimized single query with subqueries for counts
-      const result = await ctx.db.execute(sql`
-        SELECT
-          "user".id, "user".name, "user"."createdAt", "user"."onboarding_completed" as onboarding_completed,
-          "user".role, "user".is_flagged, "user".flagged_reason, "user"."flagged_at", "user".is_demo,
-          COALESCE(c.cnt, 0) as client_count,
-          COALESCE(p.cnt, 0) as project_count,
-          COALESCE(te.cnt, 0) as time_entry_count,
-          s.last_active,
-          sub.founding_tier
-        FROM "user"
-        LEFT JOIN (SELECT user_id, COUNT(*) as cnt FROM clients GROUP BY user_id) c ON c.user_id = "user".id
-        LEFT JOIN (SELECT user_id, COUNT(*) as cnt FROM projects GROUP BY user_id) p ON p.user_id = "user".id
-        LEFT JOIN (SELECT user_id, COUNT(*) as cnt FROM time_entries GROUP BY user_id) te ON te.user_id = "user".id
-        LEFT JOIN (SELECT "userId", MAX("createdAt") as last_active FROM session GROUP BY "userId") s ON s."userId" = "user".id
-        LEFT JOIN subscriptions sub ON sub.user_id = "user".id
-        ${whereClause ? sql`WHERE ${whereClause}` : sql``}
-        ORDER BY ${input.sortBy === "lastActive" ? sql`s.last_active` : input.sortBy === "name" ? sql`"user".name` : sql`"user"."createdAt"`} ${orderDirection} NULLS LAST
-        LIMIT ${input.limit}
-        OFFSET ${input.offset}
-      `);
+      const result = await ctx.db.execute(
+        listUsersPageQuery({
+          whereClause,
+          sortBy: input.sortBy,
+          sortDir: input.sortDir,
+          limit: input.limit,
+          offset: input.offset,
+        }),
+      );
 
       // Get total count for pagination
       const totalQuery = ctx.db.select({ count: count() }).from(users);
@@ -240,6 +239,141 @@ export const adminUsersRouter = router({
   // Support Mode - View User Data (GDPR-safe)
   // Supporters can view (without email)
   // ============================================
+
+  getUserSupportContext: supporterProcedure
+    .input(z.object({ userId: z.string().min(1) }))
+    .query(async ({ ctx, input: { userId } }) => {
+      const user = await ctx.db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: { id: true, brand: true },
+      });
+      if (!user) return null;
+
+      await logAdminAction(
+        ctx.db,
+        ctx.session.user.id,
+        "view_user_for_support",
+        userId,
+        null,
+        ctx.headers,
+      );
+
+      const [
+        subscription,
+        memberships,
+        devices,
+        tickets,
+        openFindingsBySeverity,
+        findings,
+      ] = await Promise.all([
+        resolvePrimaryOrgId({ db: ctx.db, userId }).then((orgId) =>
+          resolveActiveSubscription(ctx.db, orgId, userId, {
+            stripe: user.brand === "timewren",
+          }),
+        ),
+        ctx.db
+          .select({
+            id: organizations.id,
+            name: organizations.name,
+            role: members.role,
+          })
+          .from(members)
+          .innerJoin(
+            organizations,
+            eq(members.organizationId, organizations.id),
+          )
+          .where(eq(members.userId, userId))
+          .orderBy(organizations.name, organizations.id),
+        ctx.db
+          .select({
+            id: desktopDevices.id,
+            deviceName: desktopDevices.deviceName,
+            os: desktopDevices.os,
+            lastSyncAt: desktopDevices.lastSyncAt,
+          })
+          .from(desktopDevices)
+          .where(eq(desktopDevices.userId, userId))
+          .orderBy(
+            sql`${desktopDevices.lastSyncAt} DESC NULLS LAST`,
+            desktopDevices.id,
+          ),
+        ctx.db
+          .select({
+            id: supportTickets.id,
+            subject: supportTickets.subject,
+            status: supportTickets.status,
+            updatedAt: supportTickets.updatedAt,
+          })
+          .from(supportTickets)
+          .where(eq(supportTickets.userId, userId))
+          .orderBy(desc(supportTickets.updatedAt), supportTickets.id)
+          .limit(20),
+        // Supporters get only a count and the highest severity; detector,
+        // details and timestamps stay behind the admin-only stability data.
+        ctx.db
+          .select({
+            severity: stabilityFindings.severity,
+            count: count(),
+          })
+          .from(stabilityFindings)
+          .where(
+            and(
+              eq(stabilityFindings.userId, userId),
+              eq(stabilityFindings.status, "open"),
+            ),
+          )
+          .groupBy(stabilityFindings.severity),
+        ctx.userRole === "admin"
+          ? ctx.db
+              .select({
+                id: stabilityFindings.id,
+                detector: stabilityFindings.detector,
+                severity: stabilityFindings.severity,
+                status: stabilityFindings.status,
+                lastSeen: stabilityFindings.lastSeen,
+                count: stabilityFindings.count,
+              })
+              .from(stabilityFindings)
+              .where(eq(stabilityFindings.userId, userId))
+              .orderBy(desc(stabilityFindings.lastSeen), stabilityFindings.id)
+              .limit(20)
+          : null,
+      ]);
+
+      let source: "apple" | "google" | "alunta" | "stripe" | null = null;
+      if (
+        subscription?.storeProvider === "apple" ||
+        subscription?.storeProvider === "google"
+      ) {
+        source = subscription.storeProvider;
+      } else if (subscription?.aluntaSubscriptionId) {
+        source = "alunta";
+      } else if (subscription?.stripeSubscriptionId) {
+        source = "stripe";
+      }
+
+      return {
+        subscription: subscription
+          ? { source, status: subscription.status }
+          : null,
+        // Free text the user typed goes through the supporter masking (#1374):
+        // supporters see no email addresses in it.
+        organizations: memberships.map((org) => ({
+          ...org,
+          name: textForRole(org.name, ctx.userRole) ?? org.name,
+        })),
+        devices: devices.map((device) => ({
+          ...device,
+          deviceName: textForRole(device.deviceName, ctx.userRole),
+        })),
+        tickets: tickets.map((ticket) => ({
+          ...ticket,
+          subject: textForRole(ticket.subject, ctx.userRole) ?? ticket.subject,
+        })),
+        findingSummary: summarizeOpenFindings(openFindingsBySeverity),
+        findings,
+      };
+    }),
 
   getUserForSupport: supporterProcedure
     .input(z.object({ userId: z.string() }))
@@ -1115,15 +1249,6 @@ export const adminUsersRouter = router({
       };
     }),
 
-  // ============================================
-  // Founding Member Tier Status
-  // ============================================
-
-  getFoundingTierStatus: supporterProcedure.query(async ({ ctx }) => {
-    const availability = await getFoundingAvailability(ctx.db);
-    return { founding: availability };
-  }),
-
   getChurnRisk: supporterProcedure
     .input(
       z.object({
@@ -1149,200 +1274,31 @@ export const adminUsersRouter = router({
   // ============================================
 
   /**
-   * Compute a 0-100 health score for a user based on:
-   *  - Recency: last login <7d = full points, decays to 0 at 60d
-   *  - Activation: has completed onboarding + has ≥1 client/project/time entry
-   *  - Monetization: subscription status + payment health
-   *  - Engagement: logins in last 30d, feature adoption (integrations)
-   *  - Retention risk: flagged, banned, past_due
+   * 0-100 health score for one user (scoring in src/lib/admin/health-score.ts).
    */
   getUserHealthScore: supporterProcedure
     .input(z.object({ userId: z.string() }))
     .query(async ({ ctx, input }) => {
       const now = new Date();
-      const thirtyDaysAgo = new Date(now);
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const inputs = await loadHealthScoreInputs(ctx.db, [input.userId], now);
+      const user = inputs.get(input.userId);
+      return user ? computeHealthScore(user, now) : null;
+    }),
 
-      const [
-        userRow,
-        lastSession,
-        sessionsLast30,
-        subscriptionRow,
-        clientCount,
-        projectCount,
-        timeEntryCount,
-        invoiceCount,
-        calendarConnectionsCount,
-      ] = await Promise.all([
-        ctx.db.query.users.findFirst({
-          where: eq(users.id, input.userId),
-          columns: {
-            id: true,
-            createdAt: true,
-            onboardingCompleted: true,
-            emailVerified: true,
-            isFlagged: true,
-            banned: true,
-            billyApiKey: true,
-            dineroApiKey: true,
-            economicAppSecretToken: true,
-          },
-        }),
-        ctx.db
-          .select({ createdAt: sessions.createdAt })
-          .from(sessions)
-          .where(eq(sessions.userId, input.userId))
-          .orderBy(desc(sessions.createdAt))
-          .limit(1),
-        ctx.db
-          .select({ count: count() })
-          .from(sessions)
-          .where(
-            and(
-              eq(sessions.userId, input.userId),
-              gte(sessions.createdAt, thirtyDaysAgo),
-            ),
-          ),
-        ctx.db.query.subscriptions.findFirst({
-          where: eq(subscriptions.userId, input.userId),
-          columns: { status: true, trialEndsAt: true, pastDueSince: true },
-        }),
-        ctx.db
-          .select({ count: count() })
-          .from(clients)
-          .where(eq(clients.userId, input.userId)),
-        ctx.db
-          .select({ count: count() })
-          .from(projects)
-          .where(eq(projects.userId, input.userId)),
-        ctx.db
-          .select({ count: count() })
-          .from(timeEntries)
-          .where(eq(timeEntries.userId, input.userId)),
-        ctx.db
-          .select({ count: count() })
-          .from(invoices)
-          .where(eq(invoices.userId, input.userId)),
-        ctx.db
-          .select({ count: count() })
-          .from(calendarConnections)
-          .where(eq(calendarConnections.userId, input.userId)),
-      ]);
-
-      if (!userRow) return null;
-
-      // ----- Recency (max 25) -----
-      const lastLoginAt = lastSession[0]?.createdAt ?? null;
-      const daysSinceLogin = lastLoginAt
-        ? Math.floor((now.getTime() - lastLoginAt.getTime()) / (86400 * 1000))
-        : Number.POSITIVE_INFINITY;
-      let recency = 0;
-      if (daysSinceLogin <= 7) recency = 25;
-      else if (daysSinceLogin <= 14) recency = 20;
-      else if (daysSinceLogin <= 30) recency = 12;
-      else if (daysSinceLogin <= 60) recency = 5;
-      else recency = 0;
-
-      // ----- Activation (max 25) -----
-      let activation = 0;
-      if (userRow.emailVerified) activation += 5;
-      if (userRow.onboardingCompleted) activation += 10;
-      if ((clientCount[0]?.count ?? 0) > 0) activation += 3;
-      if ((projectCount[0]?.count ?? 0) > 0) activation += 3;
-      if ((timeEntryCount[0]?.count ?? 0) > 0) activation += 4;
-
-      // ----- Monetization (max 25) -----
-      let monetization = 0;
-      const sub = subscriptionRow;
-      if (sub?.status === "active") monetization = 25;
-      else if (sub?.status === "trialing") monetization = 15;
-      else if (sub?.status === "past_due") monetization = 5;
-      else if (sub?.status === "canceled") monetization = 0;
-      else monetization = 0;
-
-      // ----- Engagement (max 15) -----
-      const loginCount = Number(sessionsLast30[0]?.count ?? 0);
-      let engagement = 0;
-      if (loginCount >= 15) engagement += 8;
-      else if (loginCount >= 5) engagement += 5;
-      else if (loginCount >= 1) engagement += 2;
-      const hasAccounting =
-        Boolean(userRow.billyApiKey) ||
-        Boolean(userRow.dineroApiKey) ||
-        Boolean(userRow.economicAppSecretToken);
-      if (hasAccounting) engagement += 4;
-      if ((calendarConnectionsCount[0]?.count ?? 0) > 0) engagement += 3;
-      engagement = Math.min(engagement, 15);
-
-      // ----- Value (max 10) -----
-      let value = 0;
-      if ((invoiceCount[0]?.count ?? 0) > 0) value += 6;
-      if ((timeEntryCount[0]?.count ?? 0) > 20) value += 4;
-      value = Math.min(value, 10);
-
-      const rawScore = recency + activation + monetization + engagement + value;
-
-      // Penalties
-      let penalty = 0;
-      if (userRow.isFlagged) penalty += 20;
-      if (userRow.banned) penalty += 40;
-      if (sub?.pastDueSince) penalty += 10;
-
-      const score = Math.max(0, Math.min(100, rawScore - penalty));
-
-      const label =
-        score >= 80
-          ? "Fantastisk"
-          : score >= 60
-            ? "Sund"
-            : score >= 40
-              ? "I risiko"
-              : score >= 20
-                ? "Svag"
-                : "Kritisk";
-
-      return {
-        score,
-        label,
-        breakdown: {
-          recency: { score: recency, max: 25, daysSinceLogin, lastLoginAt },
-          activation: {
-            score: activation,
-            max: 25,
-            emailVerified: userRow.emailVerified,
-            onboardingCompleted: userRow.onboardingCompleted,
-            clients: Number(clientCount[0]?.count ?? 0),
-            projects: Number(projectCount[0]?.count ?? 0),
-            timeEntries: Number(timeEntryCount[0]?.count ?? 0),
-          },
-          monetization: {
-            score: monetization,
-            max: 25,
-            subscriptionStatus: sub?.status ?? null,
-            trialEndsAt: sub?.trialEndsAt ?? null,
-          },
-          engagement: {
-            score: engagement,
-            max: 15,
-            loginsLast30Days: loginCount,
-            hasAccountingIntegration: hasAccounting,
-            calendarConnections: Number(
-              calendarConnectionsCount[0]?.count ?? 0,
-            ),
-          },
-          value: {
-            score: value,
-            max: 10,
-            invoices: Number(invoiceCount[0]?.count ?? 0),
-            timeEntries: Number(timeEntryCount[0]?.count ?? 0),
-          },
-        },
-        penalties: {
-          flagged: userRow.isFlagged ? 20 : 0,
-          banned: userRow.banned ? 40 : 0,
-          pastDue: sub?.pastDueSince ? 10 : 0,
-        },
-      };
+  /**
+   * Score and label for the users on one page of the user list (#1370): the
+   * same score as getUserHealthScore, read with a constant number of queries
+   * instead of one request (and 9 queries) per row.
+   */
+  getUserHealthScores: supporterProcedure
+    .input(z.object({ userIds: z.array(z.string()).max(100) }))
+    .query(async ({ ctx, input }) => {
+      const now = new Date();
+      const inputs = await loadHealthScoreInputs(ctx.db, input.userIds, now);
+      return [...inputs].map(([userId, user]) => {
+        const { score, label } = computeHealthScore(user, now);
+        return { userId, score, label };
+      });
     }),
 
   getUserTimeline: supporterProcedure
@@ -1752,14 +1708,16 @@ export const adminUsersRouter = router({
         });
       }
 
-      // Admin actions, notes and logins
+      // Admin actions, notes and logins. Supporters get audit details with
+      // emails masked and login rows without IP (#1374): the profile and
+      // security tabs that show those are admin-only.
       for (const log of activityLogs) {
         events.push({
           id: log.id,
           type: "admin_action",
           createdAt: log.createdAt,
           action: log.action,
-          details: log.details,
+          details: auditDetailsForRole(log.details, ctx.userRole),
           actorId: log.actorId,
         });
       }
@@ -1778,7 +1736,7 @@ export const adminUsersRouter = router({
           id: session.id,
           type: "login",
           createdAt: session.createdAt,
-          ipAddress: session.ipAddress,
+          ipAddress: ipForRole(session.ipAddress, ctx.userRole),
           userAgent: session.userAgent,
         });
       }
@@ -1801,6 +1759,11 @@ export const adminUsersRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      const render = await compileAdminTemplates(
+        [input.subject, input.body],
+        ["name", "email", "company", "agent_name"],
+      );
+
       // Fetch users by IDs
       const targetUsers = await ctx.db
         .select({
@@ -1808,27 +1771,66 @@ export const adminUsersRouter = router({
           email: users.email,
           name: users.name,
           brand: users.brand,
+          company: companyProfiles.name,
         })
         .from(users)
+        .leftJoin(companyProfiles, eq(companyProfiles.userId, users.id))
         .where(inArray(users.id, input.userIds));
+
+      const agent = await ctx.db.query.users.findFirst({
+        where: eq(users.id, ctx.session.user.id),
+        columns: { name: true },
+      });
+      // Render the entire batch before sending, so a validation error cannot
+      // leave a partially delivered batch.
+      const messages = targetUsers.map((user) => {
+        const variables = {
+          name: user.name || user.email,
+          email: user.email,
+          company: user.company ?? "",
+          agent_name: agent?.name ?? "",
+        };
+        return {
+          user,
+          subject: render(input.subject, variables),
+          html: render(input.body, variables, escapeHtml).replace(
+            /\n/g,
+            "<br>",
+          ),
+        };
+      });
+      if (messages.some(({ subject }) => !subject.trim())) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: await tr("adminUsers", "bulkEmail.emptyRenderedSubject"),
+        });
+      }
 
       let sent = 0;
       let failed = 0;
 
-      for (const user of targetUsers) {
+      for (const { user, subject, html } of messages) {
         try {
-          await resend.emails.send({
+          const { error } = await resend.emails.send({
             // Multibrand: TimeWren-konti får TimeWren-afsenderen.
             from: recipientMailBrand(user.brand)?.from ?? PERSONAL_FROM_EMAIL,
             to: user.email,
-            subject: input.subject,
-            html: input.body.replace(/\n/g, "<br>"),
+            subject,
+            html,
           });
-          sent++;
+          if (error) {
+            failed++;
+            console.error("Failed to send bulk email:", error.name);
+          } else {
+            sent++;
+          }
           // 100ms delay between sends
           await new Promise((resolve) => setTimeout(resolve, 100));
         } catch (error) {
-          console.error(`Failed to send bulk email to ${user.email}:`, error);
+          console.error(
+            "Failed to send bulk email:",
+            error instanceof Error ? error.name : "unknown",
+          );
           failed++;
         }
       }
@@ -1965,7 +1967,18 @@ export const adminUsersRouter = router({
   bulkBanDomain: adminProcedure
     .input(
       z.object({
-        domains: z.array(z.string()).min(1).max(50),
+        // A real domain only: the value is matched against e-mail addresses,
+        // and a pattern such as "%" must never reach the UPDATE below.
+        domains: z
+          .array(
+            z
+              .string()
+              .trim()
+              .toLowerCase()
+              .regex(/^(?:[\p{L}\p{N}-]+\.)+[\p{L}\p{N}-]{2,}$/u),
+          )
+          .min(1)
+          .max(50),
         banExistingUsers: z.boolean(),
         reason: z.string().optional(),
       }),
@@ -1974,25 +1987,47 @@ export const adminUsersRouter = router({
       let domainsAdded = 0;
       let usersBanned = 0;
 
-      // Insert domains (skip duplicates)
       for (const domain of input.domains) {
-        try {
-          await ctx.db.insert(bannedDomains).values({
-            domain: domain.toLowerCase(),
+        const unbannable = unbannableDomainReason(domain);
+        if (unbannable) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: unbannableDomainMessage(domain, unbannable),
+          });
+        }
+      }
+
+      // Both ban tables, each skipping duplicates on its own: Better Auth's
+      // signup hook reads banned_domains, quick signup banned_email_domains
+      // (see banEmailDomain).
+      for (const domain of input.domains) {
+        const added = await ctx.db
+          .insert(bannedDomains)
+          .values({
+            domain,
             reason: input.reason ?? null,
             bannedBy: ctx.session.user.id,
-          });
-          domainsAdded++;
-        } catch {
-          // Duplicate domain — skip
-        }
+          })
+          .onConflictDoNothing({ target: bannedDomains.domain })
+          .returning({ domain: bannedDomains.domain });
+        if (added.length > 0) domainsAdded++;
+        await ctx.db
+          .insert(bannedEmailDomains)
+          .values({
+            domain,
+            reason: input.reason ?? null,
+            bannedBy: ctx.session.user.id,
+          })
+          .onConflictDoNothing({ target: bannedEmailDomains.domain });
       }
 
       // Ban existing users from those domains
       if (input.banExistingUsers) {
         for (const domain of input.domains) {
           const result = await ctx.db.execute(
-            sql`UPDATE "user" SET banned = true WHERE LOWER(email) LIKE ${`%@${domain.toLowerCase()}`}`,
+            // Exact domain match, and never staff accounts (an admin's own
+            // domain must not lock the admins out).
+            sql`UPDATE "user" SET banned = true WHERE split_part(LOWER(email), '@', 2) = ${domain} AND coalesce(role, 'user') = 'user'`,
           );
           usersBanned += Number(
             (result as unknown as { rowCount?: number }).rowCount ?? 0,

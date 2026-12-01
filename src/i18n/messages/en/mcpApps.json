@@ -1,0 +1,48 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "waiting": "Waiting for the tool result.",
+    "error": "Something went wrong: {message}",
+    "openInApp": "Open in {brand}",
+    "hours": "{hours} h"
+  },
+  "timesheet": {
+    "title": "Week {week}, {year}",
+    "range": "{start} to {end}",
+    "previous": "Previous week",
+    "next": "Next week",
+    "total": "Total",
+    "billable": "Billable",
+    "entries": "Entries",
+    "empty": "No entries",
+    "internal": "Internal time",
+    "billed": "Billed",
+    "billedLocked": "Billed entries are locked",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "hoursLabel": "Hours",
+    "descriptionLabel": "Description",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "invalidHours": "Enter a number of hours above 0",
+    "truncated": "This week has more entries than the view loads. See the rest in the app."
+  },
+  "klippekort": {
+    "title": "Prepaid hours",
+    "empty": "No active prepaid packages",
+    "attention": "Need attention: {count}",
+    "remaining": "{remaining} of {total} h left",
+    "percent": "{percent}% left",
+    "expires": "Expires {date}",
+    "expired": "Expired",
+    "levelOk": "Healthy balance",
+    "levelLow": "Low balance",
+    "levelCritical": "Almost used up",
+    "threshold": "Low balance means {percent}% or less left.",
+    "draftInvoice": "Draft invoice",
+    "draftInvoiceMessage": "Show me a preview of an invoice for the unbilled hours for {client} (dryRun), and do not create anything until I have approved it.",
+    "topUp": "Top up in {brand}",
+    "requested": "Sent to the conversation"
+  }
+}

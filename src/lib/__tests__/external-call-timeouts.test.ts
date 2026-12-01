@@ -83,7 +83,7 @@ describe("external calls give up on a hanging server", () => {
     const { resend } = await import("@/lib/resend");
     const done = resend.emails.send({
       from: "Testkunde ApS <noreply@example.com>",
-      to: "anna@example.com",
+      to: "anna@firma.dk",
       subject: "Hej",
       text: "Hej",
     });
@@ -107,7 +107,7 @@ describe("external calls give up on a hanging server", () => {
     const done = resend.emails.send(
       {
         from: "Testkunde ApS <noreply@example.com>",
-        to: "anna@example.com",
+        to: "anna@firma.dk",
         subject: "Hej",
         text: "Hej",
       },

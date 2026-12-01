@@ -17,6 +17,8 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { RefreshIndicator } from "@/components/admin";
+import { useAdminContext } from "@/components/admin/AdminContext";
+import { StatusNowCard } from "@/components/admin/StatusNowCard";
 import { InlineSpinner } from "@/components/ui/LoadingScreen";
 import { toIntlLocale } from "@/i18n/format-locale";
 import { trpc } from "@/providers/trpc-provider";
@@ -26,6 +28,7 @@ const REFRESH_INTERVAL = 30_000;
 type Section = "health" | "cron" | "email";
 
 export default function MonitoringPage() {
+  const isAdmin = useAdminContext().role === "admin";
   const t = useTranslations("adminMonitoring");
   const locale = useLocale();
   const [activeSection, setActiveSection] = useState<Section>("health");
@@ -59,9 +62,13 @@ export default function MonitoringPage() {
     undefined,
     { refetchInterval: REFRESH_INTERVAL },
   );
-  const { data: cronHealth } = trpc.admin.getCronJobHealth.useQuery(undefined, {
-    refetchInterval: REFRESH_INTERVAL,
-  });
+  const { data: cronHealth } = trpc.admin.getCronJobsOverview.useQuery(
+    undefined,
+    {
+      refetchInterval: REFRESH_INTERVAL,
+      enabled: isAdmin && activeSection === "health",
+    },
+  );
   const { data: errorSummary } = trpc.admin.getErrorSummary.useQuery(
     { daysBack: 7 },
     { refetchInterval: REFRESH_INTERVAL },
@@ -78,13 +85,13 @@ export default function MonitoringPage() {
       },
       {
         refetchInterval: REFRESH_INTERVAL,
-        enabled: activeSection === "cron" || activeSection === "health",
+        enabled: isAdmin && activeSection === "cron",
       },
     );
 
   // Email queries
   const { data: emailStats, isLoading: loadingEmail } =
-    trpc.admin.getEmailDeliveryStats.useQuery(
+    trpc.admin.webhooks.listEmailDeliveries.useQuery(
       {
         limit: emailLimit,
         offset: emailPage * emailLimit,
@@ -94,16 +101,19 @@ export default function MonitoringPage() {
       },
       {
         refetchInterval: 60_000,
-        enabled: activeSection === "email" || activeSection === "health",
+        enabled: isAdmin && activeSection === "email",
       },
     );
 
   const handleRefresh = () => {
     utils.admin.getActiveSessions.invalidate();
-    utils.admin.getCronJobLogs.invalidate();
-    utils.admin.getEmailDeliveryStats.invalidate();
+    if (isAdmin) {
+      utils.admin.getCronJobLogs.invalidate();
+      utils.admin.webhooks.listEmailDeliveries.invalidate();
+      utils.admin.getCronJobsOverview.invalidate();
+      void utils.admin.getStatusNow.invalidate();
+    }
     utils.admin.getSystemHealth.invalidate();
-    utils.admin.getCronJobHealth.invalidate();
     utils.admin.getErrorSummary.invalidate();
   };
 
@@ -165,14 +175,16 @@ export default function MonitoringPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <Link
-            href="/admin/monitoring/cron"
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            <Clock className="h-4 w-4" />
-            {t("page.cronDashboard")}
-            <ExternalLink className="h-3 w-3 text-gray-400" />
-          </Link>
+          {isAdmin && (
+            <Link
+              href="/admin/monitoring/cron"
+              className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <Clock className="h-4 w-4" />
+              {t("page.cronDashboard")}
+              <ExternalLink className="h-3 w-3 text-gray-400" />
+            </Link>
+          )}
           <RefreshIndicator
             lastUpdated={dataUpdatedAt ? new Date(dataUpdatedAt) : undefined}
             onRefresh={handleRefresh}
@@ -180,23 +192,26 @@ export default function MonitoringPage() {
           />
         </div>
       </div>
+      {isAdmin && activeSection === "health" && <StatusNowCard />}
 
       {/* Section tabs */}
       <div className="flex gap-1 rounded-lg bg-gray-100 p-1">
-        {sections.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => setActiveSection(s.key)}
-            className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              activeSection === s.key
-                ? "bg-white text-gray-900 shadow"
-                : "text-gray-600 hover:text-gray-900"
-            }`}
-          >
-            <s.icon className="h-4 w-4" /> {s.label}
-          </button>
-        ))}
+        {sections
+          .filter((s) => isAdmin || s.key === "health")
+          .map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => setActiveSection(s.key)}
+              className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+                activeSection === s.key
+                  ? "bg-white text-gray-900 shadow"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              <s.icon className="h-4 w-4" /> {s.label}
+            </button>
+          ))}
       </div>
 
       {/* System Health Section */}
@@ -228,9 +243,9 @@ export default function MonitoringPage() {
               {
                 icon: Mail,
                 color: "purple",
-                label: t("page.tiles.emailsSent7d"),
-                value: emailStats?.total ?? 0,
-                loading: loadingEmail,
+                label: t("page.tiles.emailsSent24h"),
+                value: systemHealth?.emailTotal ?? 0,
+                loading: !systemHealth,
               },
             ].map(({ icon: Icon, color, label, value, loading }) => (
               <div
@@ -260,14 +275,13 @@ export default function MonitoringPage() {
               <div className="flex items-center gap-2 border-b border-gray-200 p-4">
                 <Server className="h-5 w-5 text-gray-500" />
                 <h2 className="font-semibold text-gray-900">
-                  {t("page.cronHealth.title")}
+                  {t("page.cronHealth.title24h")}
                 </h2>
               </div>
               <div className="grid gap-4 p-4 md:grid-cols-2 lg:grid-cols-3">
                 {cronHealth.map((job) => {
-                  const isHealthy = job.successRate >= 90;
-                  const isDegraded =
-                    job.successRate >= 70 && job.successRate < 90;
+                  const isHealthy = (job.successRate ?? 0) >= 90;
+                  const isDegraded = (job.successRate ?? 0) >= 70 && !isHealthy;
                   return (
                     <div
                       key={job.jobName}
@@ -280,19 +294,21 @@ export default function MonitoringPage() {
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${isHealthy ? "bg-green-100 text-green-700" : isDegraded ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"}`}
                         >
-                          {job.successRate}%
+                          {job.successRate === null
+                            ? "—"
+                            : `${job.successRate}%`}
                         </span>
                       </div>
                       <div className="space-y-1 text-xs text-gray-500">
                         <div className="flex justify-between">
                           <span>{t("page.cronHealth.runs")}</span>
                           <span>
-                            {job.successes}
+                            {job.successesLast24h}
                             <span className="text-green-500">
                               {" "}
                               {t("page.cronHealth.ok")}
                             </span>{" "}
-                            / {job.errors}
+                            / {job.errorsLast24h}
                             <span className="text-red-500">
                               {" "}
                               {t("page.cronHealth.errors")}
@@ -301,11 +317,15 @@ export default function MonitoringPage() {
                         </div>
                         <div className="flex justify-between">
                           <span>{t("page.cronHealth.avgDuration")}</span>
-                          <span>{job.avgDurationMs}ms</span>
+                          <span>
+                            {job.avgDurationMs === null
+                              ? "—"
+                              : `${job.avgDurationMs}ms`}
+                          </span>
                         </div>
                         <div className="flex justify-between">
                           <span>{t("page.cronHealth.lastRun")}</span>
-                          <span>{formatDate(job.lastRun)}</span>
+                          <span>{formatDate(job.lastRunAt)}</span>
                         </div>
                       </div>
                     </div>
@@ -353,7 +373,7 @@ export default function MonitoringPage() {
       )}
 
       {/* Cron Jobs Section */}
-      {activeSection === "cron" && (
+      {isAdmin && activeSection === "cron" && (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-4">
             <select
@@ -362,7 +382,7 @@ export default function MonitoringPage() {
               className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm"
             >
               <option value="">{t("page.cron.allJobs")}</option>
-              {cronLogs?.jobNames.map((name) => (
+              {cronLogs?.jobNames?.map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>
@@ -472,7 +492,7 @@ export default function MonitoringPage() {
             )}
           </div>
 
-          {cronLogs && cronLogs.total > cronLimit && (
+          {cronLogs?.total != null && cronLogs.total > cronLimit && (
             <div className="flex items-center justify-between">
               <p className="text-sm text-gray-600">
                 {t("page.showing", {
@@ -505,28 +525,28 @@ export default function MonitoringPage() {
       )}
 
       {/* Email Delivery Section */}
-      {activeSection === "email" && (
+      {isAdmin && activeSection === "email" && (
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-4">
             {[
               {
                 label: t("page.email.sent"),
-                value: emailStats?.stats.sent ?? 0,
+                value: emailStats?.statusSummary.sent ?? 0,
                 color: "green",
               },
               {
                 label: t("page.email.delivered"),
-                value: emailStats?.stats.delivered ?? 0,
+                value: emailStats?.statusSummary.delivered ?? 0,
                 color: "blue",
               },
               {
                 label: t("page.email.bounced"),
-                value: emailStats?.stats.bounced ?? 0,
+                value: emailStats?.statusSummary.bounced ?? 0,
                 color: "red",
               },
               {
                 label: t("page.email.failed"),
-                value: emailStats?.stats.failed ?? 0,
+                value: emailStats?.statusSummary.failed ?? 0,
                 color: "amber",
               },
             ].map(({ label, value, color }) => (
@@ -562,7 +582,7 @@ export default function MonitoringPage() {
               className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm"
             >
               <option value="">{t("page.email.allTemplates")}</option>
-              {emailStats?.templateTypes.map((type) => (
+              {emailStats?.templateSummary.map(({ templateType: type }) => (
                 <option key={type} value={type}>
                   {type}
                 </option>
@@ -595,7 +615,7 @@ export default function MonitoringPage() {
               <div className="flex items-center justify-center py-12">
                 <InlineSpinner className="h-8 w-8" />
               </div>
-            ) : emailStats?.logs.length === 0 ? (
+            ) : emailStats?.events.length === 0 ? (
               <div className="py-12 text-center text-gray-500">
                 <Mail className="mx-auto h-12 w-12 text-gray-400" />
                 <p className="mt-2">{t("page.email.empty")}</p>
@@ -622,13 +642,13 @@ export default function MonitoringPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {emailStats?.logs.map((log) => (
+                  {emailStats?.events.map((log) => (
                     <tr key={log.id} className="hover:bg-gray-50">
                       <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-900">
                         {log.to}
                       </td>
                       <td className="max-w-xs truncate px-6 py-4 text-sm text-gray-600">
-                        {log.subject}
+                        {log.subject ?? "—"}
                       </td>
                       <td className="whitespace-nowrap px-6 py-4">
                         <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800">

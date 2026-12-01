@@ -43,7 +43,7 @@ cp docs/brand/generated/extension/*.png browser-extension/public/icons/
 
 Det giver `icon-{16,32,48,128}.png` og `icon-running-{16,32,48,128}.png`. Den sidste
 udgave bruges af baggrunden, mens en timer kører (`src/background/badgeManager.ts`).
-`public/icons/tt-ikon.svg` og `tt-ikon-moerk.svg` er logoet i popup og ny fane.
+`public/icons/tt-ikon.svg` og `tt-ikon-moerk.svg` er logoet i popup og på oversigten.
 
 ---
 

@@ -1031,10 +1031,16 @@ export const tasksRouter = router({
 
       try {
         // Dynamically import AI module to avoid issues if not configured
-        const { parseTextToTask, isAIEnabled } = await import("@/lib/ai");
+        const { parseTextToTask, isAIAvailable } = await import("@/lib/ai");
+        // Kun med org-samtykke (#1355); serverens AI må bruges som før
+        const aiContext = {
+          userId: ctx.session.user.id,
+          orgId: ctx.orgId,
+          allowSystem: true,
+        };
 
-        if (isAIEnabled()) {
-          const parsed = await parseTextToTask(input.text);
+        if (await isAIAvailable(aiContext)) {
+          const parsed = await parseTextToTask(input.text, aiContext);
 
           title = parsed.title;
           description = parsed.description;

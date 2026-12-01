@@ -92,7 +92,7 @@ describe("TimeTrackingBar: påmindelse om lang timer (#1324)", () => {
   };
   const runLocal = (sessionId: string, elapsedSeconds: number) => {
     const start = Date.now() - elapsedSeconds * 1000;
-    act(() =>
+    void act(() =>
       useTimerStore.setState({
         isRunning: true,
         sessionId,
@@ -169,7 +169,7 @@ describe("TimeTrackingBar: påmindelse om lang timer (#1324)", () => {
     expect(claimTimerForStop).not.toHaveBeenCalled();
 
     // Sonner melder den programmatiske skjulning som lukket; den tæller ikke.
-    act(() => options.onDismiss());
+    void act(() => options.onDismiss());
     serverAnswers("s1", 11 * HOUR);
     expect(h.toast.warning).toHaveBeenCalledTimes(2);
     const [, again] = h.toast.warning.mock.calls[1];

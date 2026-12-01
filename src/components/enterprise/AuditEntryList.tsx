@@ -11,7 +11,7 @@ import {
   AUDIT_ACTION_CATEGORY,
   type OrgAuditAction,
   type OrgAuditCategory,
-} from "@/lib/org-audit";
+} from "@/lib/org-audit-actions";
 
 /**
  * Fælles visning af org-audit-poster (#466): aktivitetslog, medarbejderens

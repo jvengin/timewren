@@ -72,6 +72,14 @@ services:
       ECONOMIC_APP_PUBLIC_TOKEN: ${ECONOMIC_APP_PUBLIC_TOKEN:-}
       ECONOMIC_APP_SECRET_TOKEN: ${ECONOMIC_APP_SECRET_TOKEN:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_SYSTEM_FOR_ALL: ${AI_SYSTEM_FOR_ALL:-}
+      AI_ALLOW_PRIVATE_URLS: ${AI_ALLOW_PRIVATE_URLS:-}
+      AI_SYSTEM_ONLY: ${AI_SYSTEM_ONLY:-}
+      AI_ENGINE: ${AI_ENGINE:-}
     volumes:
       - storage:/app/data/storage
     depends_on:

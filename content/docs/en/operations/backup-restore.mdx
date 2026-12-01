@@ -5,6 +5,10 @@ description: "Back up the database, the storage volume and your encryption key, 
 
 Three things hold state: the PostgreSQL database, the `storage` volume (uploads, attachments, data exports) and your `.env`, especially `ENCRYPTION_KEY`. The scripts in `scripts/` back up and restore all three.
 
+## Backup status in Settings
+
+To show the last successful backup in Admin → Settings → Instance, have your backup job touch a separate marker file only after it succeeds. For example, create a directory called `backup-status` next to your Compose file and run `scripts/backup.sh && touch backup-status/last-success` from the stack directory. Mount only that marker directory into the `app` service as a read-only volume (`./backup-status:/backup-status:ro`) and set `BACKUP_STATUS_FILE=/backup-status/last-success` in `.env`. The timestamp is the file's modification time.
+
 ## Scripts
 
 The [one-line install](/docs/install/quick) and [Docker Compose](/docs/install/docker-compose) only create the stack files, not `scripts/`. In that case, fetch the backup tools into the stack directory (the one with `docker-compose.yml` and `.env`) first:

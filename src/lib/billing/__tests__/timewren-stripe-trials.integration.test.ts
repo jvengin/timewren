@@ -197,7 +197,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
       for (const id of ["tr-uden-stripe", "tr-stripe", "tr-tt-stripe"]) {
         await db
           .insert(users)
-          .values({ id, email: `${id}@example.test`, name: id })
+          .values({ id, email: `${id}@kunde.dk`, name: id })
           .onConflictDoNothing();
       }
       await db.insert(subscriptions).values([
@@ -238,8 +238,8 @@ describe.skipIf(!TEST_DATABASE_URL)(
       await trialReminderGET(cronRequest());
       // TimeTrack-prøven med historisk Stripe-id får stadig sin påmindelse.
       expect(remindedUsers().sort()).toEqual([
-        "tr-tt-stripe@example.test",
-        "tr-uden-stripe@example.test",
+        "tr-tt-stripe@kunde.dk",
+        "tr-uden-stripe@kunde.dk",
       ]);
     });
 
@@ -249,9 +249,9 @@ describe.skipIf(!TEST_DATABASE_URL)(
       await seedReminder();
       await trialReminderGET(cronRequest());
       expect(remindedUsers().sort()).toEqual([
-        "tr-stripe@example.test",
-        "tr-tt-stripe@example.test",
-        "tr-uden-stripe@example.test",
+        "tr-stripe@kunde.dk",
+        "tr-tt-stripe@kunde.dk",
+        "tr-uden-stripe@kunde.dk",
       ]);
     });
   },

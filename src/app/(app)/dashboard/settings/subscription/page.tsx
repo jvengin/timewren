@@ -9,6 +9,7 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  Loader2,
   Percent,
   Receipt,
   Tag,
@@ -147,6 +148,14 @@ function InvoiceStatusBadge({ status }: { status: string | null }) {
       color:
         "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400",
     },
+    creditnote: {
+      label: t("invoiceStatus.creditnote"),
+      color: "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300",
+    },
+    credited: {
+      label: t("invoiceStatus.credited"),
+      color: "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300",
+    },
   };
   const s = config[status || ""] || {
     label: status || t("invoiceStatus.unknown"),
@@ -163,6 +172,41 @@ function InvoiceStatusBadge({ status }: { status: string | null }) {
 
 type InvoiceHistoryItem =
   RouterOutputs["subscription"]["getInvoiceHistory"][number];
+
+function InvoicePdfButton({ id }: { id: string }) {
+  const t = useTranslations("settingsSubscription");
+  const pdf = trpc.subscription.getInvoicePdf.useMutation({
+    onSuccess: ({ base64, filename }) => {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(
+        new Blob([bytes], { type: "application/pdf" }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
+    onError: () => toast.error(t("history.pdfFailed")),
+  });
+  return (
+    <button
+      type="button"
+      onClick={() => pdf.mutate({ id })}
+      disabled={pdf.isPending}
+      className="inline-flex items-center gap-1 text-brand-600 hover:text-brand-700 disabled:opacity-50 dark:text-brand-400 dark:hover:text-brand-300"
+    >
+      {pdf.isPending ? (
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+      ) : (
+        <Download className="h-3.5 w-3.5" />
+      )}
+      PDF
+    </button>
+  );
+}
 
 function InvoiceHistory({
   invoices,
@@ -225,17 +269,7 @@ function InvoiceHistory({
                     <InvoiceStatusBadge status={inv.status} />
                   </td>
                   <td className="py-2.5 text-right">
-                    {inv.pdfUrl && (
-                      <a
-                        href={inv.pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        PDF
-                      </a>
-                    )}
+                    {inv.hasPdf && <InvoicePdfButton id={inv.id} />}
                   </td>
                 </tr>
               ))}

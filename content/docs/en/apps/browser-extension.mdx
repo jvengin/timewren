@@ -3,11 +3,15 @@ title: "Browser extension"
 description: "The TimeWren browser extension for Chrome and Firefox: timer, quick entries and prepaid balance in the toolbar. Connects to TimeWren Cloud or your own server."
 ---
 
-The browser extension puts a timer in your toolbar. You can start, pause and stop a timer, add time entries with project and client pickers, and see the status of your prepaid hour packages. It also has a new tab page and keyboard shortcuts: Alt+Shift+T opens the popup, Alt+Shift+S pauses or resumes the timer, and Alt+Shift+N opens quick entry. The interface is available in Danish, English, German and Spanish.
+The browser extension puts a timer in your toolbar. You can start, pause and stop a timer, add time entries with project and client pickers, and see the status of your prepaid hour packages. It also has an overview page and keyboard shortcuts: Alt+Shift+T opens the popup, Alt+Shift+S pauses or resumes the timer, and Alt+Shift+N opens quick entry. The interface is available in Danish, English, German and Spanish.
 
 ## New tab
 
-The extension shows TimeTrack when you open a new tab. You can turn it off with **Open TimeTrack on new tabs** in the popup settings or under **Settings** on the new tab itself. In Chrome you then get Chrome's own new tab page with its shortcuts, always in its Google version, even if your default search engine is a different one. In Edge, Firefox and other browsers an extension cannot hand the new tab back to the browser, so you get a simple page with a search box that uses the browser's default search engine instead.
+Open the overview (calendar, widgets, prepaid cards and history) with the **Overview** button at the top of the popup. The extension never changes your new tab by itself.
+
+In Chrome, TimeTrack on new tabs will come as a small extension of its own, **TimeTrack New Tab**. It is not released yet, so for now you open the overview with the **Overview** button. Chrome only lets an extension change the new tab if that is its single purpose, so this extension never touches your new tab.
+
+In Firefox, turn on **Use TimeTrack as new tab** in the popup settings or in the settings of the overview. It is off by default. Firefox asks for access to your tabs, which is only used to recognise a new tab and send it to the overview, and you briefly see Firefox's own new tab page first. Turning the setting off gives the access back.
 
 ## Connect to your own server
 

@@ -32,6 +32,7 @@ import {
   DineroExportModal,
   type DineroExportSettings,
 } from "@/components/invoices/DineroExportModal";
+import { EInvoiceDownload } from "@/components/invoices/EInvoiceDownload";
 import { InvoiceLineEditor } from "@/components/invoices/InvoiceLineEditor";
 import { InvoicePDFViewer } from "@/components/invoices/InvoicePDFViewer";
 import { ProviderEmailUncertainBanner } from "@/components/invoices/ProviderEmailUncertainBanner";
@@ -542,6 +543,22 @@ export default function InvoiceDetailPage({
           <Download className="h-4 w-4" />
           {t("detail.downloadPdf")}
         </button>
+
+        {invoice.status !== "draft" && (
+          <EInvoiceDownload
+            invoiceId={id}
+            exportedTo={
+              invoice.billyInvoiceId
+                ? "Billy"
+                : invoice.dineroInvoiceGuid
+                  ? "Dinero"
+                  : invoice.economicInvoiceNumber
+                    ? "e-conomic"
+                    : null
+            }
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 aria-disabled:opacity-50"
+          />
+        )}
 
         <button
           type="button"

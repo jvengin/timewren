@@ -35,7 +35,6 @@
     "saveFailed": "Etkinlikler kaydedilemedi",
     "title": "İzin verilen etkinlikler",
     "description": "Çalışanlar zaman çizelgesinde projenin altında etkinlik başına zaman kaydeder. Organizasyonun tüm etkinlik türlerine izin vermek için hiçbirini seçme.",
-    "none": "Organizasyonun henüz etkinlik türü yok. Bunları Kurumsal → Ayarlar altında oluştur.",
     "saving": "Kaydediliyor…",
     "save": "Etkinlikleri kaydet",
     "allAllowedHint": "Tüm etkinlik türlerine izin var",

@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { parseEmailToTask } from "@/lib/ai";
+import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { aiModelFor, isAIAvailable, parseEmailToTask } from "@/lib/ai";
 import {
   aiQuickClassify,
   getCachedClassification,
@@ -29,6 +29,7 @@ import {
 } from "@/lib/services/thread-resolver";
 import { isDisposableEmail } from "@/lib/utils/email-blocklist";
 import { decrypt, isEncrypted } from "@/lib/utils/encryption";
+import { findNearDuplicateTaskId } from "@/lib/workers/email-near-duplicate";
 import { failStaleProcessingJobs } from "@/lib/workers/email-sync-queue-maintenance";
 
 const DEFAULT_SYNC_LOOKBACK_DAYS = 7;
@@ -251,6 +252,9 @@ async function runIncrementalSync(
     columns: { organizationId: true },
   });
   const orgId = orgMembership?.organizationId ?? null;
+  // AI-kald sker under samme organisation som opgaven, mailen lander i:
+  // det er den organisations samtykke, der gælder (#1355). Nye opgaver lander
+  // i orgId; svar i en eksisterende tråd følger trådens opgave (se løkken).
 
   const decryptedPassword = decrypt(integration.imapPassword);
   if (isEncrypted(decryptedPassword)) {
@@ -413,6 +417,19 @@ async function runIncrementalSync(
       const { conversationId, existingTaskId, threadPosition } =
         await resolveConversationId(email, userId);
 
+      // Svar i en eksisterende tråd opdaterer en opgave, der kan ligge i en
+      // anden organisation end orgId: dens samtykke og kunder gælder (#1355)
+      const threadTask = existingTaskId
+        ? await db.query.tasks.findFirst({
+            where: eq(tasks.id, existingTaskId),
+            columns: { organizationId: true },
+          })
+        : undefined;
+      const emailAiContext = {
+        userId,
+        orgId: threadTask ? (threadTask.organizationId ?? null) : orgId,
+      };
+
       // Injection detection (always runs, even for known customers)
       const parseStart = Date.now();
       const injectionDetected =
@@ -459,7 +476,13 @@ async function runIncrementalSync(
       const shouldUseAI =
         user.aiEmailProcessing &&
         user.aiAutonomyLevel !== "manual" &&
-        !injectionDetected;
+        !injectionDetected &&
+        // Mailindhold er kundedata: kun med org-samtykke og en model (#1355)
+        (await isAIAvailable(emailAiContext));
+      // Den faktiske model til aiProcessingLogs (ikke en fast OpenAI-model)
+      const aiModel = shouldUseAI
+        ? ((await aiModelFor(emailAiContext)) ?? "unknown")
+        : "rule-based";
 
       let parsed: Awaited<ReturnType<typeof parseEmailToTask>>;
       let senderPriority: "high" | "normal" = "normal";
@@ -475,7 +498,7 @@ async function runIncrementalSync(
             receivedAt: email.receivedDate.toISOString(),
             headers: email.headers,
           },
-          shouldUseAI ? userId : undefined,
+          shouldUseAI ? emailAiContext : undefined,
         );
       } else {
         // Pre-fetch sender reputation for rule-based classification
@@ -492,7 +515,7 @@ async function runIncrementalSync(
             receivedAt: email.receivedDate.toISOString(),
             headers: email.headers,
           },
-          shouldUseAI ? userId : undefined,
+          shouldUseAI ? emailAiContext : undefined,
           { senderReputation: cachedReputation },
         );
 
@@ -515,7 +538,7 @@ async function runIncrementalSync(
                 email.subject,
                 email.bodyText.slice(0, 300),
                 email.from.email,
-                userId,
+                emailAiContext,
               );
 
               // Update cache
@@ -536,7 +559,7 @@ async function runIncrementalSync(
                 sourceType: "email",
                 sourceId: email.messageId,
                 operation: "quick_classify",
-                model: "gpt-4o-mini",
+                model: aiModel,
                 inputData: {
                   subject: email.subject,
                   from: email.from.email,
@@ -560,7 +583,7 @@ async function runIncrementalSync(
             confidence: 0.9,
             matchReason: "domain_cache",
           }
-        : await matchCustomer(email.from.email, userId);
+        : await matchCustomer(email.from.email, emailAiContext);
 
       let taskId = existingTaskId;
 
@@ -629,15 +652,17 @@ async function runIncrementalSync(
           email.receivedDate.getTime() - 10 * 60 * 1000,
         );
         const dupHash = hashSubjectDomain(email.subject, senderDomain);
-        const nearDuplicate = await db.query.emailThreads.findFirst({
-          where: and(
-            eq(emailThreads.userId, userId),
-            eq(emailThreads.subjectDomainHash, dupHash),
-            gte(emailThreads.receivedDate, tenMinutesAgo),
-          ),
-          columns: { taskId: true },
-          orderBy: desc(emailThreads.receivedDate),
+        // Kun i den organisation, hvis AI-samtykke mailen er behandlet under
+        // og som en ny opgave ville blive oprettet i (#1355)
+        const nearDuplicateTaskId = await findNearDuplicateTaskId(db, {
+          userId,
+          orgId: emailAiContext.orgId,
+          subjectDomainHash: dupHash,
+          since: tenMinutesAgo,
         });
+        const nearDuplicate = nearDuplicateTaskId
+          ? { taskId: nearDuplicateTaskId }
+          : undefined;
 
         if (nearDuplicate?.taskId) {
           // Merge into existing task instead of creating new
@@ -758,7 +783,7 @@ async function runIncrementalSync(
         sourceType: "email",
         sourceId: email.messageId,
         operation: "parse_email",
-        model: shouldUseAI ? "gpt-4o-mini" : "rule-based",
+        model: aiModel,
         inputData: {
           subject: email.subject,
           from: email.from.email,

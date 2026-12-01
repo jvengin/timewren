@@ -23,7 +23,8 @@
     "onboardingFunnel": "Onboarding-trakt",
     "scenarios": "Scenarioer",
     "security": "Sikkerhet",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "betaSignups": "Betapåmeldinger"
   },
   "sections": {
     "insights": "Innsikt",
@@ -91,20 +92,5 @@
     "updated": "Oppdatert {ago}",
     "auto": "(automatisk oppdatering hvert {seconds}. sek.)",
     "refresh": "Oppdater"
-  },
-  "legacy": {
-    "adminPanel": "Administratorpanel",
-    "supporterPanel": "Supporterpanel",
-    "adminDesc": "Du har full administratortilgang. Alle handlinger logges automatisk.",
-    "supporterDesc": "Du har supportertilgang. Du kan hjelpe brukere, men tilgangen til sensitive data er begrenset.",
-    "auditActive": "Revisjonslogg aktiv",
-    "tabs": {
-      "overview": "Oversikt",
-      "email": "E-post",
-      "analytics": "Analyse",
-      "finance": "Økonomi",
-      "traffic": "Trafikk",
-      "betaSignups": "Betapåmeldinger"
-    }
   }
 }

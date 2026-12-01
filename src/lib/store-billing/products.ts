@@ -13,6 +13,13 @@ export const STORE_APP_ID = "dk.timetrack.app";
 /** App Store Connect app-id (Apple ID), kræves af Apples verifier i Production. */
 export const APPLE_APP_APPLE_ID = 6812371822;
 
+/**
+ * Valutaen, butiksprodukternes priser er sat i (App Store Connect og Play
+ * Console). Appen sælges som TimeTrack med DKK-prislisten; admin-MRR'en
+ * værdisætter butikskøb i denne valuta (#1381).
+ */
+export const STORE_PRICE_CURRENCY = "DKK" as const;
+
 export interface StoreProduct {
   platform: "ios" | "android";
   productId: string;

@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   Filter,
   User,
 } from "lucide-react";
@@ -12,54 +13,18 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { RefreshIndicator } from "@/components/admin";
+import { useAdminContext } from "@/components/admin/AdminContext";
 import { toIntlLocale } from "@/i18n/format-locale";
+import {
+  ADMIN_CHANGE_ACTIONS,
+  ADMIN_VIEW_ACTIONS,
+} from "@/lib/admin/audit-actions";
 import { trpc } from "@/providers/trpc-provider";
 
 const REFRESH_INTERVAL = 60_000;
 
-const ACTION_KEYS = [
-  "view_system_stats",
-  "list_users",
-  "view_user_for_support",
-  "view_user_admin_profile",
-  "view_user_security",
-  "view_user_integrations",
-  "view_user_clients",
-  "view_user_projects",
-  "view_user_time_entries",
-  "view_user_invoices",
-  "view_user_email",
-  "view_activity_log",
-  "resend_verification",
-  "request_password_reset",
-  "manual_verify_email",
-  "add_user_note",
-  "delete_user_note",
-  "flag_user",
-  "unflag_user",
-  "export_user_data",
-  "delete_user",
-  "bulk_delete_users",
-  "bulk_flag_users",
-  "ban_email_domain",
-  "unban_email_domain",
-  "change_user_role",
-  "view_user_timeline",
-  "view_cron_logs",
-  "view_email_stats",
-  "view_active_sessions",
-  "view_user_growth",
-  "view_feature_usage",
-  "view_revenue_trends",
-  "toggle_feature_flag",
-  "view_feature_flags",
-  "send_broadcast",
-  "create_roadmap_item",
-  "update_roadmap_item",
-  "create_changelog",
-  "delete_changelog",
-  "update_notification_settings",
-];
+// Change actions first: they are what an audit is usually looking for.
+const ACTION_KEYS = [...ADMIN_CHANGE_ACTIONS, ...ADMIN_VIEW_ACTIONS];
 
 function IpUserAgentDisplay({
   ipAddress,
@@ -97,15 +62,42 @@ export function ActivityView() {
     t.has(`actions.${action}`) ? t(`actions.${action}`) : action;
   const [page, setPage] = useState(0);
   const [actionFilter, setActionFilter] = useState<string>("");
+  // Views (view_*, list_*) are logged too; hide them by default so changes
+  // stand out. Picking a specific action overrides this.
+  const [hideViews, setHideViews] = useState(true);
   const limit = 30;
 
   const utils = trpc.useUtils();
+  const isAdmin = useAdminContext().role === "admin";
+  const [exporting, setExporting] = useState(false);
+
+  // Audit export (admin only, logged as export_activity_log). Up to 10,000
+  // rows, filtered by the selected action.
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const result = await utils.admin.exportActivityLog.fetch({
+        format: "csv",
+        action: actionFilter || undefined,
+      });
+      const blob = new Blob([result.data], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `admin-activity-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const { data, isLoading, dataUpdatedAt } = trpc.admin.getActivityLog.useQuery(
     {
       limit,
       offset: page * limit,
       action: actionFilter || undefined,
+      excludeViews: hideViews && !actionFilter,
     },
     { refetchInterval: REFRESH_INTERVAL },
   );
@@ -124,11 +116,24 @@ export function ActivityView() {
         <p className="text-sm text-gray-500">
           {t("totalLogged", { count: data?.total ?? 0 })}
         </p>
-        <RefreshIndicator
-          lastUpdated={dataUpdatedAt ? new Date(dataUpdatedAt) : undefined}
-          onRefresh={handleRefresh}
-          intervalMs={REFRESH_INTERVAL}
-        />
+        <div className="flex items-center gap-3">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exporting}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" />
+              {t("exportCsv")}
+            </button>
+          )}
+          <RefreshIndicator
+            lastUpdated={dataUpdatedAt ? new Date(dataUpdatedAt) : undefined}
+            onRefresh={handleRefresh}
+            intervalMs={REFRESH_INTERVAL}
+          />
+        </div>
       </div>
 
       {/* Filter */}
@@ -151,6 +156,19 @@ export function ActivityView() {
             ))}
           </select>
         </div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gray-700">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={hideViews}
+            disabled={!!actionFilter}
+            onChange={(e) => {
+              setHideViews(e.target.checked);
+              setPage(0);
+            }}
+          />
+          {t("hideViews")}
+        </label>
       </div>
 
       {/* Activity log */}

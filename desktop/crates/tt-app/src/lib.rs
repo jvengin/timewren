@@ -310,3 +310,6 @@ mod probe_opdatering;
 // UX-runden 0.2.28: sidemenuen, der kan minimeres.
 #[cfg(all(test, feature = "probe"))]
 mod probe_design;
+// #105: skærmbilleder uden skærm (headless renderer), før/efter GPUI-opgraderinger.
+#[cfg(all(test, feature = "probe"))]
+mod probe_skaermbilleder;

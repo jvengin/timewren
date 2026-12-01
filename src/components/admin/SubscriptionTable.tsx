@@ -2,7 +2,10 @@
 
 import { AlertTriangle, Crown } from "lucide-react";
 import { AdminChart, AdminProgressBar } from "@/components/admin";
-import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
+import {
+  useAdminBrandFilter,
+  useIncludeTestAccounts,
+} from "@/components/admin/TestAccountFilter";
 import { InlineSpinner } from "@/components/ui/LoadingScreen";
 import { trpc } from "@/providers/trpc-provider";
 
@@ -15,8 +18,12 @@ function formatDkk(amount: number): string {
 
 export function SubscriptionTable() {
   const includeTestAccounts = useIncludeTestAccounts();
+  const brand = useAdminBrandFilter();
   const { data: breakdown, isLoading } =
-    trpc.admin.getSubscriptionBreakdown.useQuery({ includeTestAccounts });
+    trpc.admin.getSubscriptionBreakdown.useQuery({
+      includeTestAccounts,
+      brand,
+    });
 
   if (isLoading) {
     return (

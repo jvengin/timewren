@@ -8,9 +8,13 @@
  * brugerens klienter/projekter under korte nøgler (k1, p1). Ingen UUID'er,
  * timepriser, e-mails eller noter.
  */
-import type OpenAI from "openai";
 import { z } from "zod";
-import { getOpenAIForUser } from "./openai";
+import { getAIClient } from "./client";
+import {
+  type AIClient,
+  type AIContextInput,
+  parseJsonFromModel,
+} from "./provider";
 import { detectInjectionAttempt, sanitizeForPrompt } from "./sanitize";
 
 export interface AiNamedItem {
@@ -105,12 +109,14 @@ function buildUserPrompt(
  */
 export async function parseTimeEntryWithAI(params: {
   userId: string;
+  /** Aktiv organisation (samtykke og org-model); udelades: primær org */
+  orgId?: string | null;
   text: string;
   today: string;
   clients: AiNamedItem[];
   projects: AiProjectItem[];
   /** Injicerbar til tests */
-  getClient?: (userId: string) => Promise<{ client: OpenAI; model: string }>;
+  getClient?: (ctx: AIContextInput) => Promise<AIClient>;
 }): Promise<{ suggestion: AiTimeEntrySuggestion; model: string }> {
   const { userId, text, today } = params;
   const clients = params.clients.slice(0, 300);
@@ -130,13 +136,14 @@ export async function parseTimeEntryWithAI(params: {
   const clientByKey = new Map(clientKeys);
   const projectByKey = new Map(projectKeys);
 
-  const { client, model } = await (params.getClient ?? getOpenAIForUser)(
+  const ai = await (params.getClient ?? getAIClient)({
     userId,
-  );
-  const response = await client.chat.completions.create({
-    model,
+    orgId: params.orgId,
+  });
+  const model = ai.model;
+  const response = await ai.complete({
+    system: SYSTEM_PROMPT,
     messages: [
-      { role: "system", content: SYSTEM_PROMPT },
       {
         role: "user",
         content: buildUserPrompt(
@@ -148,20 +155,13 @@ export async function parseTimeEntryWithAI(params: {
         ),
       },
     ],
-    response_format: { type: "json_object" },
+    json: true,
     temperature: 0,
-    max_tokens: 300,
+    maxTokens: 300,
   });
 
-  const content = response.choices[0]?.message?.content;
-  if (!content) throw new Error("AI'en svarede ikke");
-
-  let raw: unknown;
-  try {
-    raw = JSON.parse(content);
-  } catch {
-    throw new Error("AI'en svarede ikke med gyldig JSON");
-  }
+  if (!response.text) throw new Error("AI'en svarede ikke");
+  const raw = parseJsonFromModel(response.text);
   const parsed = aiTimeEntryResponseSchema.safeParse(raw);
   if (!parsed.success) throw new Error("AI'ens svar havde et ukendt format");
   const r = parsed.data;

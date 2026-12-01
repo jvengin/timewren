@@ -8,7 +8,8 @@ export default defineConfig({
   testMatch: /timer-protocol\.synthetic\.ts/,
   retries: 0,
   workers: 1,
-  timeout: 6 * 60 * 1000,
+  // Plus op til 3 min venten på en stille konto (waitForQuietAccount)
+  timeout: 9 * 60 * 1000,
   expect: { timeout: 15 * 1000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {

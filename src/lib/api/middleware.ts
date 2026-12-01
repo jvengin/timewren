@@ -15,6 +15,7 @@ import {
   rateLimiter,
   userRateLimitKey,
 } from "@/lib/utils/rate-limiter";
+import { accessForMethod, checkApiAccountAccess } from "./account-gate";
 import {
   errorResponse,
   type RateLimitInfo,
@@ -43,6 +44,11 @@ export interface ApiContext {
 /**
  * Authenticate a request using a Bearer API key.
  * Returns `{ context }` on success or `{ error: NextResponse }` on failure.
+ *
+ * Also enforces the account gate (./account-gate.ts) from the request method:
+ * 403 MODULE_DISABLED when the org has the Public API module switched off,
+ * 402 SUBSCRIPTION_REQUIRED for writes (anything but GET/HEAD/OPTIONS)
+ * without an active subscription. Reads stay open for expired accounts.
  */
 export async function authenticateApiKey(
   request: NextRequest,
@@ -136,6 +142,32 @@ export async function authenticateApiKey(
     };
   }
 
+  const rateLimit: RateLimitInfo = {
+    limit: RATE_LIMIT_CONFIGS.api.maxRequests,
+    remaining: userLimit.remaining,
+    reset: Math.ceil((Date.now() + userLimit.resetIn) / 1000),
+  };
+
+  // Kontoens adgang, centralt for alle /api/v1-ruter: modulet public_api for
+  // alle kald og aktivt abonnement (samme regel som subscribedProcedure) for
+  // skrivninger. HTTP-metoden afgør det, så ingen rute kan glemme det.
+  // Samme memo som tRPC-calleren nedenfor: org, moduler og plan slås op én gang.
+  const memo = createRequestMemo();
+  const denial = await checkApiAccountAccess({
+    userId: keyRecord.userId,
+    organizationId: keyRecord.organizationId,
+    access: accessForMethod(request.method),
+    memo,
+  });
+  if (denial) {
+    return {
+      error: withRateLimitHeaders(
+        errorResponse(denial.status, denial.code, denial.message),
+        rateLimit,
+      ),
+    };
+  }
+
   // Fire-and-forget: update lastUsedAt and lastUsedIp (throttlet, se last-used.ts)
   if (shouldRecordKeyUse(keyRecord, clientIp)) {
     void db
@@ -161,10 +193,8 @@ export async function authenticateApiKey(
     db,
     // Org-override er kun for web-sessionens offline-kø — aldrig for nøgler.
     headers: withoutOrgOverride(request.headers),
-    memo: createRequestMemo(),
+    memo,
   });
-
-  const rateLimitReset = Math.ceil((Date.now() + userLimit.resetIn) / 1000);
 
   return {
     context: {
@@ -172,11 +202,7 @@ export async function authenticateApiKey(
       scopes: keyRecord.scopes,
       apiKeyId: keyRecord.id,
       caller,
-      rateLimit: {
-        limit: RATE_LIMIT_CONFIGS.api.maxRequests,
-        remaining: userLimit.remaining,
-        reset: rateLimitReset,
-      },
+      rateLimit,
     },
   };
 }

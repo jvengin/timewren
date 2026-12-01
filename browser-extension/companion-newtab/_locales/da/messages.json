@@ -1,0 +1,26 @@
+{
+  "extName": {
+    "message": "TimeTrack Ny fane",
+    "description": "Navnet på udvidelsen i Chrome Web Store"
+  },
+  "extDescription": {
+    "message": "Viser oversigten fra TimeTrack-udvidelsen, når du åbner en ny fane i Chrome.",
+    "description": "Kort beskrivelse (højst 132 tegn)"
+  },
+  "frameTitle": {
+    "message": "TimeTrack oversigt",
+    "description": "Titel på rammen med oversigten (til skærmlæsere)"
+  },
+  "missingTitle": {
+    "message": "TimeTrack-udvidelsen mangler eller er for gammel",
+    "description": "Overskrift, når TimeTrack-udvidelsen ikke kan findes eller er ældre end 2.9.1"
+  },
+  "missingText": {
+    "message": "Denne nye fane viser oversigten fra TimeTrack-udvidelsen, men den kan ikke findes, eller den er for gammel. Installér eller slå TimeTrack-udvidelsen til, og opdatér den til version 2.9.1 eller nyere. Åbn så en ny fane igen.",
+    "description": "Forklaring, når TimeTrack-udvidelsen ikke er installeret, er slået fra eller er ældre end 2.9.1 (den første udgave, der tillader denne udvidelse)"
+  },
+  "missingLink": {
+    "message": "Åbn TimeTrack i Chrome Web Store",
+    "description": "Link til TimeTrack-udvidelsen"
+  }
+}

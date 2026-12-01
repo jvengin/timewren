@@ -6,19 +6,10 @@ import { trpc } from "@/providers/trpc-provider";
 
 interface TemplateInsertDropdownProps {
   onInsert: (body: string) => void;
-  ticketContext?: {
-    senderName?: string;
-    senderEmail?: string;
-    subject?: string;
-    company?: string;
-  };
-  agentName?: string;
 }
 
 export function TemplateInsertDropdown({
   onInsert,
-  ticketContext,
-  agentName,
 }: TemplateInsertDropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -41,15 +32,6 @@ export function TemplateInsertDropdown({
       document.removeEventListener("keydown", handleKey);
     };
   }, [open]);
-
-  const replaceVariables = (body: string): string => {
-    return body
-      .replace(/\{name\}/g, ticketContext?.senderName ?? "")
-      .replace(/\{email\}/g, ticketContext?.senderEmail ?? "")
-      .replace(/\{company\}/g, ticketContext?.company ?? "")
-      .replace(/\{ticket_subject\}/g, ticketContext?.subject ?? "")
-      .replace(/\{agent_name\}/g, agentName ?? "");
-  };
 
   const systemTemplates = templates?.filter((t) => t.scope === "system") ?? [];
   const personalTemplates =
@@ -80,7 +62,7 @@ export function TemplateInsertDropdown({
                   key={t.id}
                   type="button"
                   onClick={() => {
-                    onInsert(replaceVariables(t.body));
+                    onInsert(t.body);
                     setOpen(false);
                   }}
                   className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
@@ -100,7 +82,7 @@ export function TemplateInsertDropdown({
                   key={t.id}
                   type="button"
                   onClick={() => {
-                    onInsert(replaceVariables(t.body));
+                    onInsert(t.body);
                     setOpen(false);
                   }}
                   className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"

@@ -45,6 +45,7 @@ export function Modal({
   const handleEscape = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape" && closeOnEscape) {
+        e.preventDefault();
         onClose();
       }
     },

@@ -1,6 +1,6 @@
 # Privatlivspolitik for TimeTrack-browserudvidelsen
 
-**Senest opdateret: 26. oktober 2026**
+**Senest opdateret: 1. december 2026**
 
 Denne politik beskriver, hvilke data TimeTrack-browserudvidelsen ("udvidelsen") bruger, hvor de sendes hen, og hvorfor. Udvidelsen er en del af TimeTrack, og data på serveren behandles efter TimeTracks privatlivspolitik på https://timetrack.dk/privacy.
 
@@ -44,10 +44,14 @@ Følgende gemmes i browserens lager for udvidelser og sendes ikke nogen steder h
 - **activeTab:** når du åbner udvidelsen, læses adresse, titel og ikon for den aktive fane for at foreslå et projekt. Det sker på din computer og sendes ikke.
 - **identity:** åbner login-vinduet på den valgte server og modtager adgangstokenet bagefter.
 - **idle:** registrerer, om computeren er aktiv, inaktiv eller låst.
-- **search:** når TimeTrack er slået fra på nye faner i en browser uden adgang til sin egen nye fane (fx Edge og Firefox), sendes det, du skriver i søgefeltet, til browserens standardsøgemaskine. Udvidelsen gemmer ikke søgningen.
+- **tabs (valgfri, kun Firefox):** bedes der kun om i Firefox, når du slår "Brug TimeTrack som ny fane" til. Udvidelsen læser adressen på nye faner for at kende browserens egen nye fane og sende den videre til oversigten. Adresserne gemmes ikke og sendes ingen steder hen. Slår du valget fra, fjernes tilladelsen igen. Chrome-udgaven har ingen tabs-tilladelse (hverken fast eller valgfri) og rører ikke den nye fane.
 - **timetrack.dk og underdomæner:** al kommunikation med TimeTrack.
 - **Valgfri adgang til en selvhostet HTTPS-adresse:** bruges kun efter dit klik på “Forbind til server” og browserens tilladelse. Adgangen bruges til servervalidering, login, tidsregistrering og synkronisering med den valgte server.
 - **mail.google.com:** viser knappen "Opret opgave" i Gmail.
+
+## TimeTrack Ny fane
+
+I Chrome kommer oversigten på nye faner senere med en særskilt, lille udvidelse, TimeTrack Ny fane, som endnu ikke er udgivet. TimeTrack-udvidelsen rører ikke din nye fane. Den nye udvidelse har ingen tilladelser og samler, gemmer og sender ingen data. Den viser TimeTrack-udvidelsens oversigt i en ramme; rammen hører til TimeTrack-udvidelsen og er omfattet af denne politik. Se [privatlivspolitikken for TimeTrack Ny fane](companion-newtab/PRIVACY_POLICY.md).
 
 ## Dine valg
 

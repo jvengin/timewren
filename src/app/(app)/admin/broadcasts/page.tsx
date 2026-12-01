@@ -9,10 +9,12 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import sanitizeHtml from "sanitize-html";
 import { toast } from "sonner";
 import { useBrand } from "@/components/BrandContext";
+import { toIntlLocale } from "@/i18n/format-locale";
 import { trpc } from "@/providers/trpc-provider";
 
 function SafeHtmlPreview({ html }: { html: string }) {
@@ -47,6 +49,8 @@ function SafeHtmlPreview({ html }: { html: string }) {
 export default function BroadcastsPage() {
   // Hostens brand (TimeWren på timewren.com), ikke build-brandet.
   const brand = useBrand();
+  const t = useTranslations("adminBroadcasts");
+  const locale = useLocale();
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
@@ -60,7 +64,7 @@ export default function BroadcastsPage() {
 
   const createMutation = trpc.broadcasts.create.useMutation({
     onSuccess: () => {
-      toast.success("Broadcast oprettet som kladde");
+      toast.success(t("toast.created"));
       setShowCreate(false);
       setName("");
       setSubject("");
@@ -72,7 +76,7 @@ export default function BroadcastsPage() {
 
   const sendMutation = trpc.broadcasts.send.useMutation({
     onSuccess: () => {
-      toast.success("Broadcast sendt!");
+      toast.success(t("toast.sent"));
       setConfirmSendId(null);
       setConfirmSendName("");
       utils.broadcasts.list.invalidate();
@@ -82,7 +86,7 @@ export default function BroadcastsPage() {
 
   const removeMutation = trpc.broadcasts.remove.useMutation({
     onSuccess: () => {
-      toast.success("Broadcast slettet");
+      toast.success(t("toast.removed"));
       utils.broadcasts.list.invalidate();
     },
     onError: (err) => toast.error(err.message),
@@ -92,17 +96,15 @@ export default function BroadcastsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Broadcasts</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Send nyhedsbreve og produktopdateringer til dine brugere
-          </p>
+          <h1 className="text-2xl font-semibold text-gray-900">{t("title")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{t("subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={() => setShowCreate(!showCreate)}
           className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700"
         >
-          <Plus className="h-4 w-4" /> Opret broadcast
+          <Plus className="h-4 w-4" /> {t("create")}
         </button>
       </div>
 
@@ -136,13 +138,15 @@ export default function BroadcastsPage() {
           }}
           className="rounded-lg border border-gray-200 bg-white p-6 space-y-4"
         >
-          <h2 className="text-lg font-semibold text-gray-900">Ny broadcast</h2>
+          <h2 className="text-lg font-semibold text-gray-900">
+            {t("newTitle")}
+          </h2>
           <div>
             <label
               htmlFor="bc-name"
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Navn (internt)
+              {t("nameLabel")}
             </label>
             <input
               id="bc-name"
@@ -150,7 +154,7 @@ export default function BroadcastsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="Februar nyhedsbrev"
+              placeholder={t("namePlaceholder")}
               className="w-full rounded-lg border border-gray-300 bg-white text-gray-900 px-4 py-2 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
@@ -159,7 +163,7 @@ export default function BroadcastsPage() {
               htmlFor="bc-subject"
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Emne
+              {t("subjectLabel")}
             </label>
             <input
               id="bc-subject"
@@ -167,7 +171,7 @@ export default function BroadcastsPage() {
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               required
-              placeholder={`Nyheder fra ${brand.name}`}
+              placeholder={t("subjectPlaceholder", { brand: brand.name })}
               className="w-full rounded-lg border border-gray-300 bg-white text-gray-900 px-4 py-2 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
@@ -176,7 +180,7 @@ export default function BroadcastsPage() {
               htmlFor="bc-html"
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Indhold (HTML)
+              {t("htmlLabel")}
             </label>
             <textarea
               id="bc-html"
@@ -184,13 +188,15 @@ export default function BroadcastsPage() {
               onChange={(e) => setHtml(e.target.value)}
               required
               rows={10}
-              placeholder="<h1>Hej!</h1><p>Her er nyheder...</p>"
+              placeholder={t("htmlPlaceholder")}
               className="w-full rounded-lg border border-gray-300 bg-white text-gray-900 px-4 py-2 font-mono text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
           {html && (
             <div>
-              <p className="text-sm font-medium text-gray-700 mb-2">Preview</p>
+              <p className="text-sm font-medium text-gray-700 mb-2">
+                {t("preview")}
+              </p>
               <SafeHtmlPreview html={html} />
             </div>
           )}
@@ -200,7 +206,7 @@ export default function BroadcastsPage() {
               onClick={() => setShowCreate(false)}
               className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900"
             >
-              Annuller
+              {t("cancel")}
             </button>
             <button
               type="submit"
@@ -210,7 +216,7 @@ export default function BroadcastsPage() {
               {createMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />
               )}{" "}
-              Opret kladde
+              {t("createDraft")}
             </button>
           </div>
         </form>
@@ -223,9 +229,7 @@ export default function BroadcastsPage() {
       ) : !broadcasts?.data?.length ? (
         <div className="rounded-lg border border-gray-200 bg-white p-12 text-center">
           <Mail className="mx-auto h-12 w-12 text-gray-400" />
-          <p className="mt-4 text-gray-500">
-            Ingen broadcasts endnu. Opret din foerste broadcast ovenfor.
-          </p>
+          <p className="mt-4 text-gray-500">{t("empty")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -245,7 +249,9 @@ export default function BroadcastsPage() {
                   <div>
                     <p className="font-medium text-gray-900">{bc.name}</p>
                     <p className="text-sm text-gray-500">
-                      {new Date(bc.created_at).toLocaleDateString("da-DK")}
+                      {new Date(bc.created_at).toLocaleDateString(
+                        toIntlLocale(locale),
+                      )}
                     </p>
                   </div>
                 </div>
@@ -253,14 +259,14 @@ export default function BroadcastsPage() {
                   <span
                     className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${bc.status === "sent" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}
                   >
-                    {bc.status === "sent" ? "Sendt" : "Kladde"}
+                    {bc.status === "sent" ? t("statusSent") : t("statusDraft")}
                   </span>
                   {bc.status !== "sent" &&
                     (confirmSendId === bc.id ? (
                       <div className="flex items-center gap-2">
                         <span className="text-sm text-amber-600">
                           <AlertCircle className="inline h-4 w-4 mr-1" />
-                          Skriv navnet for at bekræfte:
+                          {t("confirmPrompt")}
                         </span>
                         <input
                           type="text"
@@ -268,7 +274,7 @@ export default function BroadcastsPage() {
                           onChange={(e) => setConfirmSendName(e.target.value)}
                           placeholder={bc.name}
                           className="rounded border border-gray-300 px-2 py-1 text-xs"
-                          aria-label="Bekræft broadcast-navn"
+                          aria-label={t("confirmAria")}
                         />
                         <button
                           type="button"
@@ -284,7 +290,7 @@ export default function BroadcastsPage() {
                           }
                           className="rounded bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
                         >
-                          Bekræft send
+                          {t("confirmSend")}
                         </button>
                         <button
                           type="button"
@@ -294,7 +300,7 @@ export default function BroadcastsPage() {
                           }}
                           className="rounded bg-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300"
                         >
-                          Annullér
+                          {t("cancel")}
                         </button>
                       </div>
                     ) : (
@@ -306,13 +312,15 @@ export default function BroadcastsPage() {
                         }}
                         className="inline-flex items-center gap-1 rounded-lg border border-green-600 px-3 py-1.5 text-xs font-medium text-green-600 hover:bg-green-50"
                       >
-                        <Send className="h-3 w-3" /> Send
+                        <Send className="h-3 w-3" /> {t("send")}
                       </button>
                     ))}
                   <button
                     type="button"
                     onClick={() => removeMutation.mutate({ id: bc.id })}
                     disabled={removeMutation.isPending}
+                    title={t("delete")}
+                    aria-label={t("delete")}
                     className="rounded-lg p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50"
                   >
                     <Trash2 className="h-4 w-4" />

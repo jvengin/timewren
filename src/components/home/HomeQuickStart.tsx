@@ -15,6 +15,7 @@ import { quickStartLabel } from "./home-logic";
  * timerStates herfra.
  */
 export function HomeQuickStart({ showProjects }: { showProjects: boolean }) {
+  "use memo";
   const t = useTranslations("home.quickStart");
   const tHome = useTranslations("home");
   const isRunning = useTimerStore((s) => s.isRunning);

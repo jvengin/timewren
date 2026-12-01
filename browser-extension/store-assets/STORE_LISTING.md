@@ -43,7 +43,7 @@ Klippekort. Har kunden et klippekort, trækker TimeTrack tiden fra det, når tim
 
 Hurtig registrering. Glemte du timeren, skriver du timerne ind bagefter: vælg kunde, skriv 1,5 t, og gem. Alt+Shift+N åbner formularen.
 
-Ny fane. Timeren, dagens timer, ugens kalender og dine klippekort, hver gang du åbner en fane. Kan slås fra i indstillingerne.
+Oversigt. Timeren, dagens timer, ugens kalender og dine klippekort samlet på én side. Knappen Oversigt i popup'en åbner den. Udvidelsen rører ikke din nye fane. I Firefox kan du slå "Brug TimeTrack som ny fane" til i indstillingerne.
 
 Forslag ud fra siden. Står du på en side, der passer til en kunde eller et projekt, foreslår udvidelsen det. Forslaget bygger på navne og domæner, ikke på kunstig intelligens, og kan slås fra.
 
@@ -75,7 +75,7 @@ Prepaid cards. If the client has a prepaid card ("klippekort"), TimeTrack deduct
 
 Quick entry. Forgot the timer? Enter the hours afterwards: pick a client, type 1.5 h and save. Alt+Shift+N opens the form.
 
-New tab. The timer, today's hours, this week's calendar and your prepaid cards every time you open a tab. Can be turned off in the settings.
+Overview. The timer, today's hours, this week's calendar and your prepaid cards on one page. The Overview button in the popup opens it. The extension does not touch your new tab. In Firefox you can turn on "Use TimeTrack as new tab" in the settings.
 
 Suggestions from the page. When you are on a page that matches a client or project, the extension suggests it. Suggestions are based on names and domains, not on AI, and can be turned off.
 
@@ -110,7 +110,7 @@ Alle data i billederne er opdigtede ("Bageriet på hjørnet", "Cykelværkstedet"
 1. `1-timer-og-klippekort.png`: Start timeren, og se saldoen
 2. `2-klippekort.png`: Alle klippekort ét sted
 3. `3-hurtig-registrering.png`: Skriv timer ind bagefter
-4. `4-ny-fane.png`: Dagen i en ny fane
+4. `4-ny-fane.png`: Dagen på oversigten
 5. `5-moerk.png`: Også i mørk tilstand
 
 ## Promo-billeder
@@ -134,7 +134,7 @@ Genereres til `store-assets/promo/`:
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Alt+Shift+S, Alt+Shift+N                                  | `manifest.json` → `commands`                                                                                                    |
 | Klippekort trækkes ved stop, lav saldo og "Udløber snart" | `src/stores/timerStore.ts`, `src/popup/components/tabs/PrepaidTab.tsx`                                                          |
-| Ny fane kan slås fra                                      | `src/stores/settingsStore.ts` (`newTabEnabled`)                                                                                 |
+| Chrome rører ikke nye faner; ny fane er et valg i Firefox, slået fra fra start | `manifest.json` (ingen `chrome_url_overrides`), `src/stores/settingsStore.ts` (`useAsNewTab`)    |
 | Forslag bygger på navne og domæner                        | `src/utils/smartMatching.ts`                                                                                                    |
 | Påmindelse og inaktivitet                                 | `src/background/index.ts` (daglig påmindelse, idle)                                                                             |
 | Offline, gemmes kun én gang                               | `src/api/offlineClient.ts` (`clientEntryId`)                                                                                    |

@@ -37,6 +37,7 @@ import {
 } from "@/lib/query-invalidation";
 import { appUrlEnv } from "@/lib/runtime-env";
 import { friendlyErrorLink } from "@/lib/trpc/friendly-error";
+import { sendsQueryAsPost } from "@/lib/trpc/post-queries";
 import type { AppRouter } from "@/lib/trpc/routers";
 
 export const trpc = createTRPCReact<AppRouter>();
@@ -145,16 +146,31 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
             }),
             fetch: trpcFetch,
           }),
-          false: httpBatchLink({
-            url: `${getBaseURL()}/api/trpc`,
-            transformer: superjson,
-            // Fanens id følger med, så serverens data_changed-event kan
-            // genkendes som eget ekko (se lib/query/tab-id.ts).
-            headers: () => ({
-              ...webClientHeaders(),
-              [TAB_ID_HEADER]: getTabId(),
+          false: splitLink({
+            // Queries med stort input (fx importeret browserhistorik) går
+            // som POST, så de ikke rammer URL-grænsen (lib/trpc/post-queries)
+            condition: sendsQueryAsPost,
+            true: httpLink({
+              url: `${getBaseURL()}/api/trpc`,
+              transformer: superjson,
+              methodOverride: "POST",
+              headers: () => ({
+                ...webClientHeaders(),
+                [TAB_ID_HEADER]: getTabId(),
+              }),
+              fetch: trpcFetch,
             }),
-            fetch: trpcFetch,
+            false: httpBatchLink({
+              url: `${getBaseURL()}/api/trpc`,
+              transformer: superjson,
+              // Fanens id følger med, så serverens data_changed-event kan
+              // genkendes som eget ekko (se lib/query/tab-id.ts).
+              headers: () => ({
+                ...webClientHeaders(),
+                [TAB_ID_HEADER]: getTabId(),
+              }),
+              fetch: trpcFetch,
+            }),
           }),
         }),
       ],

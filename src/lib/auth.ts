@@ -24,6 +24,7 @@ import {
 } from "@/lib/brands/registry";
 import { getEmailDomain } from "@/lib/config";
 import { appUrlEnv, marketingUrlEnv } from "@/lib/runtime-env";
+import { readImpersonationReason } from "./admin/impersonation-reason";
 import { bootstrapAdmin } from "./auth/admin-bootstrap";
 import { getAppleAppBundleId, getAppleClientSecret } from "./auth/apple";
 import { isEmailVerificationRequired } from "./auth/email-verification";
@@ -1109,6 +1110,15 @@ const authOptions = defineOptions((b: BrandAuthParams) => ({
     // link — kun via Microsoft. Kun aktiv når Microsoft-login er konfigureret,
     // så en fejlkonfiguration aldrig kan lukke et helt domæne ude.
     before: createAuthMiddleware(async (ctx) => {
+      // Impersonation kræver en årsag (header fra admin-UI'et), så auditten
+      // er komplet, også når endpointet kaldes uden om UI'et (#1375).
+      if (ctx.path === "/admin/impersonate-user") {
+        if (!readImpersonationReason(ctx.headers ?? ctx.request?.headers)) {
+          throw new APIError("BAD_REQUEST", {
+            message: "An impersonation reason (3-500 characters) is required",
+          });
+        }
+      }
       // Offentlig demo: ingen signup, OAuth, magic link, SMS eller mails til
       // vilkårlige adresser. Demobrugere oprettes af POST /api/demo/start.
       if (isDemoMode() && isDemoBlockedAuthPath(ctx.path)) {
@@ -1387,7 +1397,7 @@ const authOptions = defineOptions((b: BrandAuthParams) => ({
           }
 
           // Notify admin of new signup
-          notifyAdmin("signup", {
+          void notifyAdmin("signup", {
             userName: user.name,
             userEmail: user.email,
             userId: user.id,
@@ -1564,10 +1574,12 @@ const authOptions = defineOptions((b: BrandAuthParams) => ({
         // (alle metoder: adgangskode, magic link, OAuth, passkey, SMS). Admin-
         // impersonation er undtaget (support). Uden flagene en no-op.
         before: async (session, context) => {
-          if (!isHostAuthEnabled()) return;
+          // Brand check does not apply to support (see above). The start
+          // of an impersonation is audited in create.after (#1375).
           if ((session as { impersonatedBy?: string | null }).impersonatedBy) {
             return;
           }
+          if (!isHostAuthEnabled()) return;
           const userBrand = await brandOfUser({ id: session.userId });
           if (userBrand === null || !isWrongBrand(userBrand, b.key)) return;
           if (context && isRedirectFlow(context.path)) {
@@ -1589,7 +1601,34 @@ const authOptions = defineOptions((b: BrandAuthParams) => ({
             message: WRONG_BRAND_MESSAGE,
           });
         },
-        after: async (session) => {
+        after: async (session, context) => {
+          // Support impersonation: audit the start on the server, whatever
+          // client asked for it (#1375). This runs after the insert and
+          // before Better Auth hands out the token. A failed audit write
+          // removes the session again and throws, so the admin gets an
+          // error and no cookie, and the log never names a session that
+          // was not created.
+          if (session.impersonatedBy) {
+            const { recordImpersonationStart } = await import(
+              "./admin/impersonation-audit"
+            );
+            try {
+              await recordImpersonationStart(
+                db,
+                session,
+                context?.headers ?? context?.request?.headers ?? null,
+              );
+            } catch (error) {
+              console.error(
+                "[Auth] Impersonation-audit (start) fejlede:",
+                error,
+              );
+              throw new APIError("INTERNAL_SERVER_ERROR", {
+                message: "Impersonation could not be audited",
+              });
+            }
+          }
+
           // Admin-bootstrap ved login (efter at adressen er bekræftet).
           try {
             await bootstrapAdmin(db, session.userId);
@@ -1600,7 +1639,8 @@ const authOptions = defineOptions((b: BrandAuthParams) => ({
           // Don't alert the user when an admin impersonates / takes over their
           // account — it isn't a real login by the user, so a "new device"
           // warning would be confusing and misleading. Impersonation sessions
-          // carry the admin's id in impersonatedBy.
+          // carry the admin's id in impersonatedBy. The start was audited
+          // above (#1375).
           if (session.impersonatedBy) return;
 
           // Domæne-auto-join (E12, #470). Idempotent — eksisterende medlem
@@ -1716,6 +1756,35 @@ const authOptions = defineOptions((b: BrandAuthParams) => ({
           } catch (error) {
             // Log error but don't fail login
             console.error("Failed to send new login email:", error);
+          }
+        },
+      },
+      delete: {
+        // An impersonation session ends: "Stop" in the banner, sign-out,
+        // revoke, or Better Auth cleaning it up after its expiry (#1375).
+        // Sessions nobody touches after expiry are swept by webhook-cleanup;
+        // direct deletes elsewhere use deleteSessionsWithAudit.
+        // The hook deletes the impersonation session itself, in the same
+        // transaction as the audit row; Better Auth's own delete then finds
+        // no row. A failed audit write rolls both back and throws, so the
+        // session stays (its end is logged later) instead of an end nobody
+        // can log again, or a logged end of a session that is still open.
+        // On Stop the hook also skips Better Auth's own delete (see
+        // skipsBetterAuthDelete).
+        before: async (session, context) => {
+          if (!(session as { impersonatedBy?: string | null }).impersonatedBy) {
+            return;
+          }
+          const { onImpersonationSessionDelete } = await import(
+            "./admin/impersonation-audit"
+          );
+          try {
+            return await onImpersonationSessionDelete(db, session, context);
+          } catch (error) {
+            console.error("[Auth] Impersonation-audit (slut) fejlede:", error);
+            throw new APIError("INTERNAL_SERVER_ERROR", {
+              message: "Ending the impersonation could not be audited",
+            });
           }
         },
       },

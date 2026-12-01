@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "New tab settings",
+    "title": "Overview settings",
     "close": "Close settings",
-    "enable": "Use TimeTrack on the new tab",
-    "enableHint": "Replace the browser's new tab with TimeTrack. When off, you get a simple page with a search box",
-    "enableHintChrome": "Replace the browser's new tab with TimeTrack. When off, you get Chrome's own new tab page, always in its Google version, even if your default search engine is a different one",
     "appearance": "Appearance",
     "theme": "Theme",
     "themeHint": "Colour theme for the extension",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Move {name} up",
     "moveDown": "Move down",
     "moveDownNamed": "Move {name} down",
-    "tip": "<b>Tip:</b> Drag widgets directly on the new tab page to move them, or use the arrows here. If no widgets are selected, the clock, timer and quick entry are shown by default.",
+    "tip": "<b>Tip:</b> Drag widgets directly on the overview to move them, or use the arrows here. If no widgets are selected, the clock, timer and quick entry are shown by default.",
     "saveClose": "Save and close"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Weekly time overview",
     "workHours": "{day} working hours",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Search the web",
-    "submit": "Search",
-    "error": "The search could not be started. Type in the address bar instead."
   }
 }

@@ -4,6 +4,8 @@
   "noInternet": "인터넷에 연결되지 않았어요",
   "openApp": "TimeTrack 열기",
   "openAppNewTab": "새 탭에서 TimeTrack 열기",
+  "dashboard": "개요",
+  "openDashboardNewTab": "새 탭에서 개요 열기",
   "settings": "설정",
   "logout": "로그아웃",
   "logoutConfirm": "TimeTrack에서 로그아웃할까요?",

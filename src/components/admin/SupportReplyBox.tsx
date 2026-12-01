@@ -9,20 +9,11 @@ import { TemplateInsertDropdown } from "./TemplateInsertDropdown";
 interface SupportReplyBoxProps {
   ticketId: string;
   signatureHtml: string;
-  ticketContext?: {
-    senderName?: string;
-    senderEmail?: string;
-    subject?: string;
-    company?: string;
-  };
-  agentName?: string;
 }
 
 export function SupportReplyBox({
   ticketId,
   signatureHtml,
-  ticketContext,
-  agentName,
 }: SupportReplyBoxProps) {
   const [body, setBody] = useState("");
   const utils = trpc.useUtils();
@@ -99,8 +90,6 @@ export function SupportReplyBox({
           onInsert={(text) =>
             setBody((prev) => (prev ? `${prev}\n\n${text}` : text))
           }
-          ticketContext={ticketContext}
-          agentName={agentName}
         />
         <button
           type="button"

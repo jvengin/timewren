@@ -3,6 +3,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import { createMDX } from "fumadocs-mdx/next";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { reactCompilerSettings } from "./src/lib/react-compiler-config";
 import {
   buildContentSecurityPolicy,
   originOf,
@@ -10,6 +11,10 @@ import {
 
 // Only use standalone output on Linux/CI (Windows has issues with node:inspector filenames containing colons)
 const isWindows = process.platform === "win32";
+
+// React Compiler (#1360): annotation mode by default, REACT_COMPILER=infer|off
+// to change it. src/lib/react-compiler-config.ts.
+const compiler = reactCompilerSettings(process.env);
 
 const nextConfig: NextConfig = {
   typescript: {
@@ -114,6 +119,11 @@ const nextConfig: NextConfig = {
 
   // React strict mode for better development
   reactStrictMode: true,
+
+  reactCompiler: compiler.reactCompiler,
+  ...(compiler.rust
+    ? { experimental: { turbopackRustReactCompiler: true } }
+    : {}),
 
   // Redirects
   async redirects() {

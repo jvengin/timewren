@@ -3,7 +3,7 @@ import { isOwnerRoleSql } from "@/lib/auth/active-org";
 import { members, organizations, subscriptions, users } from "@/lib/db/schema";
 
 // Keep this pattern compatible with both JavaScript and PostgreSQL.
-const testAccountPattern = String.raw`(^test[+@]|\+(e2e|smoke|roeg)([-_.][^@]+)?@|@example\.(com|org)$|@[^@]*\.(invalid|demo)$|^demo@timetrack\.dk$|^e2e-[0-9]+-[a-z0-9]+@example\.dk$)`;
+const testAccountPattern = String.raw`(^test[+@]|\+(e2e|smoke|roeg)([-_.][^@]+)?@|@example\.(com|org|net)$|@([^@]*\.)?(invalid|demo|example|test|localhost)$|^demo@timetrack\.dk$|^e2e-[0-9]+-[a-z0-9]+@example\.dk$)`;
 const testAccountEmailRegex = new RegExp(testAccountPattern, "i");
 
 export function isTestAccountEmail(email: string): boolean {
@@ -48,6 +48,22 @@ export function excludeTestUsers(
         and not ${isTestOrganizationSql(sql`real_member.organization_id`)}
     )
   ))`;
+}
+
+/**
+ * The admin metric population: never demo rows (`users.is_demo`, the seeded
+ * sales demo), and no test accounts unless the test-account filter is on.
+ * Every user-level admin metric uses this, so numbers on one page agree.
+ */
+export function excludeDemoAndTestUsers(
+  includeTestAccounts?: boolean,
+  userId: SQLWrapper = users.id,
+  email: SQLWrapper = users.email,
+  isDemo: SQLWrapper = users.isDemo,
+): SQL {
+  const notDemo = sql`${isDemo} is not true`;
+  const realUsers = excludeTestUsers(includeTestAccounts, userId, email);
+  return realUsers ? sql`(${notDemo} and ${realUsers})` : notDemo;
 }
 
 export function excludeTestOrganization(

@@ -26,7 +26,11 @@
     "onboardingFunnel": "Onboarding-Funnel",
     "scenarios": "Szenarien",
     "security": "Sicherheit",
-    "gdpr": "DSGVO"
+    "gdpr": "DSGVO",
+    "retention": "Bindung (Kohorten)",
+    "supportTemplates": "Antwortvorlagen",
+    "cronJobs": "Cron-Jobs",
+    "betaSignups": "Beta-Anmeldungen"
   },
   "sections": {
     "insights": "Einblicke",
@@ -95,19 +99,69 @@
     "auto": "(automatische Aktualisierung {seconds} s)",
     "refresh": "Aktualisieren"
   },
-  "legacy": {
-    "adminPanel": "Admin-Bereich",
-    "supporterPanel": "Supporter-Bereich",
-    "adminDesc": "Du hast vollen Administratorzugriff. Alle Aktionen werden automatisch protokolliert.",
-    "supporterDesc": "Du hast Supporter-Zugriff. Du kannst Nutzer unterstützen, hast aber nur eingeschränkten Zugriff auf sensible Daten.",
-    "auditActive": "Audit-Protokoll aktiv",
-    "tabs": {
-      "overview": "Übersicht",
-      "email": "E-Mail",
-      "analytics": "Analytics",
-      "finance": "Finanzen",
-      "traffic": "Traffic",
-      "betaSignups": "Beta-Anmeldungen"
+  "compliance": {
+    "desc": {
+      "security": "Anmeldeaktivität, Sicherheitsaktionen und Markierungsstatus (letzte 14 Tage)",
+      "gdpr": "Datenexport und Löschung. DSGVO Art. 12: höchstens 30 Tage für eine Antwort.",
+      "activity": "Jede Admin-Aktion wird als Audit-Trail protokolliert"
     }
+  },
+  "growth": {
+    "subtitle": "Attribution, Customer Journey, Onboarding-Funnel und Umsatzszenarien",
+    "tabs": {
+      "overview": "Überblick"
+    },
+    "links": {
+      "users": "Nutzerliste",
+      "analytics": "Detaillierte Analyse"
+    }
+  },
+  "growthWidget": {
+    "title": "Umsatz und Wachstum",
+    "details": "Details →",
+    "vsLastMonth": "Abo-MRR gegenüber Vormonat",
+    "arr": "ARR (hochgerechnet)",
+    "arrHint": "MRR × 12",
+    "arpuHint": "pro aktivem Abo",
+    "churn": "Churn",
+    "canceled": "{count} gekündigt",
+    "active": "Aktiv",
+    "trial": "Testphase",
+    "pastDue": "Zahlungsrückstand",
+    "retention": "Gehalten",
+    "retentionHint": "Aktive Abos im Verhältnis zu aktiven plus gekündigten",
+    "discountNote": "{loss}/Monat gehen an Rabatte ({avg} im Schnitt). Ohne Rabatte läge der MRR bei {full}."
+  },
+  "dashboard": {
+    "subtitle": "Überblick über {brand}",
+    "totalUsers": "Nutzer insgesamt",
+    "newThisMonth": "Neu in diesem Monat",
+    "activeSubscriptions": "Aktive Abos",
+    "today": "Heute",
+    "openTickets": "{count, plural, one {# offenes Ticket} other {# offene Tickets}}",
+    "trialsEnding": "Testphase endet innerhalb von 7 Tagen",
+    "noneTrialsEnding": "Keine Testphase endet in der kommenden Woche",
+    "notActivated": "Nicht gestartet (3-14 Tage, keine Zeit)",
+    "noneNotActivated": "Alle neuen Nutzer haben Zeit erfasst",
+    "pastDue": "Zahlung fehlgeschlagen",
+    "nonePastDue": "Niemand im Zahlungsrückstand",
+    "byBrand": "Nach Marke",
+    "col": {
+      "brand": "Marke",
+      "signups7": "Neu, 7 Tage",
+      "signups30": "Neu, 30 Tage",
+      "activated": "Aktiviert",
+      "active": "Zahlend",
+      "trialing": "Test",
+      "pastDue": "Rückstand"
+    },
+    "activationHint": "Aktiviert = Anteil der Nutzer, die sich vor 37 bis 7 Tagen registriert haben, die innerhalb von 7 Tagen nach der Registrierung Zeit erfasst haben. Alle in der Gruppe hatten ihre 7 Tage. Staff-Konten (Admin und Supporter) zählen nicht mit. Der Schritt „Aktiviert“ im Funnel zählt alle Registrierungen seit jeher (all-time), daher sind die beiden Zahlen nicht direkt vergleichbar.",
+    "recentSignups": "Neueste Anmeldungen",
+    "recentChanges": "Neueste Änderungen",
+    "seeAll": "Alle anzeigen",
+    "unnamed": "Ohne Namen",
+    "noSignups": "Keine neuen Anmeldungen",
+    "noActivity": "Noch keine Änderungen",
+    "system": "System"
   }
 }

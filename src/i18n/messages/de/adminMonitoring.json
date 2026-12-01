@@ -81,9 +81,7 @@
   "cron": {
     "title": "Cron-Jobs",
     "refresh": "Aktualisieren",
-    "never": "Nie",
     "badge": {
-      "neverRun": "Nie gelaufen",
       "silent": "Still",
       "error": "Fehler",
       "partial": "Teilweise",

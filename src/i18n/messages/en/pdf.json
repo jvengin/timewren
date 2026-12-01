@@ -26,6 +26,8 @@
   "subtotal": "Subtotal",
   "vat": "VAT {rate} %",
   "vatCompact": "VAT {rate}%",
+  "vatNoteReverseCharge": "Reverse charge",
+  "vatNoteExport": "No VAT: supply outside the EU",
   "toPay": "Total due",
   "toCredit": "Total credit",
   "notes": "Notes",

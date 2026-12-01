@@ -35,7 +35,6 @@
     "saveFailed": "Aktivitäten konnten nicht gespeichert werden",
     "title": "Erlaubte Aktivitäten",
     "description": "Mitarbeitende erfassen Zeit pro Aktivität unter dem Projekt im Stundenzettel. Wähle keine aus, um alle Aktivitätstypen der Organisation zu erlauben.",
-    "none": "Die Organisation hat noch keine Aktivitätstypen. Lege sie unter Enterprise → Einstellungen an.",
     "saving": "Wird gespeichert…",
     "save": "Aktivitäten speichern",
     "allAllowedHint": "Alle Aktivitätstypen sind erlaubt",

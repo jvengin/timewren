@@ -2,7 +2,9 @@
 
 import { ArrowDownRight, ArrowUpRight, Minus, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
+import { mrrMonthOverMonth } from "@/lib/admin/mrr";
 import { trpc } from "@/providers/trpc-provider";
 
 function formatDKK(amount: number): string {
@@ -52,28 +54,17 @@ function DeltaBadge({ value }: { value: number | null | undefined }) {
 }
 
 export function GrowthWidget() {
+  const t = useTranslations("adminShell.growthWidget");
   const includeTestAccounts = useIncludeTestAccounts();
   const { data: finance, isLoading: financeLoading } =
     trpc.admin.getFinanceOverview.useQuery({ includeTestAccounts });
-  const { data: trends, isLoading: trendsLoading } =
-    trpc.admin.getRevenueTrends.useQuery({
-      includeTestAccounts,
-      monthsBack: 3,
-    });
+  // Month-over-month on subscription MRR. This used getRevenueTrends before,
+  // which sums the users' own paid client invoices (GMV), not our revenue.
+  const { data: history, isLoading: historyLoading } =
+    trpc.admin.getMrrHistory.useQuery({ includeTestAccounts, monthsBack: 2 });
 
-  const isLoading = financeLoading || trendsLoading;
-
-  // Compute month-over-month change from revenue trends (field is `total`)
-  let momChange: number | null = null;
-  if (trends && trends.length >= 2) {
-    const latest = Number(trends[trends.length - 1]?.total ?? 0);
-    const previous = Number(trends[trends.length - 2]?.total ?? 0);
-    if (previous > 0) {
-      momChange = ((latest - previous) / previous) * 100;
-    } else if (latest > 0) {
-      momChange = 100;
-    }
-  }
+  const isLoading = financeLoading || historyLoading;
+  const momChange = mrrMonthOverMonth(history);
 
   // Simple runway: if burn rate is unknown, just show MRR × 12 = ARR
   const arr = finance?.arr ?? 0;
@@ -96,15 +87,13 @@ export function GrowthWidget() {
       <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-gray-500" />
-          <h2 className="text-sm font-semibold text-gray-900">
-            Revenue & Growth
-          </h2>
+          <h2 className="text-sm font-semibold text-gray-900">{t("title")}</h2>
         </div>
         <Link
           href="/admin/finance"
           className="text-xs text-brand-600 hover:text-brand-700"
         >
-          Detaljer →
+          {t("details")}
         </Link>
       </div>
 
@@ -121,17 +110,17 @@ export function GrowthWidget() {
               </p>
               <DeltaBadge value={momChange} />
             </div>
-            <p className="mt-0.5 text-xs text-gray-500">vs. forrige måned</p>
+            <p className="mt-0.5 text-xs text-gray-500">{t("vsLastMonth")}</p>
           </div>
 
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
-              ARR (projekteret)
+              {t("arr")}
             </p>
             <p className="mt-1 text-2xl font-semibold text-gray-900">
               {formatDKK(arr)}
             </p>
-            <p className="mt-0.5 text-xs text-gray-500">mrr × 12</p>
+            <p className="mt-0.5 text-xs text-gray-500">{t("arrHint")}</p>
           </div>
 
           <div>
@@ -141,12 +130,12 @@ export function GrowthWidget() {
             <p className="mt-1 text-2xl font-semibold text-gray-900">
               {formatDKK(finance.arpu ?? 0)}
             </p>
-            <p className="mt-0.5 text-xs text-gray-500">per aktiv bruger</p>
+            <p className="mt-0.5 text-xs text-gray-500">{t("arpuHint")}</p>
           </div>
 
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
-              Churn rate
+              {t("churn")}
             </p>
             <p
               className={`mt-1 text-2xl font-semibold ${
@@ -156,7 +145,7 @@ export function GrowthWidget() {
               {formatPercent(finance.churnRate)}
             </p>
             <p className="mt-0.5 text-xs text-gray-500">
-              {finance.counts.canceled} canceled
+              {t("canceled", { count: finance.counts.canceled })}
             </p>
           </div>
         </div>
@@ -164,19 +153,19 @@ export function GrowthWidget() {
         {/* Secondary metrics */}
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-gray-100 pt-4 text-sm md:grid-cols-4">
           <div>
-            <p className="text-gray-500">Aktive</p>
+            <p className="text-gray-500">{t("active")}</p>
             <p className="font-medium text-green-600">
               {finance.counts.active}
             </p>
           </div>
           <div>
-            <p className="text-gray-500">Trial</p>
+            <p className="text-gray-500">{t("trial")}</p>
             <p className="font-medium text-brand-600">
               {finance.counts.trialing}
             </p>
           </div>
           <div>
-            <p className="text-gray-500">Past due</p>
+            <p className="text-gray-500">{t("pastDue")}</p>
             <p
               className={`font-medium ${
                 finance.counts.pastDue > 0 ? "text-amber-600" : "text-gray-700"
@@ -186,7 +175,9 @@ export function GrowthWidget() {
             </p>
           </div>
           <div>
-            <p className="text-gray-500">Trial → Paid</p>
+            <p className="text-gray-500" title={t("retentionHint")}>
+              {t("retention")}
+            </p>
             <p className="font-medium text-gray-900">
               {formatPercent(finance.conversionRate)}
             </p>
@@ -197,10 +188,11 @@ export function GrowthWidget() {
         {finance.discountLoss > 0 && (
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50/50 p-3 text-xs text-amber-900">
             <p>
-              <strong>{formatDKK(finance.discountLoss)}/md</strong> tabt i
-              rabatter ({formatPercent(finance.avgDiscount)} gennemsnit). Uden
-              rabatter ville MRR være{" "}
-              <strong>{formatDKK(finance.mrrFullPrice)}</strong>.
+              {t("discountNote", {
+                loss: formatDKK(finance.discountLoss),
+                avg: formatPercent(finance.avgDiscount),
+                full: formatDKK(finance.mrrFullPrice),
+              })}
             </p>
           </div>
         )}

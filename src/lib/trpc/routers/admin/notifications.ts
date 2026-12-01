@@ -1,55 +1,83 @@
 import { TRPCError } from "@trpc/server";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import { tr } from "@/i18n/server-text";
 import { adminSettings } from "@/lib/db/schema";
 import { testAdminDiscordWebhook } from "@/lib/notifications/admin";
+import {
+  discordWebhookStatus,
+  isDiscordWebhookUrl,
+} from "@/lib/notifications/discord-webhook-url";
 import { adminProcedure, router } from "../../trpc";
 import { logAdminAction } from "./shared";
 
-export const adminNotificationsRouter = router({
-  getNotificationSettings: adminProcedure.query(async ({ ctx }) => {
-    const notificationKeys = [
-      "notification_email",
-      "discord_webhook_url",
-      "notify_signup",
-      "notify_subscription_started",
-      "notify_payment_failed",
-      "notify_subscription_cancelled",
-      "notify_trial_ending",
-      "notify_user_flagged",
-    ];
+const NOTIFICATION_KEYS = [
+  "notification_email",
+  "discord_webhook_url",
+  "notify_signup",
+  "notify_subscription_started",
+  "notify_payment_failed",
+  "notify_subscription_cancelled",
+  "notify_trial_ending",
+  "notify_user_flagged",
+] as const;
 
+async function invalidDiscordUrl(): Promise<TRPCError> {
+  return new TRPCError({
+    code: "BAD_REQUEST",
+    message: await tr("serverErrors", "notifications.invalidDiscordUrl"),
+  });
+}
+
+export const adminNotificationsRouter = router({
+  /**
+   * The Discord webhook URL carries a token and is never returned (#1378):
+   * the page gets `discordWebhook.configured` and a masked value instead.
+   */
+  getNotificationSettings: adminProcedure.query(async ({ ctx }) => {
     const rows = await ctx.db.query.adminSettings.findMany({
-      where: inArray(adminSettings.id, notificationKeys),
+      where: inArray(adminSettings.id, [...NOTIFICATION_KEYS]),
     });
 
     const settings: Record<string, string> = {};
+    let storedWebhook: string | null = null;
     for (const row of rows) {
+      if (row.id === "discord_webhook_url") {
+        storedWebhook = row.value;
+        continue;
+      }
       settings[row.id] = row.value;
     }
 
-    return settings;
+    return {
+      settings,
+      discordWebhook: discordWebhookStatus(
+        storedWebhook,
+        process.env.ADMIN_DISCORD_WEBHOOK_URL,
+      ),
+    };
   }),
 
+  /**
+   * Keys that are left out stay unchanged, so the page only sends
+   * `discord_webhook_url` when the admin types a new one ("" removes it).
+   */
   updateNotificationSettings: adminProcedure
     .input(
       z.object({
-        settings: z.record(
-          z.enum([
-            "notification_email",
-            "discord_webhook_url",
-            "notify_signup",
-            "notify_subscription_started",
-            "notify_payment_failed",
-            "notify_subscription_cancelled",
-            "notify_trial_ending",
-            "notify_user_flagged",
-          ]),
-          z.string(),
-        ),
+        settings: z.partialRecord(z.enum(NOTIFICATION_KEYS), z.string()),
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      const webhook = input.settings.discord_webhook_url;
+      if (webhook !== undefined) {
+        const trimmed = webhook.trim();
+        if (trimmed !== "" && !isDiscordWebhookUrl(trimmed)) {
+          throw await invalidDiscordUrl();
+        }
+        input.settings.discord_webhook_url = trimmed;
+      }
+
       await logAdminAction(
         ctx.db,
         ctx.session.user.id,
@@ -60,6 +88,7 @@ export const adminNotificationsRouter = router({
       );
 
       for (const [key, value] of Object.entries(input.settings)) {
+        if (value === undefined) continue;
         await ctx.db
           .insert(adminSettings)
           .values({
@@ -81,14 +110,18 @@ export const adminNotificationsRouter = router({
       return { success: true };
     }),
 
+  /**
+   * Tests a newly typed URL, or the stored one when none is given. Only
+   * Discord webhook URLs are fetched, never an arbitrary host (#1378).
+   */
   testDiscordWebhook: adminProcedure
     .input(
       z.object({
-        webhookUrl: z.string().url().optional(),
+        webhookUrl: z.string().trim().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      let webhookUrl = input.webhookUrl;
+      let webhookUrl = input.webhookUrl || undefined;
 
       if (!webhookUrl) {
         const setting = await ctx.db.query.adminSettings.findFirst({
@@ -102,6 +135,10 @@ export const adminNotificationsRouter = router({
           code: "BAD_REQUEST",
           message: "Ingen Discord webhook URL konfigureret",
         });
+      }
+
+      if (!isDiscordWebhookUrl(webhookUrl)) {
+        throw await invalidDiscordUrl();
       }
 
       const success = await testAdminDiscordWebhook(webhookUrl);

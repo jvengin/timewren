@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Innstillinger for ny fane",
+    "title": "Innstillinger for oversikten",
     "close": "Lukk innstillinger",
-    "enable": "Bruk TimeTrack på ny fane",
-    "enableHint": "Erstatt nettleserens nye fane med TimeTrack. Slått av får du en enkel side med søkefelt",
-    "enableHintChrome": "Erstatt nettleserens nye fane med TimeTrack. Slått av får du Chromes egen nye fane, alltid i Googles utgave, også hvis standardsøkemotoren din er en annen",
     "appearance": "Utseende",
     "theme": "Tema",
     "themeHint": "Fargetema for utvidelsen",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Flytt {name} opp",
     "moveDown": "Flytt ned",
     "moveDownNamed": "Flytt {name} ned",
-    "tip": "<b>Tips:</b> Dra widgeter direkte på den nye fanen for å flytte dem, eller bruk pilene her. Hvis ingen widgeter er valgt, vises klokke, tidtaker og hurtigregistrering som standard.",
+    "tip": "<b>Tips:</b> Dra widgeter direkte i oversikten for å flytte dem, eller bruk pilene her. Hvis ingen widgeter er valgt, vises klokke, tidtaker og hurtigregistrering som standard.",
     "saveClose": "Lagre og lukk"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Ukentlig tidsoversikt",
     "workHours": "{day} arbeidstimer",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Søk på nettet",
-    "submit": "Søk",
-    "error": "Søket kunne ikke startes. Skriv i adresselinjen i stedet."
   }
 }

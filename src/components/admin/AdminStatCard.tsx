@@ -1,4 +1,3 @@
-import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import Link from "next/link";
 
 const colorClasses = {
@@ -46,71 +45,4 @@ export function AdminStatCard({
   }
 
   return content;
-}
-
-export type SystemStatus = "ok" | "warning" | "error" | "unknown";
-
-const statusMeta = {
-  ok: {
-    label: "Sund",
-    icon: CheckCircle2,
-    badge:
-      "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-  },
-  warning: {
-    label: "Advarsel",
-    icon: AlertTriangle,
-    badge:
-      "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
-  },
-  error: {
-    label: "Fejl",
-    icon: AlertTriangle,
-    badge: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
-  },
-  unknown: {
-    label: "Ukendt",
-    icon: Clock,
-    badge: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300",
-  },
-} as const;
-
-export function SystemStatusCard({
-  title,
-  status,
-  description,
-  icon: Icon,
-}: {
-  title: string;
-  status: SystemStatus;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  const StatusIcon = statusMeta[status].icon;
-
-  return (
-    <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-gray-100 p-2 text-gray-600 dark:bg-gray-700 dark:text-gray-200">
-            <Icon className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-900 dark:text-white">
-              {title}
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {description}
-            </p>
-          </div>
-        </div>
-        <span
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${statusMeta[status].badge}`}
-        >
-          <StatusIcon className="h-3 w-3" />
-          {statusMeta[status].label}
-        </span>
-      </div>
-    </div>
-  );
 }

@@ -13,6 +13,11 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/trpc/routers/index", () => ({
   appRouter: { createCaller: vi.fn(() => ({})) },
 }));
+// Kontoadgangen (modul + abonnement) testes i account-gate.test.ts.
+vi.mock("./account-gate", () => ({
+  accessForMethod: () => "read",
+  checkApiAccountAccess: vi.fn(async () => null),
+}));
 vi.mock("@/lib/utils/rate-limiter", () => ({
   getClientIp: (h: Headers) => h.get("x-forwarded-for") ?? "unknown",
   ipRateLimitKey: (ip: string) => `ip:${ip}`,

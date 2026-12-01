@@ -49,6 +49,9 @@ const CLASSIFIED: Record<string, { klasse: "fakturering"; antal: number }> = {
     antal: 2,
   },
   "src/lib/recurring-invoices/plan.ts": { klasse: "fakturering", antal: 3 },
+  // Adminpanelet skjuler abonnements-/MRR- og prøveperiodesiderne på en
+  // instans uden betalingsudbyder. Brugernes moduler berøres ikke.
+  "src/lib/admin/capabilities.ts": { klasse: "fakturering", antal: 2 },
   // Modul-seeding (bundles.ts), modul-toggle og import (ext/import.ts) kalder
   // ikke længere gaten (#1035, #1012). Pladsgrænsen (checkSeatAvailability)
   // går gennem capacityLimitsApply.

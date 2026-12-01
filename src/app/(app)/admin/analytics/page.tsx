@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
   AdminChart,
@@ -23,7 +24,10 @@ import {
   AdminStatCard,
   RefreshIndicator,
 } from "@/components/admin";
-import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
+import {
+  useAdminBrandFilter,
+  useIncludeTestAccounts,
+} from "@/components/admin/TestAccountFilter";
 import { InlineSpinner } from "@/components/ui/LoadingScreen";
 import { trpc } from "@/providers/trpc-provider";
 
@@ -39,7 +43,9 @@ const dateRangeLabels: Record<DateRange, string> = {
 };
 
 export default function AnalyticsPage() {
+  const t = useTranslations("adminShell");
   const includeTestAccounts = useIncludeTestAccounts();
+  const brand = useAdminBrandFilter();
   const [activeTab, setActiveTab] = useState<Tab>("oversigt");
   const [dateRange, setDateRange] = useState<DateRange>("30d");
   const [deviceDimension, setDeviceDimension] = useState<
@@ -50,89 +56,91 @@ export default function AnalyticsPage() {
   // Oversigt queries
   const { data: growthData, isLoading: loadingGrowth } =
     trpc.admin.getUserGrowthData.useQuery(
-      { includeTestAccounts, monthsBack: 12 },
+      { includeTestAccounts, brand, monthsBack: 12 },
       { enabled: activeTab === "oversigt" },
     );
   const { data: featureUsage, isLoading: loadingFeatures } =
     trpc.admin.getFeatureUsageStats.useQuery(
-      { includeTestAccounts },
+      { includeTestAccounts, brand },
       {
         enabled: activeTab === "oversigt",
       },
     );
   const { data: revenueData, isLoading: loadingRevenue } =
     trpc.admin.getRevenueTrends.useQuery(
-      { includeTestAccounts, monthsBack: 12 },
+      { includeTestAccounts, brand, monthsBack: 12 },
       { enabled: activeTab === "oversigt" },
     );
 
   // Engagement queries
   const { data: activeUserCounts } = trpc.admin.getActiveUserCounts.useQuery(
-    { includeTestAccounts, daysBack: 30 },
+    { includeTestAccounts, brand, daysBack: 30 },
     { enabled: activeTab === "engagement" },
   );
   const { data: engagementStats, isLoading: loadingEngagement } =
     trpc.admin.getUserEngagementStats.useQuery(
-      { includeTestAccounts, limit: 15 },
+      { includeTestAccounts, brand, limit: 15 },
       { enabled: activeTab === "engagement" },
     );
   const { data: retentionCohorts, isLoading: loadingRetention } =
     trpc.admin.getUserRetentionCohorts.useQuery(
-      { includeTestAccounts, months: 6 },
+      { includeTestAccounts, brand, months: 6 },
       { enabled: activeTab === "engagement" },
     );
 
   // Adoption queries
   const { data: funnelData, isLoading: loadingFunnel } =
     trpc.admin.getOnboardingFunnel.useQuery(
-      { includeTestAccounts },
+      { includeTestAccounts, brand },
       {
         enabled: activeTab === "adoption",
       },
     );
   const { data: adoptionRates, isLoading: loadingAdoption } =
     trpc.admin.getFeatureAdoptionRates.useQuery(
-      { includeTestAccounts },
+      { includeTestAccounts, brand },
       {
         enabled: activeTab === "adoption",
       },
     );
 
   // Traffic queries (Plausible)
-  const { data: isConfigured } = trpc.plausible.isConfigured.useQuery();
+  const { data: isConfigured } = trpc.plausible.isConfigured.useQuery({
+    brand,
+  });
   const plausibleEnabled = isConfigured === true && activeTab === "traffic";
   const { data: realtimeVisitors } = trpc.plausible.realtimeVisitors.useQuery(
-    undefined,
+    { brand },
     { refetchInterval: 15_000, enabled: plausibleEnabled },
   );
   const { data: aggregateStats, error: aggregateError } =
     trpc.plausible.getAggregateStats.useQuery(
-      { dateRange },
+      { dateRange, brand },
       { enabled: plausibleEnabled, retry: false },
     );
   const { data: timeseries, isLoading: loadingTimeseries } =
     trpc.plausible.getVisitorTimeseries.useQuery(
-      { dateRange },
+      { dateRange, brand },
       { enabled: plausibleEnabled, retry: false },
     );
   const { data: topPages, isLoading: loadingPages } =
     trpc.plausible.getTopPages.useQuery(
-      { dateRange, limit: 10 },
+      { dateRange, brand, limit: 10 },
       { enabled: plausibleEnabled, retry: false },
     );
   const { data: trafficSources, isLoading: loadingSources } =
     trpc.plausible.getTrafficSources.useQuery(
-      { dateRange, limit: 10 },
+      { dateRange, brand, limit: 10 },
       { enabled: plausibleEnabled, retry: false },
     );
   const { data: devices, isLoading: loadingDevices } =
     trpc.plausible.getDeviceBreakdown.useQuery(
-      { dateRange, dimension: deviceDimension },
+      { dateRange, brand, dimension: deviceDimension },
       { enabled: plausibleEnabled, retry: false },
     );
   const { data: countries, isLoading: loadingCountries } =
     trpc.plausible.getCountryBreakdown.useQuery(
-      { dateRange, limit: 10 },
+      { dateRange, brand, limit: 10 },
       { enabled: plausibleEnabled, retry: false },
     );
 
@@ -557,7 +565,15 @@ export default function AnalyticsPage() {
 
       {/* Traffic (Plausible) */}
       {activeTab === "traffic" &&
-        (isConfigured === false ? (
+        (isConfigured === false && brand ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-6">
+            <p className="text-sm text-amber-800">
+              {t("brandFilter.trafficNotConfigured", {
+                brand: t(`brandFilter.${brand}`),
+              })}
+            </p>
+          </div>
+        ) : isConfigured === false ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-6">
             <h2 className="font-semibold text-amber-800">
               Plausible ikke konfigureret

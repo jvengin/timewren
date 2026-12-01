@@ -23,7 +23,8 @@
     "onboardingFunnel": "Onboardingtrechter",
     "scenarios": "Scenario's",
     "security": "Beveiliging",
-    "gdpr": "AVG"
+    "gdpr": "AVG",
+    "betaSignups": "Bèta-aanmeldingen"
   },
   "sections": {
     "insights": "Inzichten",
@@ -91,20 +92,5 @@
     "updated": "Bijgewerkt {ago}",
     "auto": "(automatisch vernieuwen {seconds}s)",
     "refresh": "Vernieuwen"
-  },
-  "legacy": {
-    "adminPanel": "Beheerpaneel",
-    "supporterPanel": "Supportpaneel",
-    "adminDesc": "Je hebt volledige beheertoegang. Alle acties worden automatisch vastgelegd.",
-    "supporterDesc": "Je hebt supporttoegang. Je kunt gebruikers helpen, maar je toegang tot gevoelige gegevens is beperkt.",
-    "auditActive": "Auditlogboek actief",
-    "tabs": {
-      "overview": "Overzicht",
-      "email": "E-mail",
-      "analytics": "Analyses",
-      "finance": "Financiën",
-      "traffic": "Verkeer",
-      "betaSignups": "Bèta-aanmeldingen"
-    }
   }
 }

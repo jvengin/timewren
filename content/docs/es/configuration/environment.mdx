@@ -101,7 +101,7 @@ El transporte se elige en este orden: `MAIL_TRANSPORT` si tiene un valor válido
 | `RESEND_WEBHOOK_SECRET` | ninguno | no | no | Secreto de firma de Svix para los webhooks de entrega de Resend (`/api/webhooks/resend`). |
 | `RESEND_AUDIENCE_ID` | ninguno | no | no | Audiencia de Resend usada para las altas en el boletín. |
 | `ADMIN_NOTIFICATION_EMAIL` | ninguno | no | no | Recibe las alertas y resúmenes de administración, separadas por comas. Una dirección guardada en los ajustes de administración tiene prioridad. |
-| `ADMIN_DISCORD_WEBHOOK_URL` | ninguno | no | no | Webhook de Discord para las alertas de administración y los comentarios dentro de la aplicación. Una URL guardada en los ajustes de administración tiene prioridad. |
+| `ADMIN_DISCORD_WEBHOOK_URL` | ninguno | no | no | Webhook de Discord para las alertas de administración y los comentarios dentro de la aplicación. Debe ser `https://discord.com/api/webhooks/<id>/<token>` (o lo mismo en `discordapp.com`); se rechazan otros hosts. Una URL guardada en los ajustes de administración tiene prioridad. |
 | `FEEDBACK_TO_EMAIL` | ninguno | no | no | Recibe por correo los comentarios enviados desde la aplicación. Vacía: los comentarios solo van al webhook de Discord. |
 
 ## Almacenamiento de archivos
@@ -178,6 +178,14 @@ Billy no necesita nada aquí: cada usuario pega su propia clave de API de Billy 
 | Variable | Default | Required | Build time | Description |
 | --- | --- | --- | --- | --- |
 | `OPENAI_API_KEY` | ninguno | no | no | Activa las sugerencias y la categorización con IA. |
+| `AI_PROVIDER` | `openai` | no | no | Proveedor de IA propio del servidor: `openai`, `anthropic`, `mistral` u `openai-compatible` (Ollama, vLLM, LM Studio). Consulta [IA](/es/docs/configuration/ai). |
+| `AI_BASE_URL` | ninguno | no | no | Dirección del modelo del servidor, por ejemplo `http://ollama:11434/v1`. Obligatoria para `openai-compatible`. |
+| `AI_MODEL` | según el proveedor (`gpt-4o-mini` para OpenAI) | no | no | Nombre del modelo de la IA del servidor, por ejemplo `qwen2.5:3b`. |
+| `AI_API_KEY` | `OPENAI_API_KEY` para OpenAI | no | no | Clave del proveedor de IA del servidor. No hace falta con un servidor local. |
+| `AI_SYSTEM_FOR_ALL` | `false` | no | no | Ponla en `true` para que todas las funciones de IA usen la IA del servidor, también las que normalmente necesitan una clave personal o de la organización. Pensada para instancias autoalojadas con un modelo local. |
+| `AI_SYSTEM_ONLY` | `false` | no | no | Ponla en `true` para usar solo la IA del servidor. Las claves guardadas en organizaciones o por usuarios se ignoran, así que ningún texto llega a un proveedor en la nube. La pone `docker-compose.ollama.yml`. |
+| `AI_ALLOW_PRIVATE_URLS` | `false` | no | no | Ponla en `true` para que usuarios y organizaciones apunten la IA a direcciones privadas o HTTP sin cifrar, como un Ollama local. Déjala desactivada en una instancia pública con muchos clientes. |
+| `AI_ENGINE` | `ai-sdk` | no | no | Ponla en `openai-legacy` para usar el cliente `openai` antiguo con proveedores compatibles con OpenAI en lugar del AI SDK. Un interruptor de emergencia mientras la nueva capa se asienta. |
 | `AI_CACHE_TTL_MS` | `60000` | no | no | Vida útil de los resultados de IA en caché, en milisegundos. |
 | `AI_HIGH_CONFIDENCE_THRESHOLD` | `0.8` | no | no | Confianza a partir de la cual una sugerencia de IA cuenta como de alta confianza. |
 | `MESSAGEBIRD_API_KEY` | ninguno | no | no | Activa el inicio de sesión por SMS mediante MessageBird. |
@@ -199,6 +207,8 @@ Valkey es opcional. Aporta límites de frecuencia compartidos entre procesos y s
 | `REALTIME_ENABLED` | `true` en la imagen de Docker | no | no | Indicador del servidor para los eventos del temporizador en tiempo real. El tiempo real también necesita `VALKEY_URL`. Ponlo en `false` para desactivarlo sin recompilar. |
 | `NEXT_PUBLIC_REALTIME_ENABLED` | ninguno | no | sí | Indicador del cliente, debe ser `true` en el momento de la compilación. Tanto este como `REALTIME_ENABLED` deben ser `true`. La imagen precompilada no lo define. |
 | `BUILD_PROFILE` | `full` | no | sí | Argumento de compilación y variable para `npm run build`. `selfhost` deja fuera de la compilación el sitio de marketing de Cloud y el sitio web de TimeWren (compilación más corta, imagen más pequeña); la imagen precompilada lo usa. `full` también compila las páginas de marketing que activa `NEXT_PUBLIC_MARKETING_URL`. |
+| `REACT_COMPILER` | `annotation` | no | sí | Argumento de compilación y variable para `npm run build`. Modo de React Compiler: `annotation` compila solo los componentes marcados con `"use memo"`, `infer` compila todos los componentes que puede analizar y `off` lo desactiva. Cualquier otro valor hace fallar la compilación. |
+| `REACT_COMPILER_RUST` | sin definir | no | sí | Variable de compilación. `1` usa además el port experimental en Rust de React Compiler de Next.js. Se ignora con `REACT_COMPILER=off`. |
 | `ELECTRIC_URL` | ninguno | no | no | Proxy experimental de ElectricSQL para la forma del temporizador. No hace nada salvo que se definan ambas variables; entonces los endpoints responden 503 y los clientes recurren al respaldo. |
 | `ELECTRIC_SECRET` | ninguno | no | no | Secreto del proxy de ElectricSQL. |
 
@@ -214,7 +224,7 @@ No se envía nada a los mantenedores salvo que definas estas variables. Consulta
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | ninguno | no | sí | ID del sitio web en Umami. |
 | `PLAUSIBLE_BASE_URL` | `https://plausible.io` | no | no | Host de Plausible que usa la página de analítica de administración. |
 | `PLAUSIBLE_SITE_ID` | ninguno | no | no | ID del sitio de Plausible para la página de analítica de administración. |
-| `PLAUSIBLE_API_KEY` | ninguno | no | no | Clave de API de Plausible. La página de analítica de administración la necesita junto con `PLAUSIBLE_SITE_ID`. |
+| `PLAUSIBLE_API_KEY` | ninguno | no | no | Clave de API de Plausible. La página de analítica de administración la necesita junto con `PLAUSIBLE_SITE_ID` (para ambas marcas) o el `plausibleSiteId` de una marca en `BRANDS_CONFIG`. |
 | `NEXT_PUBLIC_SENTRY_DSN` | ninguno | no | sí | DSN de Sentry para los errores. Vacío: Sentry no informa de nada. |
 | `NEXT_PUBLIC_SENTRY_BROWSER_ENABLED` | activado | no | sí | `false` desactiva Sentry en el navegador. |
 | `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | derivado del host | no | sí | Nombre del entorno que se envía con los errores del navegador. |
@@ -238,6 +248,7 @@ Todas son opcionales. Los valores por defecto son los que usa TimeWren salvo que
 | `MAX_MONETARY_AMOUNT` | `100000000` | no | no | Límite superior de un importe monetario individual. |
 | `PDF_ENGINE` | `react-pdf` | no | no | Motor de renderizado del PDF de las facturas. `takumi` es una alternativa experimental. |
 | `CHURN_PLAYBOOKS_DISABLED` | ninguno | no | no | `1` desactiva la tarea cron de los playbooks de churn. |
+| `CRON_LOG_RETENTION_DAYS` | `90` | no | no | Días de historial de ejecuciones cron que se conservan en `cron_job_logs`. La tarea diaria `webhook-cleanup` borra las filas más antiguas, y la vista general de cron del área de administración no mira más atrás. Los valores por debajo de 62 días (el doble del intervalo de tarea más largo) se elevan a 62. |
 | `MIGRATE_ON_START` | `1` en Compose | no | no | `1` ejecuta las migraciones de la base de datos en cada arranque. Sin ella se omiten las migraciones (fuera de Compose el valor por defecto es desactivado). Consulta [Actualizar](/es/docs/operations/upgrading). |
 | `MIGRATION_LOCK_TIMEOUT_MS` | `300000` | no | no | Cuánto espera un contenedor que arranca a que otro termine de migrar. Los valores no válidos usan el valor por defecto. |
 | `SEED_DEMO_ORGS` | `false` | no | no | `true` siembra una organización de demostración al arrancar. |
@@ -346,3 +357,10 @@ Para una configuración local sin Docker (`npm run dev`), pon `DATABASE_URL` en 
 | `TT_MODEL_PATH` | ninguno | no | no | Reproduce un contraejemplo, por ejemplo `4:2:1`, junto con `TT_MODEL_SEED`. |
 | `TT_MODEL_DEBUG` | ninguno | no | no | Cuando está definida, la prueba del modelo del temporizador imprime salida de depuración adicional. |
 | `TT_QUERY_COUNT` | ninguno | no | no | `1` cuenta las consultas a la base de datos por petición tRPC. Se ignora cuando `NODE_ENV` es `production`. |
+
+## Operaciones de la instancia
+
+| Variable | Default | Required | Build time | Description |
+| --- | --- | --- | --- | --- |
+| `UPDATE_CHECK` | activada | no | no | Define `off` para desactivar la comprobación de versiones y bloquear el ajuste. Solo se ejecuta en compilaciones con `BUILD_PROFILE=selfhost`. |
+| `BACKUP_STATUS_FILE` | ninguno | no | no | Ruta en el contenedor de la aplicación a un archivo marcador cuya fecha de modificación indica la última copia correcta. |

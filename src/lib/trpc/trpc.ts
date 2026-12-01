@@ -9,6 +9,8 @@ import {
   textBrandFromHeaders,
   tr,
 } from "@/i18n/server-text";
+import { runAsImpersonator } from "@/lib/admin/impersonation-context";
+import { aiErrorToTrpc } from "@/lib/ai/trpc-error";
 import type { Session } from "../auth";
 import { accountBrand } from "../auth/account-brand";
 import { resolveActiveOrgId, resolveRequestedOrgId } from "../auth/active-org";
@@ -211,16 +213,30 @@ const isAuthed = t.middleware(async ({ next, ctx, path, type }) => {
       : "DKK";
   // Indsnævringen af ctx.session (tjekket øverst) følger ikke med ind i en closure.
   const session = ctx.session;
-  const result = await withOrgCurrency(currency, () =>
-    next({
-      ctx: {
-        session,
-        db: ctx.db,
-        orgId,
-        modules,
-      },
-    }),
+  // Support logged in as the user: audit rows written in this call name the
+  // admin too (src/lib/admin/impersonation-context.ts, #1375).
+  const impersonatedBy = (
+    session.session as { impersonatedBy?: string | null } | undefined
+  )?.impersonatedBy;
+  const result = await runAsImpersonator(impersonatedBy, () =>
+    withOrgCurrency(currency, () =>
+      next({
+        ctx: {
+          session,
+          db: ctx.db,
+          orgId,
+          modules,
+        },
+      }),
+    ),
   );
+
+  // Manglende AI-samtykke eller -opsætning er en brugerfejl: vis den på
+  // brugerens sprog, ikke som en intern fejl med dansk tekst (#1355)
+  if (!result.ok) {
+    const aiError = await aiErrorToTrpc(result.error.cause);
+    if (aiError) throw aiError;
+  }
 
   // Krydsenheds-friskhed: en vellykket skrivning af tid/klippekort/fakturaer
   // — fra web, mobil, API eller MCP (alle går gennem denne middleware) —

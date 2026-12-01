@@ -12,6 +12,7 @@
 
 import type { CreateEmailOptions, CreateEmailResponse } from "resend";
 import { isDemoMode, logDemoSuppressed } from "@/lib/demo/demo-mode";
+import { isUndeliverableAddress } from "@/lib/email/undeliverable";
 
 export type MailTransportName = "resend" | "smtp" | "log";
 
@@ -155,12 +156,41 @@ function errorResult(message: string): SendMailResult {
 let warnedLogOnly = false;
 
 /**
+ * Fjerner testadresser fra to/cc/bcc. Undefined når ingen rigtig modtager er
+ * tilbage i `to`; samme objekt, når intet blev fjernet.
+ */
+export function withoutUndeliverable(
+  payload: SendMailPayload,
+): SendMailPayload | undefined {
+  const p = payload as SendMailPayload & {
+    to: AddressList;
+    cc?: AddressList;
+    bcc?: AddressList;
+  };
+  const keep = (list: AddressList) =>
+    toList(list)?.filter((a) => !isUndeliverableAddress(a));
+  const to = keep(p.to);
+  if (!to?.length) return undefined;
+  const cc = keep(p.cc);
+  const bcc = keep(p.bcc);
+  const same = (kept: string[] | undefined, list: AddressList) =>
+    (kept?.length ?? 0) === (toList(list)?.length ?? 0);
+  if (same(to, p.to) && same(cc, p.cc) && same(bcc, p.bcc)) return payload;
+  return {
+    ...p,
+    to,
+    ...(p.cc === undefined ? {} : { cc }),
+    ...(p.bcc === undefined ? {} : { bcc }),
+  } as SendMailPayload;
+}
+
+/**
  * Sender en mail via den valgte transport. Returnerer samme form som
  * Resends SDK (`{ data, error }`), så eksisterende kald virker uændret.
  */
 export async function sendMail(
-  payload: SendMailPayload,
-  deliver?: () => Promise<SendMailResult>,
+  original: SendMailPayload,
+  deliver?: (payload: SendMailPayload) => Promise<SendMailResult>,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<SendMailResult> {
   // Offentlig demo: ingen mail forlader instansen, uanset transport.
@@ -169,11 +199,19 @@ export async function sendMail(
     return okResult(`demo-${Date.now()}`);
   }
 
+  // Testkonti, demodata og syntetiske konti får aldrig mail. De lander i en
+  // catch-all-indbakke eller bouncer og skader afsenderens omdømme.
+  const payload = withoutUndeliverable(original);
+  if (!payload) {
+    console.info("[Mail] Suppressed mail to a test address");
+    return okResult(`test-${Date.now()}`);
+  }
+
   const transport = getMailTransport(env);
 
   if (transport === "resend") {
     if (!deliver) throw new Error("Resend-afsendelse mangler deliver");
-    return deliver();
+    return deliver(payload);
   }
 
   if (transport === "smtp") {

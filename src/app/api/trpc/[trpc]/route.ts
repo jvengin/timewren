@@ -78,6 +78,9 @@ const handleTrpc = async (req: Request) => {
       endpoint: "/api/trpc",
       req,
       router: appRouter,
+      // Queries med stort input sendes som POST (lib/trpc/post-queries);
+      // mutationer kan stadig ikke kaldes med GET
+      allowMethodOverride: true,
       createContext: () => ({
         session,
         db,

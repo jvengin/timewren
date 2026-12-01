@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Ustawienia nowej karty",
+    "title": "Ustawienia przeglądu",
     "close": "Zamknij ustawienia",
-    "enable": "Używaj TimeTrack w nowej karcie",
-    "enableHint": "Zastąp nową kartę przeglądarki widokiem TimeTrack. Po wyłączeniu zobaczysz prostą stronę z polem wyszukiwania",
-    "enableHintChrome": "Zastąp nową kartę przeglądarki widokiem TimeTrack. Po wyłączeniu zobaczysz stronę nowej karty Chrome, zawsze w wersji Google, nawet jeśli Twoja domyślna wyszukiwarka jest inna",
     "appearance": "Wygląd",
     "theme": "Motyw",
     "themeHint": "Motyw kolorystyczny rozszerzenia",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Przesuń w górę: {name}",
     "moveDown": "Przesuń w dół",
     "moveDownNamed": "Przesuń w dół: {name}",
-    "tip": "<b>Wskazówka:</b> Przeciągaj widżety bezpośrednio na stronie nowej karty albo użyj strzałek tutaj. Jeśli nie wybrano żadnych widżetów, domyślnie pokazują się zegar, stoper i szybki wpis.",
+    "tip": "<b>Wskazówka:</b> Przeciągaj widżety bezpośrednio w przeglądzie albo użyj strzałek tutaj. Jeśli nie wybrano żadnych widżetów, domyślnie pokazują się zegar, stoper i szybki wpis.",
     "saveClose": "Zapisz i zamknij"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Przegląd czasu w tygodniu",
     "workHours": "Godziny pracy: {day}",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Szukaj w internecie",
-    "submit": "Szukaj",
-    "error": "Nie udało się rozpocząć wyszukiwania. Wpisz tekst w pasku adresu."
   }
 }

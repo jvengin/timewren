@@ -1,5 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { requireInvoiceRouteAccess } from "@/lib/auth/route-guards";
+import {
+  requireInvoiceRouteAccess,
+  routeCanAccessClient,
+} from "@/lib/auth/route-guards";
 import {
   buildInvoicePdfProps,
   renderInvoicePdfBuffer,
@@ -33,6 +36,16 @@ export async function GET(
 
     if (!pdfData) {
       return new NextResponse("Invoice not found", { status: 404 });
+    }
+    // Per-member client access, as invoices.getById.
+    if (
+      !(await routeCanAccessClient({
+        userId,
+        orgId,
+        clientId: pdfData.invoice.clientId,
+      }))
+    ) {
+      return new NextResponse("Forbidden", { status: 403 });
     }
 
     const buffer = await renderInvoicePdfBuffer(pdfData.pdfProps);

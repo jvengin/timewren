@@ -101,7 +101,7 @@ The transport is chosen in this order: `MAIL_TRANSPORT` if set to a valid value,
 | `RESEND_WEBHOOK_SECRET` | none | no | no | Svix signing secret for Resend delivery webhooks (`/api/webhooks/resend`). |
 | `RESEND_AUDIENCE_ID` | none | no | no | Resend audience used for newsletter signups. |
 | `ADMIN_NOTIFICATION_EMAIL` | none | no | no | Receives admin alerts and digests, comma separated. An address saved in the admin settings takes precedence. |
-| `ADMIN_DISCORD_WEBHOOK_URL` | none | no | no | Discord webhook for admin alerts and in-app feedback. A URL saved in the admin settings takes precedence. |
+| `ADMIN_DISCORD_WEBHOOK_URL` | none | no | no | Discord webhook for admin alerts and in-app feedback. Must be `https://discord.com/api/webhooks/<id>/<token>` (or the same on `discordapp.com`); other hosts are rejected. A URL saved in the admin settings takes precedence. |
 | `FEEDBACK_TO_EMAIL` | none | no | no | Receives in-app feedback by mail. Empty: feedback goes to the Discord webhook only. |
 
 ## File storage
@@ -178,6 +178,14 @@ Billy needs nothing here: each user pastes their own Billy API key in the app. S
 | Variable | Default | Required | Build time | Description |
 | --- | --- | --- | --- | --- |
 | `OPENAI_API_KEY` | none | no | no | Enables AI suggestions and categorisation. |
+| `AI_PROVIDER` | `openai` | no | no | The server's own AI provider: `openai`, `anthropic`, `mistral` or `openai-compatible` (Ollama, vLLM, LM Studio). See [AI](/docs/configuration/ai). |
+| `AI_BASE_URL` | none | no | no | URL of the server's model, for example `http://ollama:11434/v1`. Required for `openai-compatible`. |
+| `AI_MODEL` | per provider (`gpt-4o-mini` for OpenAI) | no | no | Model name of the server's AI, for example `qwen2.5:3b`. |
+| `AI_API_KEY` | `OPENAI_API_KEY` for OpenAI | no | no | Key for the server's AI provider. Not needed for a local server. |
+| `AI_SYSTEM_FOR_ALL` | `false` | no | no | Set to `true` to let every AI feature use the server's AI, including those that otherwise need a personal or organisation key. Meant for self-hosted instances with a local model. |
+| `AI_SYSTEM_ONLY` | `false` | no | no | Set to `true` to use only the server's AI. Keys saved on organisations or by users are ignored, so no text reaches a cloud provider. Set by `docker-compose.ollama.yml`. |
+| `AI_ALLOW_PRIVATE_URLS` | `false` | no | no | Set to `true` to let users and organisations point AI at private or plain HTTP addresses, such as a local Ollama. Leave it off on a public multi-tenant instance. |
+| `AI_ENGINE` | `ai-sdk` | no | no | Set to `openai-legacy` to run OpenAI-compatible providers through the older `openai` client instead of the AI SDK. A kill switch while the new layer settles. |
 | `AI_CACHE_TTL_MS` | `60000` | no | no | Lifetime of cached AI results in milliseconds. |
 | `AI_HIGH_CONFIDENCE_THRESHOLD` | `0.8` | no | no | Confidence from which an AI suggestion counts as high confidence. |
 | `MESSAGEBIRD_API_KEY` | none | no | no | Enables SMS login via MessageBird. |
@@ -199,6 +207,8 @@ Valkey is optional. It gives rate limits shared between processes and realtime t
 | `REALTIME_ENABLED` | `true` in the Docker image | no | no | Server flag for realtime timer events. Realtime also needs `VALKEY_URL`. Set `false` to switch it off without a rebuild. |
 | `NEXT_PUBLIC_REALTIME_ENABLED` | none | no | yes | Client flag, must be `true` at build time. Both this and `REALTIME_ENABLED` must be `true`. The prebuilt image does not set it. |
 | `BUILD_PROFILE` | `full` | no | yes | Build argument and variable for `npm run build`. `selfhost` leaves the Cloud marketing site and the TimeWren website out of the build (shorter build, smaller image); the prebuilt image uses it. `full` also builds the marketing pages that `NEXT_PUBLIC_MARKETING_URL` enables. |
+| `REACT_COMPILER` | `annotation` | no | yes | Build argument and variable for `npm run build`. React Compiler mode: `annotation` compiles only components marked `"use memo"`, `infer` compiles every component it can analyse, `off` turns it off. Any other value fails the build. |
+| `REACT_COMPILER_RUST` | unset | no | yes | Build variable. `1` also uses Next.js' experimental Rust port of React Compiler. Ignored when `REACT_COMPILER=off`. |
 | `ELECTRIC_URL` | none | no | no | Experimental ElectricSQL timer shape proxy. Inert unless both variables are set; the endpoints then answer 503 and clients fall back. |
 | `ELECTRIC_SECRET` | none | no | no | Secret for the ElectricSQL proxy. |
 
@@ -214,7 +224,7 @@ Nothing is sent to the maintainers unless you set these. See also [Troubleshooti
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | none | no | yes | Website ID for the Umami collector. |
 | `PLAUSIBLE_BASE_URL` | `https://plausible.io` | no | no | Plausible host used by the admin analytics page. |
 | `PLAUSIBLE_SITE_ID` | none | no | no | Plausible site ID for the admin analytics page. |
-| `PLAUSIBLE_API_KEY` | none | no | no | Plausible API key. The admin analytics page needs this and `PLAUSIBLE_SITE_ID`. |
+| `PLAUSIBLE_API_KEY` | none | no | no | Plausible API key. The admin analytics page needs this and `PLAUSIBLE_SITE_ID` (for both brands) or a brand's `plausibleSiteId` in `BRANDS_CONFIG`. |
 | `NEXT_PUBLIC_SENTRY_DSN` | none | no | yes | Sentry DSN for errors. Empty: Sentry reports nothing. |
 | `NEXT_PUBLIC_SENTRY_BROWSER_ENABLED` | enabled | no | yes | `false` disables Sentry in the browser. |
 | `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | derived from the host | no | yes | Environment name sent with browser errors. |
@@ -238,6 +248,7 @@ All optional. The defaults are the values used by TimeWren unless you change the
 | `MAX_MONETARY_AMOUNT` | `100000000` | no | no | Upper limit for a single monetary amount. |
 | `PDF_ENGINE` | `react-pdf` | no | no | Invoice PDF renderer. `takumi` is an experimental alternative. |
 | `CHURN_PLAYBOOKS_DISABLED` | none | no | no | `1` switches the churn-playbook cron job off. |
+| `CRON_LOG_RETENTION_DAYS` | `90` | no | no | Days of cron run history kept in `cron_job_logs`. The daily `webhook-cleanup` job deletes older rows, and the admin cron overview looks no further back. Values below 62 days (twice the longest job interval) are raised to 62. |
 | `MIGRATE_ON_START` | `1` in Compose | no | no | `1` runs database migrations on every start. Without it migrations are skipped (outside Compose the default is off). See [Upgrading](/docs/operations/upgrading). |
 | `MIGRATION_LOCK_TIMEOUT_MS` | `300000` | no | no | How long a starting container waits for another one to finish migrating. Invalid values use the default. |
 | `SEED_DEMO_ORGS` | `false` | no | no | `true` seeds a demo organisation on startup. |
@@ -346,3 +357,10 @@ For a local setup without Docker (`npm run dev`), put `DATABASE_URL` in `.env.lo
 | `TT_MODEL_PATH` | none | no | no | Replays one counterexample, for example `4:2:1`, together with `TT_MODEL_SEED`. |
 | `TT_MODEL_DEBUG` | none | no | no | When set, the timer model test prints extra debug output. |
 | `TT_QUERY_COUNT` | none | no | no | `1` counts database queries per tRPC request. Ignored when `NODE_ENV` is `production`. |
+
+## Instance operations
+
+| Variable | Default | Required | Build time | Description |
+| --- | --- | --- | --- | --- |
+| `UPDATE_CHECK` | on | no | no | Set to `off` to disable the release check and lock its setting. The check only runs in `BUILD_PROFILE=selfhost` builds. |
+| `BACKUP_STATUS_FILE` | none | no | no | Path in the app container to a marker file whose modification time records the last successful backup. |

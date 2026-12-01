@@ -39,6 +39,7 @@ import {
   users,
   webhookDeliveries,
 } from "@/lib/db/schema";
+import { parseVatTreatment } from "@/lib/einvoice/model";
 import { toLocalDateStr } from "@/lib/format";
 import { parseClockifyCSV } from "@/lib/import-parsers/clockify";
 import {
@@ -415,8 +416,16 @@ async function assertProviderEmailCanSend(
   invoice: ProviderLogInvoice & {
     billyInvoiceId: string | null;
     dineroInvoiceGuid: string | null;
+    vatTreatment: string | null;
   },
 ) {
+  // Billy and Dinero add VAT from their own product settings, while the
+  // PDF and the send review show 0 % for reverse charge and export
+  // (#1359). Sending would mail the client another total than the one
+  // the user confirmed, so only a provider draft is allowed.
+  if (parseVatTreatment(invoice.vatTreatment) !== "standard") {
+    throw badRequest(await tr("serverErrors", "invoices.providerZeroVat"));
+  }
   if (await findUncertainProviderEmail(db, invoice)) {
     throw conflict(await tr("serverErrors", "invoices.providerEmailUncertain"));
   }

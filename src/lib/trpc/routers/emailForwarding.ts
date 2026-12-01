@@ -2,36 +2,9 @@ import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import { z } from "zod";
 import { st, tr } from "@/i18n/server-text";
-import type { db as DbType } from "@/lib/db";
-import {
-  adminActivityLogs,
-  emailForwardingLogs,
-  emailForwardingRules,
-} from "@/lib/db/schema";
+import { emailForwardingLogs, emailForwardingRules } from "@/lib/db/schema";
 import { adminProcedure, router, supporterProcedure } from "../trpc";
-
-async function logAdminAction(
-  db: typeof DbType,
-  adminUserId: string,
-  action: string,
-  details: Record<string, unknown> | null,
-  headers: Headers | null,
-) {
-  const ipAddress =
-    headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    headers?.get("x-real-ip") ||
-    null;
-  const userAgent = headers?.get("user-agent") || null;
-
-  await db.insert(adminActivityLogs).values({
-    adminUserId,
-    action,
-    targetUserId: null,
-    details,
-    ipAddress,
-    userAgent,
-  });
-}
+import { logAdminAction } from "./admin/shared";
 
 export const emailForwardingRouter = router({
   // ============================================
@@ -124,6 +97,7 @@ export const emailForwardingRouter = router({
         ctx.db,
         ctx.session.user.id,
         "create_forwarding_rule",
+        null,
         { ruleId: rule.id, name: input.name, fromPattern: input.fromPattern },
         ctx.headers,
       );
@@ -185,6 +159,7 @@ export const emailForwardingRouter = router({
         ctx.db,
         ctx.session.user.id,
         "update_forwarding_rule",
+        null,
         { ruleId: id, changes: updates },
         ctx.headers,
       );
@@ -217,6 +192,7 @@ export const emailForwardingRouter = router({
         ctx.db,
         ctx.session.user.id,
         "delete_forwarding_rule",
+        null,
         { ruleId: input.id, name: existing.name },
         ctx.headers,
       );
@@ -254,6 +230,7 @@ export const emailForwardingRouter = router({
         ctx.db,
         ctx.session.user.id,
         "toggle_forwarding_rule",
+        null,
         { ruleId: input.id, isActive: updated.isActive },
         ctx.headers,
       );

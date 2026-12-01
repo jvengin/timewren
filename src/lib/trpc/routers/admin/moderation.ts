@@ -1,7 +1,13 @@
 import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
+import { count, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
+  unbannableDomainMessage,
+  unbannableDomainReason,
+} from "@/lib/admin/bannable-domain";
+import { redactUserSecrets } from "@/lib/admin/user-export";
+import {
+  bannedDomains,
   bannedEmailDomains,
   clients,
   invoices,
@@ -66,7 +72,7 @@ export const adminModerationRouter = router({
         })
         .where(eq(users.id, input.userId));
 
-      notifyAdmin("user_flagged", {
+      void notifyAdmin("user_flagged", {
         userId: input.userId,
         userName: input.userId,
         reason: input.reason,
@@ -209,75 +215,6 @@ export const adminModerationRouter = router({
     }),
 
   // ============================================
-  // Bulk Delete Users (Admin only)
-  // ============================================
-
-  bulkDeleteUsers: adminProcedure
-    .input(
-      z.object({
-        userIds: z.array(z.string()).min(1).max(50),
-        reason: z.string().min(1, "Angiv en årsag for sletning"),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      // Log this action
-      await logAdminAction(
-        ctx.db,
-        ctx.session.user.id,
-        "bulk_delete_users",
-        null,
-        { userIds: input.userIds, reason: input.reason },
-        ctx.headers,
-      );
-
-      // Filter out admins and self
-      const usersToDelete = await ctx.db.query.users.findMany({
-        where: and(
-          inArray(users.id, input.userIds),
-          ne(users.role, "admin"),
-          ne(users.id, ctx.session.user.id),
-        ),
-        columns: { id: true, name: true },
-      });
-
-      const idsToDelete = usersToDelete.map((u) => u.id);
-
-      if (idsToDelete.length === 0) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Ingen gyldige brugere at slette",
-        });
-      }
-
-      // Slet hver bruger; eneste ejere af et team springes over (#918)
-      let deletedCount = 0;
-      const blocked: string[] = [];
-      for (const id of idsToDelete) {
-        try {
-          await deleteAllUserDataSafely(ctx.db, id);
-          deletedCount++;
-        } catch (err) {
-          if (err instanceof TRPCError && err.code === "PRECONDITION_FAILED") {
-            blocked.push(id);
-            continue;
-          }
-          throw err;
-        }
-      }
-
-      return {
-        success: true,
-        deletedCount,
-        skippedCount: input.userIds.length - deletedCount,
-        blockedUserIds: blocked,
-        message:
-          blocked.length > 0
-            ? `${deletedCount} brugere slettet. ${blocked.length} er eneste ejer af et team og skal overdrage ejerskabet først`
-            : `${deletedCount} brugere slettet`,
-      };
-    }),
-
-  // ============================================
   // Ban/Unban Email Domain (Admin only)
   // ============================================
 
@@ -296,6 +233,14 @@ export const adminModerationRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const normalizedDomain = input.domain.toLowerCase().trim();
+
+      const unbannable = unbannableDomainReason(normalizedDomain);
+      if (unbannable) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: unbannableDomainMessage(normalizedDomain, unbannable),
+        });
+      }
 
       // Log this action
       await logAdminAction(
@@ -319,12 +264,23 @@ export const adminModerationRouter = router({
         });
       }
 
-      // Insert banned domain
+      // Insert banned domain. Two tables hold domain bans: Better Auth's
+      // signup hook (auth.ts) checks banned_domains, quick signup checks
+      // banned_email_domains. Write both, or the ban does not stop a normal
+      // signup.
       await ctx.db.insert(bannedEmailDomains).values({
         domain: normalizedDomain,
         reason: input.reason,
         bannedBy: ctx.session.user.id,
       });
+      await ctx.db
+        .insert(bannedDomains)
+        .values({
+          domain: normalizedDomain,
+          reason: input.reason?.slice(0, 500) ?? null,
+          bannedBy: ctx.session.user.id,
+        })
+        .onConflictDoNothing({ target: bannedDomains.domain });
 
       return {
         success: true,
@@ -338,19 +294,24 @@ export const adminModerationRouter = router({
     .mutation(async ({ ctx, input }) => {
       const normalizedDomain = input.domain.toLowerCase().trim();
 
-      // Log this action
-      await logAdminAction(
-        ctx.db,
-        ctx.session.user.id,
-        "unban_email_domain",
-        null,
-        { domain: normalizedDomain },
-        ctx.headers,
-      );
-
-      await ctx.db
-        .delete(bannedEmailDomains)
-        .where(eq(bannedEmailDomains.domain, normalizedDomain));
+      await ctx.db.transaction(async (tx) => {
+        await tx
+          .delete(bannedEmailDomains)
+          .where(
+            sql`lower(${bannedEmailDomains.domain}) = ${normalizedDomain}`,
+          );
+        await tx
+          .delete(bannedDomains)
+          .where(sql`lower(${bannedDomains.domain}) = ${normalizedDomain}`);
+        await logAdminAction(
+          tx,
+          ctx.session.user.id,
+          "unban_email_domain",
+          null,
+          { domain: normalizedDomain },
+          ctx.headers,
+        );
+      });
 
       return {
         success: true,
@@ -359,7 +320,7 @@ export const adminModerationRouter = router({
       };
     }),
 
-  listBannedDomains: supporterProcedure
+  listBannedDomains: adminProcedure
     .input(
       z.object({
         limit: z.number().min(1).max(100).default(50),
@@ -377,24 +338,51 @@ export const adminModerationRouter = router({
         ctx.headers,
       );
 
-      const domains = await ctx.db
+      const bans = ctx.db
         .select({
           id: bannedEmailDomains.id,
-          domain: bannedEmailDomains.domain,
+          domain: sql<string>`lower(${bannedEmailDomains.domain})`.as("domain"),
           reason: bannedEmailDomains.reason,
+          bannedBy: bannedEmailDomains.bannedBy,
           createdAt: bannedEmailDomains.createdAt,
-          adminId: users.id,
-          adminName: users.name,
         })
         .from(bannedEmailDomains)
-        .leftJoin(users, eq(bannedEmailDomains.bannedBy, users.id))
-        .orderBy(desc(bannedEmailDomains.createdAt))
-        .limit(input.limit)
-        .offset(input.offset);
+        .unionAll(
+          ctx.db
+            .select({
+              id: bannedDomains.id,
+              domain: sql<string>`lower(${bannedDomains.domain})`.as("domain"),
+              reason: bannedDomains.reason,
+              bannedBy: bannedDomains.bannedBy,
+              createdAt: bannedDomains.createdAt,
+            })
+            .from(bannedDomains),
+        )
+        .as("domain_bans");
 
-      const totalCount = await ctx.db
-        .select({ count: count() })
-        .from(bannedEmailDomains);
+      const merged = ctx.db
+        .selectDistinctOn([bans.domain])
+        .from(bans)
+        .orderBy(bans.domain, desc(bans.createdAt), bans.id)
+        .as("merged_domain_bans");
+
+      const [domains, totalCount] = await Promise.all([
+        ctx.db
+          .select({
+            id: merged.id,
+            domain: merged.domain,
+            reason: merged.reason,
+            createdAt: merged.createdAt,
+            adminId: users.id,
+            adminName: users.name,
+          })
+          .from(merged)
+          .leftJoin(users, eq(merged.bannedBy, users.id))
+          .orderBy(desc(merged.createdAt), merged.domain)
+          .limit(input.limit)
+          .offset(input.offset),
+        ctx.db.select({ count: count() }).from(merged),
+      ]);
 
       return {
         domains: domains.map((d) => ({
@@ -467,7 +455,7 @@ export const adminModerationRouter = router({
 
       return {
         exportedAt: new Date().toISOString(),
-        user: userData,
+        user: redactUserSecrets(userData),
         clients: clientsData,
         projects: projectsData,
         timeEntries: timeEntriesData,

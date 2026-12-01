@@ -9,6 +9,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
+  ActivityTypeSelect,
+  useActivityChoice,
+} from "@/components/activity-types/ActivityTypeSelect";
+import {
   type FreetextApply,
   FreetextEntryBox,
 } from "@/components/time/FreetextEntryBox";
@@ -103,6 +107,7 @@ export default function NewTimeEntryPage() {
   });
 
   const projectId = watch("projectId");
+  const activity = useActivityChoice(projectId || null);
   const clientId = watch("clientId");
 
   // Projektet er kun påkrævet uden kundemodulet (buildTimeEntrySchema); med
@@ -323,6 +328,7 @@ export default function NewTimeEntryPage() {
           startTime: startTimeISO,
           endTime: endTimeISO,
           taskId: taskId || undefined,
+          activityTypeId: activity.activityTypeId,
           isBillable: billable === "standard" ? undefined : billable === "yes",
           prepaidPackageId:
             data.usePrepaid && data.prepaidPackageId
@@ -331,6 +337,7 @@ export default function NewTimeEntryPage() {
         },
         (entry) => createMutation.mutateAsync(entry),
       );
+      activity.remember(data.projectId || null, activity.activityTypeId);
       if (outcome.kind === "queued") {
         toast.success(t("new.savedOffline"));
         router.push("/dashboard/time");
@@ -488,6 +495,15 @@ export default function NewTimeEntryPage() {
                   {projectError}
                 </div>
               )}
+
+              {/* Aktivitet (#1418) */}
+              <ActivityTypeSelect
+                id="activityTypeId"
+                projectId={projectId || null}
+                value={activity.activityTypeId}
+                onChange={activity.setActivityTypeId}
+                labelClassName="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              />
 
               {/* Opgave */}
               <div>

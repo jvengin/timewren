@@ -4,6 +4,8 @@
   "noInternet": "インターネットに接続されていません",
   "openApp": "TimeTrackを開く",
   "openAppNewTab": "TimeTrackを新しいタブで開く",
+  "dashboard": "概要",
+  "openDashboardNewTab": "概要を新しいタブで開く",
   "settings": "設定",
   "logout": "ログアウト",
   "logoutConfirm": "TimeTrackからログアウトしますか?",

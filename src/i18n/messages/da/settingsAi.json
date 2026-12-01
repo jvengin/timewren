@@ -19,6 +19,16 @@
     "custom": {
       "label": "Andet endpoint",
       "description": "Ethvert OpenAI-kompatibelt API"
+    },
+    "mistral": {
+      "label": "Mistral (EU)",
+      "description": "Mistral Small og andre modeller, hostet i EU",
+      "note": "Opret en API-nøgle på console.mistral.ai. Data behandles i EU."
+    },
+    "ollama": {
+      "label": "Lokal (Ollama)",
+      "description": "En model på din egen server, intet forlader maskinen",
+      "note": "Kræver en kørende Ollama og AI_ALLOW_PRIVATE_URLS=true på en self-hostet server. Se docs/self-hosting-ai.md."
     }
   },
   "autonomy": {

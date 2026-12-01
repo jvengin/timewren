@@ -2,20 +2,34 @@
 
 import {
   Activity,
+  AlertTriangle,
   ArrowUpRight,
   Building2,
+  Clock,
+  CreditCard,
+  MessageSquare,
   TrendingUp,
   UserPlus,
   Users,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
+import { useAdminContext } from "@/components/admin/AdminContext";
 import { ChurnRiskWidget } from "@/components/admin/ChurnRiskWidget";
 import { GrowthWidget } from "@/components/admin/GrowthWidget";
 import { useIncludeTestAccounts } from "@/components/admin/TestAccountFilter";
 import { useBrand } from "@/components/BrandContext";
 import { trpc } from "@/providers/trpc-provider";
+
+const BRAND_LABELS: Record<string, string> = {
+  timetrack: "TimeTrack",
+  timewren: "TimeWren",
+};
+
+function brandLabel(brand: string): string {
+  return BRAND_LABELS[brand] ?? brand;
+}
 
 function MetricCard({
   label,
@@ -62,61 +76,100 @@ function MetricCard({
 function SkeletonCard() {
   return (
     <div className="animate-pulse rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="h-4 w-20 rounded bg-gray-200" />
-          <div className="mt-2 h-7 w-16 rounded bg-gray-200" />
-        </div>
-        <div className="h-9 w-9 rounded-lg bg-gray-100" />
-      </div>
+      <div className="h-4 w-20 rounded bg-gray-200" />
+      <div className="mt-2 h-7 w-16 rounded bg-gray-200" />
     </div>
   );
 }
 
-function formatActionLabel(action: string): string {
-  const labels: Record<string, string> = {
-    view_system_stats: "Viste systemstatistik",
-    list_users: "Viste brugerliste",
-    view_user_details: "Viste brugerdetaljer",
-    view_activity_log: "Viste aktivitetslog",
-    flag_user: "Flaggede bruger",
-    unflag_user: "Fjernede flag fra bruger",
-    delete_user: "Slettede bruger",
-    verify_email: "Verificerede email",
-    update_user_role: "Opdaterede brugerrolle",
-    view_user_growth: "Viste brugervækst",
-    view_finance_overview: "Viste økonomi",
-  };
-  return labels[action] || action.replace(/_/g, " ");
+interface PersonRow {
+  userId: string;
+  name: string | null;
+  brand: string;
+  at: Date | string | null;
 }
 
-function formatRelativeTime(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMinutes = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMinutes < 1) return "Lige nu";
-  if (diffMinutes < 60) return `${diffMinutes} min siden`;
-  if (diffHours < 24) return `${diffHours} timer siden`;
-  if (diffDays < 7) return `${diffDays} dage siden`;
-  return date.toLocaleDateString("da-DK", {
-    day: "numeric",
-    month: "short",
-  });
+function PeopleList({
+  title,
+  icon: Icon,
+  rows,
+  empty,
+  showBrand,
+}: {
+  title: string;
+  icon: React.ElementType;
+  rows: PersonRow[] | undefined;
+  empty: string;
+  showBrand: boolean;
+}) {
+  const t = useTranslations("adminShell.dashboard");
+  const format = useFormatter();
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
+      <div className="flex items-center gap-2 border-b border-gray-100 px-4 py-3">
+        <Icon className="h-4 w-4 text-gray-500" />
+        <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+        {rows && rows.length > 0 && (
+          <span className="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+            {rows.length}
+          </span>
+        )}
+      </div>
+      {!rows ? (
+        <div className="h-24 animate-pulse bg-gray-50" />
+      ) : rows.length === 0 ? (
+        <p className="px-4 py-6 text-center text-sm text-gray-400">{empty}</p>
+      ) : (
+        <ul className="divide-y divide-gray-50">
+          {rows.map((row) => (
+            <li key={row.userId}>
+              <Link
+                href={`/admin/users/${row.userId}`}
+                className="flex min-h-11 items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50"
+              >
+                <span className="min-w-0 flex-1 truncate text-gray-900">
+                  {row.name || t("unnamed")}
+                </span>
+                {showBrand && (
+                  <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
+                    {brandLabel(row.brand)}
+                  </span>
+                )}
+                {row.at && (
+                  <span className="shrink-0 text-xs text-gray-500">
+                    {format.relativeTime(new Date(row.at))}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export default function AdminDashboardPage() {
   const includeTestAccounts = useIncludeTestAccounts();
   const t = useTranslations("adminShell");
+  const tActivity = useTranslations("adminActivity");
+  const format = useFormatter();
   // Hostens brand (TimeWren på timewren.com), ikke build-brandet.
   const brand = useBrand();
+  const { capabilities } = useAdminContext();
+  // Until capabilities load, assume billing (Cloud) to avoid layout jumps.
+  const billing = capabilities?.billing ?? true;
+
   const { data: stats, isLoading: statsLoading } =
     trpc.admin.getSystemStats.useQuery({ includeTestAccounts });
   const { data: finance, isLoading: financeLoading } =
-    trpc.admin.getFinanceOverview.useQuery({ includeTestAccounts });
+    trpc.admin.getFinanceOverview.useQuery(
+      { includeTestAccounts },
+      { enabled: billing },
+    );
+  const { data: today } = trpc.admin.getTodayActions.useQuery({
+    includeTestAccounts,
+  });
   const { data: recentUsers, isLoading: usersLoading } =
     trpc.admin.listUsers.useQuery({
       includeTestAccounts,
@@ -125,109 +178,255 @@ export default function AdminDashboardPage() {
       sortBy: "created",
       sortDir: "desc",
     });
+  // Changes only: views (view_*, list_*) would fill the list with the
+  // dashboard's own page loads.
   const { data: activityLog, isLoading: activityLoading } =
     trpc.admin.getActivityLog.useQuery({
       limit: 5,
       offset: 0,
+      excludeViews: true,
     });
 
-  const isLoading = statsLoading || financeLoading;
+  const isLoading = statsLoading || (billing && financeLoading);
+  const brands = today?.brands ?? [];
+  const multiBrand = brands.length > 1;
+  const actionLabel = (action: string) =>
+    tActivity.has(`actions.${action}`)
+      ? tActivity(`actions.${action}`)
+      : action.replace(/_/g, " ");
+  const cardCount = billing ? 5 : 3;
 
   return (
     <div className="space-y-6">
-      {/* Page header */}
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">
+          {t("nav.dashboard")}
+        </h1>
         <p className="mt-1 text-sm text-gray-500">
-          Overblik over {brand.name} systemet
+          {t("dashboard.subtitle", { brand: brand.name })}
         </p>
       </div>
 
       {/* Metric cards */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
+      <div
+        className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
+          billing ? "xl:grid-cols-5" : "xl:grid-cols-3"
+        }`}
+      >
+        {isLoading ? (
+          Array.from({ length: cardCount }, (_, i) => `sk-${i}`).map((k) => (
+            <SkeletonCard key={k} />
+          ))
+        ) : (
+          <>
+            <MetricCard
+              label={t("dashboard.totalUsers")}
+              value={stats?.totalUsers ?? 0}
+              icon={Users}
+              href="/admin/users"
+              color="blue"
+            />
+            <MetricCard
+              label={t("dashboard.newThisMonth")}
+              value={stats?.newUsersThisMonth ?? 0}
+              icon={UserPlus}
+              color="green"
+            />
+            <MetricCard
+              label={t("activeOrganizations")}
+              value={stats?.activeOrganizations ?? 0}
+              icon={Building2}
+              color="blue"
+            />
+            {billing && (
+              <>
+                <MetricCard
+                  label="MRR"
+                  value={
+                    finance
+                      ? format.number(Math.round(finance.mrrActual), {
+                          style: "currency",
+                          currency: "DKK",
+                          maximumFractionDigits: 0,
+                        })
+                      : "–"
+                  }
+                  icon={Wallet}
+                  href="/admin/finance"
+                  color="purple"
+                />
+                <MetricCard
+                  label={t("dashboard.activeSubscriptions")}
+                  value={finance?.counts.active ?? 0}
+                  icon={TrendingUp}
+                  color="amber"
+                />
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Today: who to write to */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-gray-900">
+            {t("dashboard.today")}
+          </h2>
+          {today && today.openTickets > 0 && (
+            <Link
+              href="/admin/support"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm text-brand-600 hover:bg-brand-50"
+            >
+              <MessageSquare className="h-4 w-4" />
+              {t("dashboard.openTickets", { count: today.openTickets })}
+            </Link>
+          )}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <MetricCard
-            label="Total brugere"
-            value={stats?.totalUsers ?? 0}
-            icon={Users}
-            href="/admin/users"
-            color="blue"
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            billing ? "lg:grid-cols-3" : "lg:grid-cols-1"
+          }`}
+        >
+          {billing && (
+            <PeopleList
+              title={t("dashboard.trialsEnding")}
+              icon={Clock}
+              rows={today?.trialsEnding}
+              empty={t("dashboard.noneTrialsEnding")}
+              showBrand={multiBrand}
+            />
+          )}
+          <PeopleList
+            title={t("dashboard.notActivated")}
+            icon={AlertTriangle}
+            rows={today?.notActivated}
+            empty={t("dashboard.noneNotActivated")}
+            showBrand={multiBrand}
           />
-          <MetricCard
-            label="Nye denne måned"
-            value={stats?.newUsersThisMonth ?? 0}
-            icon={UserPlus}
-            color="green"
-          />
-          <MetricCard
-            label={t("activeOrganizations")}
-            value={stats?.activeOrganizations ?? 0}
-            icon={Building2}
-            color="blue"
-          />
-          <MetricCard
-            label="MRR"
-            value={
-              finance
-                ? `${Math.round(finance.mrrActual).toLocaleString("da-DK")} kr`
-                : "–"
-            }
-            icon={Wallet}
-            href="/admin/finance"
-            color="purple"
-          />
-          <MetricCard
-            label="Aktive subscriptions"
-            value={finance?.counts.active ?? 0}
-            icon={TrendingUp}
-            color="amber"
-          />
+          {billing && (
+            <PeopleList
+              title={t("dashboard.pastDue")}
+              icon={CreditCard}
+              rows={today?.pastDue}
+              empty={t("dashboard.nonePastDue")}
+              showBrand={multiBrand}
+            />
+          )}
         </div>
+      </section>
+
+      {/* Per brand */}
+      {brands.length > 0 && (
+        <section className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+          <table className="min-w-full text-sm">
+            <caption className="border-b border-gray-100 px-5 py-3 text-left text-sm font-semibold text-gray-900">
+              {t("dashboard.byBrand")}
+            </caption>
+            <thead className="bg-gray-50 text-xs text-gray-500">
+              <tr>
+                <th scope="col" className="px-5 py-2 text-left font-medium">
+                  {t("dashboard.col.brand")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  {t("dashboard.col.signups7")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  {t("dashboard.col.signups30")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  {t("dashboard.col.activated")}
+                </th>
+                {billing && (
+                  <>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right font-medium"
+                    >
+                      {t("dashboard.col.active")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right font-medium"
+                    >
+                      {t("dashboard.col.trialing")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-5 py-2 text-right font-medium"
+                    >
+                      {t("dashboard.col.pastDue")}
+                    </th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50 tabular-nums">
+              {brands.map((row) => (
+                <tr key={row.brand}>
+                  <th
+                    scope="row"
+                    className="px-5 py-2 text-left font-medium text-gray-900"
+                  >
+                    {brandLabel(row.brand)}
+                  </th>
+                  <td className="px-3 py-2 text-right">{row.signups7}</td>
+                  <td className="px-3 py-2 text-right">{row.signups30}</td>
+                  <td className="px-3 py-2 text-right">
+                    {row.activationCohort > 0
+                      ? format.number(
+                          row.activatedInCohort / row.activationCohort,
+                          {
+                            style: "percent",
+                            maximumFractionDigits: 0,
+                          },
+                        )
+                      : "–"}
+                  </td>
+                  {billing && (
+                    <>
+                      <td className="px-3 py-2 text-right">{row.active}</td>
+                      <td className="px-3 py-2 text-right">{row.trialing}</td>
+                      <td
+                        className={`px-5 py-2 text-right ${
+                          row.pastDue > 0 ? "text-amber-700" : ""
+                        }`}
+                      >
+                        {row.pastDue}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
+            {t("dashboard.activationHint")}
+          </p>
+        </section>
       )}
 
-      {/* Revenue & Growth widget — full width, rich metrics */}
-      <GrowthWidget />
+      {/* Revenue & growth: only where billing exists */}
+      {billing && <GrowthWidget />}
 
-      {/* Two-column layout for lists */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Recent signups */}
         <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
             <h2 className="text-sm font-semibold text-gray-900">
-              Seneste signups
+              {t("dashboard.recentSignups")}
             </h2>
             <Link
               href="/admin/users"
               className="flex items-center gap-1 text-xs text-brand-600 hover:text-brand-700"
             >
-              Se alle
+              {t("dashboard.seeAll")}
               <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
           <div className="divide-y divide-gray-50">
             {usersLoading ? (
-              <div className="space-y-3 p-5">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <div
-                    key={`signup-skeleton-${n}`}
-                    className="flex animate-pulse items-center gap-3"
-                  >
-                    <div className="h-8 w-8 rounded-full bg-gray-200" />
-                    <div className="flex-1">
-                      <div className="h-4 w-32 rounded bg-gray-200" />
-                      <div className="mt-1 h-3 w-24 rounded bg-gray-100" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <div className="h-40 animate-pulse bg-gray-50" />
             ) : recentUsers?.users && recentUsers.users.length > 0 ? (
               recentUsers.users.map((user) => (
                 <Link
@@ -240,15 +439,11 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-gray-900">
-                      {user.name || "Unavngivet"}
+                      {user.name || t("dashboard.unnamed")}
                     </p>
                     <p className="text-xs text-gray-500">
                       {user.createdAt
-                        ? formatRelativeTime(
-                            typeof user.createdAt === "string"
-                              ? user.createdAt
-                              : new Date(user.createdAt).toISOString(),
-                          )
+                        ? format.relativeTime(new Date(user.createdAt))
                         : "–"}
                     </p>
                   </div>
@@ -256,35 +451,29 @@ export default function AdminDashboardPage() {
               ))
             ) : (
               <div className="px-5 py-8 text-center text-sm text-gray-400">
-                Ingen nye signups
+                {t("dashboard.noSignups")}
               </div>
             )}
           </div>
         </div>
 
-        {/* Recent activity */}
+        {/* Recent changes */}
         <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
             <h2 className="text-sm font-semibold text-gray-900">
-              Seneste aktivitet
+              {t("dashboard.recentChanges")}
             </h2>
+            <Link
+              href="/admin/compliance?tab=activity"
+              className="flex items-center gap-1 text-xs text-brand-600 hover:text-brand-700"
+            >
+              {t("dashboard.seeAll")}
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
           </div>
           <div className="divide-y divide-gray-50">
             {activityLoading ? (
-              <div className="space-y-3 p-5">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <div
-                    key={`activity-skeleton-${n}`}
-                    className="flex animate-pulse items-center gap-3"
-                  >
-                    <div className="h-8 w-8 rounded-full bg-gray-200" />
-                    <div className="flex-1">
-                      <div className="h-4 w-48 rounded bg-gray-200" />
-                      <div className="mt-1 h-3 w-20 rounded bg-gray-100" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <div className="h-40 animate-pulse bg-gray-50" />
             ) : activityLog?.logs && activityLog.logs.length > 0 ? (
               activityLog.logs.map((log) => (
                 <div key={log.id} className="flex items-center gap-3 px-5 py-3">
@@ -294,23 +483,19 @@ export default function AdminDashboardPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-gray-900">
                       <span className="font-medium">
-                        {log.admin?.name || "System"}
+                        {log.admin?.name || t("dashboard.system")}
                       </span>{" "}
-                      {formatActionLabel(log.action)}
+                      {actionLabel(log.action)}
                       {log.targetUser?.name && (
                         <span className="text-gray-500">
                           {" "}
-                          — {log.targetUser.name}
+                          · {log.targetUser.name}
                         </span>
                       )}
                     </p>
                     <p className="text-xs text-gray-500">
                       {log.createdAt
-                        ? formatRelativeTime(
-                            typeof log.createdAt === "string"
-                              ? log.createdAt
-                              : new Date(log.createdAt).toISOString(),
-                          )
+                        ? format.relativeTime(new Date(log.createdAt))
                         : "–"}
                     </p>
                   </div>
@@ -318,14 +503,13 @@ export default function AdminDashboardPage() {
               ))
             ) : (
               <div className="px-5 py-8 text-center text-sm text-gray-400">
-                Ingen aktivitet endnu
+                {t("dashboard.noActivity")}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Churn risk widget */}
       <ChurnRiskWidget />
     </div>
   );

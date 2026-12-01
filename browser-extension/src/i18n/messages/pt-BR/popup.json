@@ -4,6 +4,8 @@
   "noInternet": "Sem conexão com a internet",
   "openApp": "Abrir o TimeTrack",
   "openAppNewTab": "Abrir o TimeTrack em uma nova aba",
+  "dashboard": "Visão geral",
+  "openDashboardNewTab": "Abrir a visão geral em uma nova aba",
   "settings": "Configurações",
   "logout": "Sair",
   "logoutConfirm": "Sair do TimeTrack?",

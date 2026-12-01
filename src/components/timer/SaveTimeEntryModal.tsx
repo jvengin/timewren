@@ -12,11 +12,16 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ActivityTypeSelect,
+  useActivityPicker,
+} from "@/components/activity-types/ActivityTypeSelect";
 import { ClientSearchCombobox } from "@/components/ui/ClientSearchCombobox";
 import { useClientProjectSelection } from "@/hooks/useClientProjectSelection";
 import { useModules } from "@/hooks/useModules";
 import { usePermission } from "@/hooks/usePermission";
 import { toIntlLocale } from "@/i18n/format-locale";
+import { initialTimerActivity } from "@/lib/activity-types/allowed";
 import { dkkCurrencyFormatter } from "@/lib/format";
 import { resolveTimerPrepaidSelection } from "@/lib/prepaid/auto-select";
 import { canTakePrepaidHours } from "@/lib/prepaid/can-take-hours";
@@ -27,6 +32,10 @@ import {
 import { normalizePrepaidDeductionHours } from "@/lib/prepaid/hours";
 import { canPreviewRate } from "@/lib/time/preview-rate";
 import { trpc } from "@/providers/trpc-provider";
+import {
+  lastActivityFor,
+  useActivityPreferencesStore,
+} from "@/stores/activityPreferencesStore";
 
 interface SaveTimeEntryModalProps {
   isOpen: boolean;
@@ -37,6 +46,8 @@ interface SaveTimeEntryModalProps {
     prepaidHoursOverride?: number;
     isBillable: boolean;
     markTaskDone?: boolean;
+    /** Valgt aktivitet (#1418); null = ingen */
+    activityTypeId: string | null;
   }) => Promise<void>;
   hours: number;
   description: string;
@@ -54,6 +65,12 @@ interface SaveTimeEntryModalProps {
    * når rækken stadig bærer netop den session. Udeladt: intet tjek.
    */
   timerSessionId?: string | null;
+  /** Aktiviteten valgt på timeren (#1418); forvælges i dialogen */
+  activityTypeId?: string | null;
+  /** Valgte brugeren selv aktiviteten på timeren (også "ingen")? */
+  activityChosen?: boolean;
+  /** "Fortsæt": den forlængede post beholder sin aktivitet */
+  hideActivity?: boolean;
 }
 
 export function SaveTimeEntryModal({
@@ -71,6 +88,9 @@ export function SaveTimeEntryModal({
   onProjectChange,
   isSegmentMode = false,
   timerSessionId,
+  activityTypeId: timerActivityTypeId = null,
+  hideActivity = false,
+  activityChosen = false,
 }: SaveTimeEntryModalProps) {
   const t = useTranslations("timer");
   const tc = useTranslations("common");
@@ -93,6 +113,11 @@ export function SaveTimeEntryModal({
   >(null);
   const [markTaskDone, setMarkTaskDone] = useState(true);
   const [inlineClientId, setInlineClientId] = useState("");
+  const [activityTypeId, setActivityTypeId] = useState<string | null>(null);
+  const activityPicker = useActivityPicker(isOpen);
+  const lastActivityByProject = useActivityPreferencesStore(
+    (s) => s.lastByProject,
+  );
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
@@ -139,10 +164,42 @@ export function SaveTimeEntryModal({
     onProjectChange,
   ]);
 
+  // Aktiviteten (#1418) forvælges én gang pr. åbning og projekt: timerens
+  // valg (også et bevidst "ingen"), ellers den sidst brugte på projektet,
+  // ellers org'ens standard.
+  const activityDecidedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOpen) {
+      activityDecidedForRef.current = null;
+      return;
+    }
+    if (!activityPicker) return;
+    const key = projectId ?? "";
+    if (activityDecidedForRef.current === key) return;
+    activityDecidedForRef.current = key;
+    setActivityTypeId(
+      initialTimerActivity({
+        picker: activityPicker,
+        projectId,
+        current: timerActivityTypeId,
+        chosen: activityChosen,
+        lastUsed: lastActivityFor(lastActivityByProject, projectId),
+      }),
+    );
+  }, [
+    isOpen,
+    activityPicker,
+    projectId,
+    timerActivityTypeId,
+    activityChosen,
+    lastActivityByProject,
+  ]);
+
   // Keyboard handling
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape" && !isSaving) {
+        e.preventDefault();
         onClose();
       }
     },
@@ -329,6 +386,7 @@ export function SaveTimeEntryModal({
         isBillable && taskId && !taskAlreadyDone && canWriteTasks
           ? markTaskDone
           : undefined,
+      activityTypeId,
     });
   };
 
@@ -690,6 +748,17 @@ export function SaveTimeEntryModal({
                 )}
               </div>
             )}
+
+          {/* Aktivitet (#1418) — kun når org'en har aktivitetstyper */}
+          {!isSegmentMode && !hideActivity && (
+            <ActivityTypeSelect
+              id="save-entry-activity"
+              projectId={projectId}
+              value={activityTypeId}
+              onChange={setActivityTypeId}
+              enabled={isOpen}
+            />
+          )}
 
           {/* Task checkbox - shown when timer has linked task */}
           {showTasks && canWriteTasks && taskId && linkedTask && (

@@ -18,8 +18,7 @@ import {
   aiPrioritization,
   categorizeTask,
   estimateTaskTime,
-  isAIEnabled,
-  isAIEnabledForUser,
+  isAIAvailable,
   parseEmailToTask,
   parseTextToTask,
   scorePrioritization,
@@ -33,16 +32,37 @@ import { rateLimiter, userRateLimitKey } from "@/lib/utils/rate-limiter";
 import { protectedProcedure, router } from "../trpc";
 import { getAccessibleClientIds } from "./clientAccess";
 
+/**
+ * Kontekst for funktioner, der før brugte serverens fælles nøgle: org-samtykke
+ * er stadig en betingelse (#1355), men serverens AI må bruges.
+ */
+function sharedAIContext(ctx: {
+  session: { user: { id: string } };
+  orgId?: string | null;
+}) {
+  return {
+    userId: ctx.session.user.id,
+    orgId: ctx.orgId ?? null,
+    allowSystem: true,
+  };
+}
+
 export const aiRouter = router({
   // Check if AI is enabled
-  isEnabled: protectedProcedure.query(() => {
-    return { enabled: isAIEnabled() };
+  // Kan AI bruges her: model sat op OG organisationens samtykke (#1355)
+  isEnabled: protectedProcedure.query(async ({ ctx }) => {
+    return { enabled: await isAIAvailable(sharedAIContext(ctx)) };
   }),
 
   // "Skriv hvad du lavede" (#681): AI-fallback kun med brugerens egen nøgle.
-  // Den fælles server-nøgle (isAIEnabled) bruges bevidst ikke her.
+  // Den fælles server-AI bruges bevidst ikke her (undtagen AI_SYSTEM_FOR_ALL).
   timeEntryFallbackStatus: protectedProcedure.query(async ({ ctx }) => {
-    return { enabled: await isAIEnabledForUser(ctx.session.user.id) };
+    return {
+      enabled: await isAIAvailable({
+        userId: ctx.session.user.id,
+        orgId: ctx.orgId,
+      }),
+    };
   }),
 
   parseTimeEntry: protectedProcedure
@@ -59,7 +79,7 @@ export const aiRouter = router({
         "ai",
       );
 
-      if (!(await isAIEnabledForUser(userId))) {
+      if (!(await isAIAvailable({ userId, orgId: ctx.orgId }))) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message: await tr("serverErrors", "ai.noOwnKey"),
@@ -128,6 +148,7 @@ export const aiRouter = router({
       try {
         const { suggestion, model } = await parseTimeEntryWithAI({
           userId,
+          orgId: ctx.orgId,
           text: input.text,
           today: input.today,
           clients: clientRows,
@@ -186,7 +207,10 @@ export const aiRouter = router({
       const startTime = Date.now();
 
       try {
-        const result = await parseTextToTask(input.text, ctx.session.user.id);
+        const result = await parseTextToTask(input.text, {
+          userId: ctx.session.user.id,
+          orgId: ctx.orgId,
+        });
 
         // Log AI processing
         await db.insert(aiProcessingLogs).values({
@@ -241,7 +265,7 @@ export const aiRouter = router({
       const startTime = Date.now();
 
       try {
-        const result = await parseEmailToTask(input);
+        const result = await parseEmailToTask(input, sharedAIContext(ctx));
 
         // Log AI processing
         await db.insert(aiProcessingLogs).values({
@@ -297,9 +321,15 @@ export const aiRouter = router({
 
       const startTime = Date.now();
 
-      // Get user's projects and clients
+      // Brugerens projekter og kunder i den aktive organisation: AI-kaldet
+      // sker under den organisations samtykke, så en anden organisations
+      // data må ikke komme med (#1355)
+      const orgId = ctx.orgId ?? null;
       const userProjects = await db.query.projects.findMany({
-        where: eq(projects.userId, ctx.session.user.id),
+        where: and(
+          eq(projects.userId, ctx.session.user.id),
+          orgId ? eq(projects.organizationId, orgId) : undefined,
+        ),
         with: {
           client: true,
         },
@@ -308,6 +338,7 @@ export const aiRouter = router({
       const userClients = await db.query.clients.findMany({
         where: and(
           eq(clients.userId, ctx.session.user.id),
+          orgId ? eq(clients.organizationId, orgId) : undefined,
           eq(clients.isArchived, false),
         ),
       });
@@ -332,7 +363,12 @@ export const aiRouter = router({
       }));
 
       try {
-        const result = await categorizeTask(input, aiProjects, aiClients);
+        const result = await categorizeTask(
+          input,
+          aiProjects,
+          aiClients,
+          sharedAIContext(ctx),
+        );
 
         // Log AI processing
         await db.insert(aiProcessingLogs).values({
@@ -386,10 +422,12 @@ export const aiRouter = router({
 
       const startTime = Date.now();
 
-      // Get user's active tasks
+      // Brugerens åbne opgaver i den aktive organisation (samtykket er den
+      // organisations, #1355)
       const userTasks = await db.query.tasks.findMany({
         where: and(
           eq(tasks.userId, ctx.session.user.id),
+          ctx.orgId ? eq(tasks.organizationId, ctx.orgId) : undefined,
           ne(tasks.status, "done"),
         ),
         with: {
@@ -414,20 +452,22 @@ export const aiRouter = router({
       });
 
       try {
-        const result =
-          input.useAI && isAIEnabled()
-            ? await aiPrioritization(
-                tasksForPrioritization,
-                input.availableHours,
-                input.period,
-              )
-            : scorePrioritization(
-                tasksForPrioritization,
-                input.availableHours * 60,
-              );
+        const useAI =
+          input.useAI && (await isAIAvailable(sharedAIContext(ctx)));
+        const result = useAI
+          ? await aiPrioritization(
+              tasksForPrioritization,
+              input.availableHours,
+              input.period,
+              sharedAIContext(ctx),
+            )
+          : scorePrioritization(
+              tasksForPrioritization,
+              input.availableHours * 60,
+            );
 
         // Log AI processing if AI was used
-        if (input.useAI && isAIEnabled()) {
+        if (useAI) {
           await db.insert(aiProcessingLogs).values({
             userId: ctx.session.user.id,
             sourceType: "task",
@@ -479,6 +519,8 @@ export const aiRouter = router({
           where: and(
             eq(projects.id, input.projectId),
             eq(projects.userId, ctx.session.user.id),
+            // Kun et projekt i den aktive organisation (samtykket, #1355)
+            ctx.orgId ? eq(projects.organizationId, ctx.orgId) : undefined,
           ),
         });
         projectType = project?.name || null;
@@ -510,12 +552,15 @@ export const aiRouter = router({
           : null;
 
       try {
-        const result = await estimateTaskTime({
-          title: input.title,
-          description: input.description,
-          projectType,
-          historicalAverage,
-        });
+        const result = await estimateTaskTime(
+          {
+            title: input.title,
+            description: input.description,
+            projectType,
+            historicalAverage,
+          },
+          sharedAIContext(ctx),
+        );
 
         // Log AI processing
         await db.insert(aiProcessingLogs).values({
@@ -588,7 +633,7 @@ export const aiRouter = router({
       averageConfidence,
       averageProcessingTime: Math.round(averageProcessingTime),
       operationBreakdown,
-      aiEnabled: isAIEnabled(),
+      aiEnabled: await isAIAvailable(sharedAIContext(ctx)),
     };
   }),
 });

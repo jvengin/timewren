@@ -127,6 +127,11 @@ pub fn plan(ui: &UiAiSettings, servers: &[ai::DiscoveredServer]) -> Plan {
     match ui.mode {
         AiMode::Off => {}
         AiMode::Builtin => {
+            // Apples model først, når den er bygget ind (#105). Er Apple
+            // Intelligence ikke klar, springer kæden den stille over.
+            if ai::apple_fm::COMPILED {
+                order.push(ai::ProviderConfig::AppleFoundationModel);
+            }
             order.push(ai::ProviderConfig::LocalModel);
             wants_local = true;
         }
@@ -351,6 +356,18 @@ pub fn shared_missing_message(path: &std::path::Path, home: Option<&std::path::P
     format!("Modellen fra {source} findes ikke mere. Programmet har flyttet eller slettet den")
 }
 
+/// Ingen model er hentet (eller valgt fra et andet program).
+pub const NO_MODEL_MESSAGE: &str = "Ingen indbygget model er hentet endnu. Hent en herunder";
+/// Bygget uden `local-llm`.
+pub const NOT_IN_BUILD_MESSAGE: &str = "Den indbyggede model er ikke med i denne version af appen";
+
+/// Fejlen fra [`local_classifier`] betyder kun, at der ingen indbygget model
+/// er, og den skjules, så længe Apples model svarer i stedet (#105). Andre
+/// fejl (fx at brugerens valgte model fra et andet program er væk) vises altid.
+pub fn apple_can_cover(local_error: &str) -> bool {
+    local_error == NO_MODEL_MESSAGE || local_error == NOT_IN_BUILD_MESSAGE
+}
+
 /// Den indbyggede model som udbyder i kæden. Uden `local-llm` i dette build
 /// er der ingen, og `Err` forklarer hvorfor. `Ok` kan følges af en besked:
 /// et andet programs model er væk, og en hentet model bruges i stedet.
@@ -373,7 +390,7 @@ pub fn local_classifier(
         Some((spec, path)) => Ok((Arc::new(LazyLocal::new(&spec, path)), note)),
         None => Err(match note {
             Some(n) => format!("{n}. Vælg en anden model herunder"),
-            None => "Ingen indbygget model er hentet endnu. Hent en herunder".to_string(),
+            None => NO_MODEL_MESSAGE.to_string(),
         }),
     }
 }
@@ -384,7 +401,7 @@ pub fn local_classifier(
     _wanted: Option<&str>,
     _home: Option<&std::path::Path>,
 ) -> Result<(Arc<dyn ai::Classifier>, Option<String>), String> {
-    Err("Den indbyggede model er ikke med i denne version af appen".to_string())
+    Err(NOT_IN_BUILD_MESSAGE.to_string())
 }
 
 // ---------- Modeller andre programmer har hentet ----------
@@ -444,42 +461,9 @@ pub fn ui_found(
 
 // ---------- Adapteren: matcherens Classifier oven på kæden ----------
 
-/// Spørgsmålet fra matcheren som tt-ai's blokresumé. Rå titler er med; det er
-/// kæden, der afgør, om de må forlade maskinen (cloud kun efter samtykke).
-pub fn to_block(req: &mm::ClassifyRequest) -> ai::BlockSummary {
-    let first = |v: &[mm::classifier::Weighted]| v.first().map(|w| w.value.clone());
-    ai::BlockSummary {
-        app: first(&req.apps).unwrap_or_default(),
-        // Dokumentnavnet er det bedste, vi har, når titlen er tom.
-        title: first(&req.titles)
-            .or_else(|| first(&req.documents))
-            .unwrap_or_default(),
-        domain: first(&req.domains),
-        path: first(&req.repos).or_else(|| first(&req.documents)),
-        git_branch: None,
-        duration_secs: (req.end - req.start).max(0) as u64,
-    }
-}
-
-/// Matcherens valgmuligheder som kandidater. Interne projekter (uden kunde)
-/// kan kæden ikke vælge, og der sendes højst `MAX_CANDIDATES`. Matcheren har
-/// allerede sorteret valgmulighederne efter sandsynlighed (`tt_matcher::rank`),
-/// så de 40 pladser går til de mest sandsynlige.
-pub fn to_candidates(req: &mm::ClassifyRequest) -> Vec<ai::Candidate> {
-    req.options
-        .iter()
-        .filter_map(|o| {
-            Some(ai::Candidate {
-                client_id: o.client_id.clone()?,
-                client_name: o.client_name.clone().unwrap_or_default(),
-                project_id: o.project_id.clone(),
-                project_name: o.project_name.clone(),
-                keywords: o.keywords.clone(),
-            })
-        })
-        .take(ai::prompt::MAX_CANDIDATES)
-        .collect()
-}
+/// Spørgsmålet som blokresumé og kandidater. Funktionerne bor i tt-ai, så
+/// målebinæren tt-ai-eval stiller de samme spørgsmål som appen (#105).
+pub use ai::matcher::{to_block, to_candidates};
 
 /// Lader matcheren spørge kæden. Spørgsmål, kæden allerede kender, svares
 /// altid (cachen er gratis). Nye spørgsmål stilles kun inden for tidsbudgettet
@@ -723,6 +707,20 @@ mod tests {
         }
     }
 
+    /// Apples model må kun skjule "ingen model", ikke at brugerens valgte
+    /// model fra et andet program er væk (#105).
+    #[test]
+    fn apple_only_covers_a_missing_model() {
+        assert!(apple_can_cover(NO_MODEL_MESSAGE));
+        assert!(apple_can_cover(NOT_IN_BUILD_MESSAGE));
+        let gone = format!(
+            "{}. Vælg en anden model herunder",
+            shared_missing_message(std::path::Path::new("/x/.ollama/models/blobs/sha"), None)
+        );
+        assert!(!apple_can_cover(&gone), "{gone}");
+        assert!(!apple_can_cover(ai::cpu::UNSUPPORTED_MESSAGE));
+    }
+
     #[test]
     fn request_becomes_block_summary() {
         let b = to_block(&request());
@@ -938,7 +936,13 @@ mod tests {
         let mut s = ui(AiMode::Builtin);
         s.cloud_provider = Some(CloudAiProvider::OpenAi);
         let p = plan(&s, &[]);
-        assert_eq!(p.config.order, vec![ai::ProviderConfig::LocalModel]);
+        // Med featuren apple-fm (macOS) står Apples model foran den lokale (#105).
+        let mut want = Vec::new();
+        if ai::apple_fm::COMPILED {
+            want.push(ai::ProviderConfig::AppleFoundationModel);
+        }
+        want.push(ai::ProviderConfig::LocalModel);
+        assert_eq!(p.config.order, want);
         assert!(!p.config.cloud_opt_in);
         assert!(p.wants_local);
     }

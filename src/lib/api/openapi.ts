@@ -3,7 +3,7 @@ import { getAppUrl, getMarketingUrl } from "@/lib/config";
 export function buildOpenApiSpec() {
   const serverUrl = getAppUrl();
 
-  return {
+  const spec = {
     openapi: "3.1.0",
     info: {
       title: `${brand.name} API`,
@@ -2805,6 +2805,12 @@ export function buildOpenApiSpec() {
             isPrepaid: { type: "boolean" },
             prepaidPackageId: { type: "string", nullable: true },
             taskId: { type: "string", nullable: true },
+            activityTypeId: {
+              type: "string",
+              nullable: true,
+              description:
+                "Activity type (e.g. bookkeeping, meetings), defined once per account under Settings → Activity types",
+            },
             createdAt: { type: "string", format: "date-time" },
           },
         },
@@ -2833,6 +2839,13 @@ export function buildOpenApiSpec() {
             isBillable: { type: "boolean", default: true },
             isBilled: { type: "boolean" },
             taskId: { type: "string", format: "uuid" },
+            activityTypeId: {
+              type: "string",
+              format: "uuid",
+              nullable: true,
+              description:
+                "Optional activity type. Must belong to the account, not be archived and be allowed on the project (if the project restricts its activities). On PATCH, omitted = unchanged and null removes it.",
+            },
             billableRate: {
               type: "string",
               description:
@@ -3002,4 +3015,50 @@ export function buildOpenApiSpec() {
       },
     },
   } as const;
+  return withAccountGateResponses(spec);
+}
+
+const WRITE_OPERATIONS = new Set(["post", "put", "patch", "delete"]);
+
+const errorContent = {
+  "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+};
+
+/**
+ * Kontoadgangen (account-gate.ts) gælder alle operationer: 403 når modulet er
+ * slået fra, 402 på skrivninger uden aktivt abonnement. Tilføjes her frem for
+ * i hver operation, så en ny rute ikke kan mangle dem i specifikationen.
+ */
+function withAccountGateResponses<T extends { paths: object }>(spec: T): T {
+  const paths = spec.paths as Record<
+    string,
+    Record<string, { responses?: Record<string, unknown> }>
+  >;
+  for (const operations of Object.values(paths)) {
+    for (const [method, operation] of Object.entries(operations)) {
+      if (!operation?.responses) continue;
+      operation.responses["403"] ??= {
+        $ref: "#/components/responses/Forbidden",
+      };
+      if (WRITE_OPERATIONS.has(method)) {
+        operation.responses["402"] ??= {
+          $ref: "#/components/responses/SubscriptionRequired",
+        };
+      }
+    }
+  }
+  const responses = (
+    spec as unknown as { components: { responses: Record<string, unknown> } }
+  ).components.responses;
+  responses.SubscriptionRequired = {
+    description:
+      "SUBSCRIPTION_REQUIRED: writing needs an active subscription or a running trial. Reading still works after the subscription has expired.",
+    content: errorContent,
+  };
+  responses.Forbidden = {
+    description:
+      "MODULE_DISABLED: the Public API module is switched off for the organisation. FORBIDDEN: the API key lacks the required scope.",
+    content: errorContent,
+  };
+  return spec;
 }

@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "新しいタブ",
-    "enable": "新しいタブでTimeTrackを開く",
-    "enableHint": "オフにすると、検索ボックスのあるシンプルなページが表示されます",
-    "enableHintChrome": "オフにすると、Chrome 標準の新しいタブが常に Google 版で表示されます（既定の検索エンジンが Google 以外でも同じです）",
-    "widgetsHint": "ウィジェットは新しいタブの設定で選択します",
-    "activeWidgets": "有効なウィジェット: {count}"
+    "useAsNewTab": "TimeTrack を新しいタブとして使う",
+    "useAsNewTabHint": "新しいタブに概要が表示されます。ブラウザーがタブへのアクセスを求め、最初に一瞬だけブラウザー自身のページが表示されます。",
+    "permissionDenied": "タブへのアクセスがないと、新しいタブに概要を表示できません。"
   },
   "calendar": {
     "title": "カレンダー",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "1日の目標",
     "hours": "1日の目標時間",
-    "hoursHint": "ポップアップと新しいタブの1日の進捗バーで使われます"
+    "hoursHint": "ポップアップと概要ページの1日の進捗バーで使われます"
   },
   "reminder": {
     "title": "毎日のリマインダー",

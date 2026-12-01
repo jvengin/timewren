@@ -10,6 +10,8 @@ import {
 import { isOrgMember, mcpPlanDenial } from "@/lib/auth/mcp-oauth-access";
 import { db } from "@/lib/db";
 import { apiKeys } from "@/lib/db/schema";
+import { createRequestMemo } from "@/lib/trpc/request-memo";
+import { checkApiAccountAccess } from "./account-gate";
 import { shouldRecordKeyUse } from "./last-used";
 
 /**
@@ -51,6 +53,8 @@ export async function verifyMcpToken(
       .catch(() => {});
   }
 
+  const access = await mcpKeyAccess(keyRecord.userId, keyRecord.organizationId);
+
   return {
     token: bearerToken,
     clientId: keyRecord.id,
@@ -58,8 +62,45 @@ export async function verifyMcpToken(
     extra: {
       userId: keyRecord.userId,
       organizationId: keyRecord.organizationId ?? undefined,
+      ...access,
     },
   };
+}
+
+/**
+ * Samme kontoadgang som REST (account-gate.ts), men MCP kender ikke kaldets
+ * værktøj, før protokollen er læst: modul slået fra afviser hele kaldet
+ * (`accessDenied`, 403), manglende abonnement kun skrive-værktøjerne
+ * (`writeDenied`, guardToolScopes), så læsning stadig virker. Fejler selve
+ * abonnementsopslaget, lukkes kun skrivningerne; læsning skal ikke falde
+ * med det.
+ */
+async function mcpKeyAccess(
+  userId: string,
+  organizationId: string | null,
+): Promise<{ accessDenied?: string; writeDenied?: string }> {
+  const memo = createRequestMemo();
+  const read = await checkApiAccountAccess({
+    userId,
+    organizationId,
+    access: "read",
+    memo,
+  });
+  if (read) return { accessDenied: read.message };
+  try {
+    const write = await checkApiAccountAccess({
+      userId,
+      organizationId,
+      access: "write",
+      memo,
+    });
+    return write ? { writeDenied: write.message } : {};
+  } catch {
+    return {
+      writeDenied:
+        "The subscription could not be checked right now. Try again in a moment.",
+    };
+  }
 }
 
 interface StoredAccessToken {

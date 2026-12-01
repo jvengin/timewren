@@ -2,11 +2,13 @@ import type { inferRouterOutputs } from "@trpc/server";
 import { guardedRouter } from "../module-guard";
 import { mergeRouters, router } from "../trpc";
 import { activityRouter } from "./activity";
+import { activityTypesRouter } from "./activityTypes";
 import { adminRouter } from "./admin";
 import { aiRouter } from "./ai";
 import { aluntaKlippekortRouter } from "./aluntaKlippekort";
 import { apiKeysRouter } from "./apiKeys";
 import { approvalRequestsRouter } from "./approvalRequests";
+import { autopilotRouter } from "./autopilot";
 import { betaSignupRouter } from "./betaSignup";
 import { broadcastsRouter } from "./broadcasts";
 import { calendarRouter } from "./calendar";
@@ -83,11 +85,13 @@ import { webhooksRouter } from "./webhooks";
 
 export const appRouter = router({
   activity: activityRouter,
+  activityTypes: activityTypesRouter,
   aluntaKlippekort: guardedRouter("klippekort", aluntaKlippekortRouter),
   apiKeys: guardedRouter("public_api", apiKeysRouter),
   cashflow: cashflowRouter,
   admin: adminRouter,
   ai: aiRouter,
+  autopilot: autopilotRouter,
   betaSignup: betaSignupRouter,
   broadcasts: broadcastsRouter,
   quickSignup: quickSignupRouter,

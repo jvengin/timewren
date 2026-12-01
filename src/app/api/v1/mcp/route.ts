@@ -4,6 +4,35 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
 import { moreResultsHint, pageOffset } from "@/lib/api/list-query";
+import {
+  buildKlippekortStatus,
+  type KlippekortInput,
+  klippekortSummary,
+} from "@/lib/api/mcp-apps/klippekort-status";
+import {
+  currentMcpAppsContext,
+  mcpAppsContextFor,
+  runWithMcpAppsContext,
+  withNegotiationSession,
+} from "@/lib/api/mcp-apps/request-context";
+import {
+  toolUiMeta,
+  UI_EXTENSION_ID,
+  UI_MIME_TYPE,
+  UI_SERVER_CAPABILITY,
+} from "@/lib/api/mcp-apps/ui-extension";
+import {
+  VIEW_RESOURCE_META,
+  VIEW_URIS,
+  viewResourceContents,
+} from "@/lib/api/mcp-apps/views";
+import {
+  buildWeekTimesheet,
+  type WeekEntryInput,
+  weekInstantBounds,
+  weekRange,
+  weekTimesheetSummary,
+} from "@/lib/api/mcp-apps/week-timesheet";
 import { verifyMcpToken } from "@/lib/api/mcp-auth";
 import { guardToolScopes } from "@/lib/api/mcp-scopes";
 import {
@@ -99,6 +128,19 @@ async function listAllTimeEntries(
   throw new Error(
     `More than ${MAX_ENTRY_PAGES * 1000} time entries for this client - pass timeEntryIds explicitly.`,
   );
+}
+
+// Resultat for et værktøj med app-visning (#1357): structuredContent til
+// visningen, en kort opsummering plus JSON som tekst til modellen og til værter
+// uden MCP Apps.
+function appResult(data: Record<string, unknown>, summary: string) {
+  return {
+    content: [
+      { type: "text" as const, text: summary },
+      { type: "text" as const, text: JSON.stringify(data, null, 2) },
+    ],
+    structuredContent: data,
+  };
 }
 
 function fail(message: string) {
@@ -258,6 +300,12 @@ const baseHandler = createMcpHandler(
           endTime: z.string().optional().describe("ISO datetime"),
           isBillable: z.boolean().optional(),
           billableRate: z.string().optional().describe("Decimal as string"),
+          activityTypeId: z
+            .string()
+            .optional()
+            .describe(
+              "Activity type id (UUID) from list_activity_types, e.g. bookkeeping or meetings",
+            ),
           prepaid: z
             .literal("auto")
             .optional()
@@ -319,6 +367,11 @@ const baseHandler = createMcpHandler(
           billableRate: z.string().optional(),
           startTime: z.string().optional(),
           endTime: z.string().optional(),
+          activityTypeId: z
+            .string()
+            .nullable()
+            .optional()
+            .describe("Activity type id (UUID); null removes the activity"),
           prepaid: z
             .literal("auto")
             .optional()
@@ -347,6 +400,19 @@ const baseHandler = createMcpHandler(
         const result = await patchTimeEntry(callerFrom(extra), id, patch);
         return result.ok ? ok(result.entry) : fail(result.message);
       },
+    );
+
+    server.registerTool(
+      "list_activity_types",
+      {
+        title: "List activity types",
+        description:
+          "List the account's activity types (e.g. bookkeeping, payroll, meetings). They are defined once and can be used on time entries for every client; pass the id as activityTypeId. allowedByProject lists the only activity ids a project accepts; a project that is not listed accepts all.",
+        inputSchema: z.object({}),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      async (_args, extra) =>
+        ok(await callerFrom(extra).activityTypes.picker()),
     );
 
     server.registerTool(
@@ -545,8 +611,112 @@ const baseHandler = createMcpHandler(
       async ({ id }, extra) =>
         ok(await callerFrom(extra).invoices.sendEmail({ id })),
     );
+
+    // MCP Apps (#1357). Værktøjerne findes altid og svarer med tekst; kun når
+    // klienten ikke har sagt nej til UI-udvidelsen, får de `_meta.ui`, og
+    // ui://-ressourcerne registreres. Visningernes skrivninger går via
+    // tools/call til de samme værktøjer og scope-vagten ovenfor.
+    const apps = currentMcpAppsContext();
+    const withUi = apps.ui !== false;
+
+    server.registerTool(
+      "week_timesheet",
+      {
+        title: "Week timesheet",
+        description:
+          "Show the user's own time entries for one week (Monday to Sunday) grouped by day, with totals. Hosts that support MCP Apps render an interactive timesheet where entries can be edited (through update_time_entry); others get a text summary. Use for 'show my week'.",
+        inputSchema: z.object({
+          week: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/)
+            .optional()
+            .describe("Any date in the week, YYYY-MM-DD (default: this week)"),
+        }),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        ...(withUi ? { _meta: toolUiMeta(VIEW_URIS.timesheet) } : {}),
+      },
+      async ({ week }, extra) => {
+        const { weekStart, weekEnd } = weekRange(week);
+        // Grænserne er danske døgn, ligesom grupperingen: en post kl. 00.30
+        // mandag dansk tid (23.30Z søndag) hører til den nye uge.
+        const bounds = weekInstantBounds(weekStart, weekEnd);
+        const result = await callerFrom(extra).time.list({
+          startDate: bounds.startDate,
+          endBefore: bounds.endBefore,
+          onlyOwn: true,
+          limit: 1000,
+          sortBy: "date",
+          sortOrder: "asc",
+        });
+        const sheet = buildWeekTimesheet(
+          result.entries as unknown as WeekEntryInput[],
+          weekStart,
+          result.hasMore,
+        );
+        return appResult(
+          {
+            ...sheet,
+            appLink: `${apps.appUrl}/dashboard/time?range=custom&from=${weekStart}&to=${weekEnd}`,
+          },
+          weekTimesheetSummary(sheet),
+        );
+      },
+    );
+
+    server.registerTool(
+      "klippekort_status",
+      {
+        title: "Klippekort status",
+        description:
+          "Show prepaid hour packages (klippekort) with remaining hours, a low/critical level and expiry, most urgent first. Hosts that support MCP Apps render gauges with a draft-invoice and top-up action; others get a text summary. Use for 'how much is left on <client>'s klippekort'.",
+        inputSchema: z.object({
+          clientId: z.string().optional().describe("Only this client (UUID)"),
+          includeInactive: z
+            .boolean()
+            .optional()
+            .describe("Include used-up and deactivated packages"),
+        }),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        ...(withUi ? { _meta: toolUiMeta(VIEW_URIS.klippekort) } : {}),
+      },
+      async ({ clientId, includeInactive }, extra) => {
+        const packages = await callerFrom(extra).prepaid.list({
+          clientId,
+          activeOnly: !includeInactive,
+        });
+        const status = buildKlippekortStatus(
+          packages as unknown as KlippekortInput[],
+        );
+        return appResult(
+          {
+            ...status,
+            cards: status.cards.map((c) => ({
+              ...c,
+              appLink: `${apps.appUrl}/dashboard/klippekort/${c.id}`,
+            })),
+            appLink: `${apps.appUrl}/dashboard/klippekort`,
+          },
+          klippekortSummary(status),
+        );
+      },
+    );
+
+    if (withUi) {
+      for (const view of ["timesheet", "klippekort"] as const) {
+        server.registerResource(
+          view === "timesheet" ? "Week timesheet view" : "Klippekort view",
+          VIEW_URIS[view],
+          { mimeType: UI_MIME_TYPE, _meta: VIEW_RESOURCE_META },
+          async () => viewResourceContents(view, apps.brandId),
+        );
+      }
+    }
   },
-  { serverInfo: { name: "timetrack", version: "1.0.0" } },
+  {
+    serverInfo: { name: "timetrack", version: "1.0.0" },
+    // Udvidelsen annonceres altid; klienten annoncerer sin side (SEP-1865).
+    capabilities: { extensions: { [UI_EXTENSION_ID]: UI_SERVER_CAPABILITY } },
+  },
 );
 
 // Efter godkendt token: plan-afvisning (403, re-autorisation hjælper ikke) og
@@ -556,10 +726,14 @@ async function gatedHandler(req: Request): Promise<Response> {
   const extra = (info?.extra ?? {}) as {
     userId?: unknown;
     planDenied?: unknown;
+    accessDenied?: unknown;
   };
-  if (typeof extra.planDenied === "string") {
+  // planDenied: OAuth-org uden betalt plan. accessDenied: API-nøglens org har
+  // slået Public API-modulet fra (account-gate.ts).
+  const denied = extra.planDenied ?? extra.accessDenied;
+  if (typeof denied === "string") {
     return Response.json(
-      { error: "forbidden", error_description: extra.planDenied },
+      { error: "forbidden", error_description: denied },
       { status: 403 },
     );
   }
@@ -576,7 +750,9 @@ async function gatedHandler(req: Request): Promise<Response> {
       },
     );
   }
-  return baseHandler(req);
+  const apps = await mcpAppsContextFor(req);
+  const res = await runWithMcpAppsContext(apps, () => baseHandler(req));
+  return withNegotiationSession(res, apps);
 }
 
 // 401 bærer `WWW-Authenticate: Bearer resource_metadata=…` (RFC 9728), så

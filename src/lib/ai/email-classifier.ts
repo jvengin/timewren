@@ -1,7 +1,8 @@
 import { and, eq, gte } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { emailClassificationCache } from "@/lib/db/schema";
-import { getOpenAIForUser } from "./openai";
+import { getAIClient } from "./client";
+import { type AIContextInput, parseJsonFromModel } from "./provider";
 import { sanitizeForPrompt } from "./sanitize";
 
 interface ClassificationResult {
@@ -17,9 +18,9 @@ export async function aiQuickClassify(
   subject: string,
   bodyPreview: string,
   senderEmail: string,
-  userId: string,
+  aiContext: AIContextInput,
 ): Promise<ClassificationResult> {
-  const { client, model } = await getOpenAIForUser(userId);
+  const aiClient = await getAIClient(aiContext);
 
   const safeSender = sanitizeForPrompt(senderEmail, {
     maxLength: 254,
@@ -42,32 +43,26 @@ Preview: ${safePreview}
 
 Svar KUN med JSON: { "actionable": true/false, "confidence": 0.0-1.0 }`;
 
-  const response = await client.chat.completions.create({
-    model,
-    messages: [
-      {
-        role: "system",
-        content: `Du vurderer om emails kræver handling fra en dansk freelancer. Vær konservativ.
+  const response = await aiClient.complete({
+    system: `Du vurderer om emails kræver handling fra en dansk freelancer. Vær konservativ.
 
 Actionable (true): Direkte kundeforespørgsler, opgavebeskrivelser, mødeindkaldelser, anmodninger om at gøre noget, feedback der kræver opfølgning, tilbud/kontrakter der skal besvares.
 
 IKKE actionable (false): Nyhedsbreve, automatiske notifikationer, kvitteringer, ordrebekræftelser, reklame, out-of-office, WordPress/hosting alerts, marketing, SaaS opdateringer, uopfordrede cold emails, SEO/linkbuilding henvendelser, rekruttering, betalingsbekræftelser, two-factor koder, kalender-invitationer, ugentlige/månedlige rapporter.
 
 Ved tvivl: vælg false med lav confidence.`,
-      },
-      { role: "user", content: prompt },
-    ],
-    response_format: { type: "json_object" },
+    messages: [{ role: "user", content: prompt }],
+    json: true,
     temperature: 0.1,
-    max_tokens: 100,
+    maxTokens: 100,
   });
 
-  const content = response.choices[0]?.message?.content;
+  const content = response.text;
   if (!content) {
     return { actionable: true, confidence: 0.5 };
   }
 
-  const parsed = JSON.parse(content) as ClassificationResult;
+  const parsed = parseJsonFromModel(content) as ClassificationResult;
   return {
     actionable: parsed.actionable !== false,
     confidence: Math.max(0, Math.min(1, parsed.confidence || 0.5)),

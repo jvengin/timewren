@@ -101,7 +101,7 @@ Der Transport wird in dieser Reihenfolge gewählt: `MAIL_TRANSPORT`, wenn auf ei
 | `RESEND_WEBHOOK_SECRET` | keiner | nein | nein | Svix-Signing-Secret für Resend-Zustell-Webhooks (`/api/webhooks/resend`). |
 | `RESEND_AUDIENCE_ID` | keiner | nein | nein | Resend-Audience für Newsletter-Anmeldungen. |
 | `ADMIN_NOTIFICATION_EMAIL` | keiner | nein | nein | Empfängt Admin-Warnungen und Zusammenfassungen, kommagetrennt. Eine in den Admin-Einstellungen gespeicherte Adresse hat Vorrang. |
-| `ADMIN_DISCORD_WEBHOOK_URL` | keiner | nein | nein | Discord-Webhook für Admin-Warnungen und In-App-Feedback. Eine in den Admin-Einstellungen gespeicherte URL hat Vorrang. |
+| `ADMIN_DISCORD_WEBHOOK_URL` | keiner | nein | nein | Discord-Webhook für Admin-Warnungen und In-App-Feedback. Muss `https://discord.com/api/webhooks/<id>/<token>` sein (oder dasselbe auf `discordapp.com`); andere Hosts werden abgelehnt. Eine in den Admin-Einstellungen gespeicherte URL hat Vorrang. |
 | `FEEDBACK_TO_EMAIL` | keiner | nein | nein | Empfängt In-App-Feedback per Mail. Leer: Feedback geht nur an den Discord-Webhook. |
 
 ## Dateispeicher
@@ -178,6 +178,14 @@ Billy braucht hier nichts: Jeder Nutzer fügt seinen eigenen Billy-API-Schlüsse
 | Variable | Standard | Erforderlich | Build-Zeit | Beschreibung |
 | --- | --- | --- | --- | --- |
 | `OPENAI_API_KEY` | keiner | nein | nein | Aktiviert KI-Vorschläge und Kategorisierung. |
+| `AI_PROVIDER` | `openai` | nein | nein | Eigener KI-Anbieter des Servers: `openai`, `anthropic`, `mistral` oder `openai-compatible` (Ollama, vLLM, LM Studio). Siehe [KI](/de/docs/configuration/ai). |
+| `AI_BASE_URL` | keiner | nein | nein | Adresse des Servermodells, zum Beispiel `http://ollama:11434/v1`. Pflicht für `openai-compatible`. |
+| `AI_MODEL` | je Anbieter (`gpt-4o-mini` für OpenAI) | nein | nein | Modellname der Server-KI, zum Beispiel `qwen2.5:3b`. |
+| `AI_API_KEY` | `OPENAI_API_KEY` für OpenAI | nein | nein | Schlüssel für den KI-Anbieter des Servers. Für einen lokalen Server nicht nötig. |
+| `AI_SYSTEM_FOR_ALL` | `false` | nein | nein | Auf `true` setzen, damit alle KI-Funktionen die Server-KI nutzen, auch solche, die sonst einen persönlichen oder einen Organisationsschlüssel brauchen. Für selbst gehostete Instanzen mit lokalem Modell. |
+| `AI_SYSTEM_ONLY` | `false` | nein | nein | Auf `true` setzen, um nur die KI des Servers zu nutzen. Schlüssel von Organisationen oder Nutzern werden ignoriert, sodass kein Text einen Cloud-Anbieter erreicht. Wird von `docker-compose.ollama.yml` gesetzt. |
+| `AI_ALLOW_PRIVATE_URLS` | `false` | nein | nein | Auf `true` setzen, damit Nutzer und Organisationen KI auf private Adressen oder einfaches HTTP richten dürfen, etwa ein lokales Ollama. Auf einer öffentlichen Instanz mit vielen Kunden ausgeschaltet lassen. |
+| `AI_ENGINE` | `ai-sdk` | nein | nein | Auf `openai-legacy` setzen, um OpenAI-kompatible Anbieter über den älteren `openai`-Client statt über das AI SDK laufen zu lassen. Ein Notschalter, solange die neue Schicht sich einspielt. |
 | `AI_CACHE_TTL_MS` | `60000` | nein | nein | Lebensdauer zwischengespeicherter KI-Ergebnisse in Millisekunden. |
 | `AI_HIGH_CONFIDENCE_THRESHOLD` | `0.8` | nein | nein | Konfidenz, ab der ein KI-Vorschlag als hochgradig sicher gilt. |
 | `MESSAGEBIRD_API_KEY` | keiner | nein | nein | Aktiviert den SMS-Login über MessageBird. |
@@ -199,6 +207,8 @@ Valkey ist optional. Es ermöglicht prozessübergreifend geteilte Rate-Limits un
 | `REALTIME_ENABLED` | `true` im Docker-Image | nein | nein | Server-Flag für Echtzeit-Timer-Ereignisse. Echtzeit braucht außerdem `VALKEY_URL`. Mit `false` schaltest du es ohne Rebuild ab. |
 | `NEXT_PUBLIC_REALTIME_ENABLED` | keiner | nein | ja | Client-Flag, muss zur Build-Zeit `true` sein. Dieses und `REALTIME_ENABLED` müssen beide `true` sein. Das vorgebaute Image setzt es nicht. |
 | `BUILD_PROFILE` | `full` | nein | ja | Build-Argument und Variable für `npm run build`. `selfhost` lässt die Marketing-Website von Cloud und die TimeWren-Website aus dem Build heraus (kürzerer Build, kleineres Image); das vorgebaute Image verwendet es. `full` baut auch die Marketing-Seiten, die `NEXT_PUBLIC_MARKETING_URL` aktiviert. |
+| `REACT_COMPILER` | `annotation` | nein | ja | Build-Argument und Variable für `npm run build`. Modus des React Compilers: `annotation` kompiliert nur Komponenten mit `"use memo"`, `infer` kompiliert jede Komponente, die er analysieren kann, `off` schaltet ihn ab. Jeder andere Wert lässt den Build fehlschlagen. |
+| `REACT_COMPILER_RUST` | nicht gesetzt | nein | ja | Build-Variable. `1` verwendet zusätzlich die experimentelle Rust-Portierung des React Compilers in Next.js. Wird bei `REACT_COMPILER=off` ignoriert. |
 | `ELECTRIC_URL` | keiner | nein | nein | Experimenteller ElectricSQL-Timer-Shape-Proxy. Ohne Wirkung, außer beide Variablen sind gesetzt; die Endpunkte antworten dann mit 503, und Clients weichen aus. |
 | `ELECTRIC_SECRET` | keiner | nein | nein | Secret für den ElectricSQL-Proxy. |
 
@@ -214,7 +224,7 @@ An die Maintainer wird nichts gesendet, solange du diese Variablen nicht setzt. 
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | keiner | nein | ja | Website-ID in Umami. |
 | `PLAUSIBLE_BASE_URL` | `https://plausible.io` | nein | nein | Plausible-Host, den die Admin-Analytics-Seite verwendet. |
 | `PLAUSIBLE_SITE_ID` | keiner | nein | nein | Plausible-Site-ID für die Admin-Analytics-Seite. |
-| `PLAUSIBLE_API_KEY` | keiner | nein | nein | Plausible-API-Schlüssel. Die Admin-Analytics-Seite braucht ihn und `PLAUSIBLE_SITE_ID`. |
+| `PLAUSIBLE_API_KEY` | keiner | nein | nein | Plausible-API-Schlüssel. Die Admin-Analytics-Seite braucht ihn und `PLAUSIBLE_SITE_ID` (für beide Marken) oder die `plausibleSiteId` einer Marke in `BRANDS_CONFIG`. |
 | `NEXT_PUBLIC_SENTRY_DSN` | keiner | nein | ja | Sentry-DSN für Fehler. Leer: Sentry meldet nichts. |
 | `NEXT_PUBLIC_SENTRY_BROWSER_ENABLED` | aktiviert | nein | ja | `false` deaktiviert Sentry im Browser. |
 | `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | vom Host abgeleitet | nein | ja | Umgebungsname, der mit Browser-Fehlern gesendet wird. |
@@ -238,6 +248,7 @@ Alles optional. Die Standardwerte sind die Werte, die TimeWren verwendet, solang
 | `MAX_MONETARY_AMOUNT` | `100000000` | nein | nein | Obergrenze für einen einzelnen Geldbetrag. |
 | `PDF_ENGINE` | `react-pdf` | nein | nein | Renderer der Rechnungs-PDFs. `takumi` ist eine experimentelle Alternative. |
 | `CHURN_PLAYBOOKS_DISABLED` | keiner | nein | nein | `1` schaltet den Cron-Job für Churn-Playbooks ab. |
+| `CRON_LOG_RETENTION_DAYS` | `90` | nein | nein | Wie viele Tage der Laufverlauf der Cron-Jobs in `cron_job_logs` aufbewahrt wird. Der tägliche Job `webhook-cleanup` löscht ältere Zeilen, und die Cron-Übersicht im Admin-Bereich schaut nicht weiter zurück. Werte unter 62 Tagen (doppeltes längstes Job-Intervall) werden auf 62 angehoben. |
 | `MIGRATE_ON_START` | `1` in Compose | nein | nein | `1` führt bei jedem Start Datenbankmigrationen aus. Ohne sie werden Migrationen übersprungen (außerhalb von Compose ist der Standard aus). Siehe [Aktualisieren](/de/docs/operations/upgrading). |
 | `MIGRATION_LOCK_TIMEOUT_MS` | `300000` | nein | nein | Wie lange ein startender Container wartet, bis ein anderer die Migration abgeschlossen hat. Ungültige Werte verwenden den Standard. |
 | `SEED_DEMO_ORGS` | `false` | nein | nein | `true` legt beim Start eine Demo-Organisation an. |
@@ -346,3 +357,10 @@ Für ein lokales Setup ohne Docker (`npm run dev`) legst du `DATABASE_URL` in `.
 | `TT_MODEL_PATH` | keiner | nein | nein | Spielt ein Gegenbeispiel erneut ab, zum Beispiel `4:2:1`, zusammen mit `TT_MODEL_SEED`. |
 | `TT_MODEL_DEBUG` | keiner | nein | nein | Wenn gesetzt, gibt der Timer-Modelltest zusätzliche Debug-Ausgaben aus. |
 | `TT_QUERY_COUNT` | keiner | nein | nein | `1` zählt Datenbankabfragen pro tRPC-Anfrage. Wird ignoriert, wenn `NODE_ENV` auf `production` steht. |
+
+## Instanzbetrieb
+
+| Variable | Default | Required | Build time | Description |
+| --- | --- | --- | --- | --- |
+| `UPDATE_CHECK` | an | no | no | Setze `off`, um die Versionsprüfung zu deaktivieren und ihre Einstellung zu sperren. Die Prüfung läuft nur in Builds mit `BUILD_PROFILE=selfhost`. |
+| `BACKUP_STATUS_FILE` | keiner | no | no | Pfad im App-Container zu einer Markierungsdatei, deren Änderungszeit die letzte erfolgreiche Sicherung angibt. |

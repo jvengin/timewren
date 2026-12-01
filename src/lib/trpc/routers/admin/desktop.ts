@@ -11,6 +11,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
+import { buildWaitlistCsv } from "@/lib/admin/waitlist-csv";
 import { LEGACY_DESKTOP_LIFETIME_PRICE } from "@/lib/config";
 import {
   desktopAnalytics,
@@ -515,12 +516,7 @@ export const adminDesktopRouter = router({
       .from(desktopWaitlist)
       .orderBy(desc(desktopWaitlist.createdAt));
 
-    const header = "email,tilmeldt";
-    const rows = entries.map(
-      (e) => `${e.email},${e.createdAt.toISOString().split("T")[0]}`,
-    );
-
-    return [header, ...rows].join("\n");
+    return buildWaitlistCsv(entries);
   }),
 
   // ============================================

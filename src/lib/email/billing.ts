@@ -94,7 +94,7 @@ interface SendTrialEndingEmailParams {
   upgradeUrl: string;
   userId?: string;
   /**
-   * Optional template key persisted in email_delivery_logs. Defaults to
+   * Optional template key persisted as sent_emails.email_type. Defaults to
    * "trial_ending" (Alunta-driven). Use e.g. "trial_reminder_7d" /
    * "trial_reminder_1d" when you want to dedupe independently per cadence.
    */

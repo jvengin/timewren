@@ -81,9 +81,7 @@
   "cron": {
     "title": "크론 작업",
     "refresh": "새로고침",
-    "never": "없음",
     "badge": {
-      "neverRun": "실행 기록 없음",
       "silent": "무응답",
       "error": "오류",
       "partial": "일부 성공",

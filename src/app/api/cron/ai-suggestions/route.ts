@@ -3,6 +3,7 @@ import {
   aiPrioritization,
   type TaskForPrioritization,
 } from "@/lib/ai/prioritizer";
+import { aiSuggestionTaskScope } from "@/lib/cron/ai-suggestions-scope";
 import { getUserOrgId } from "@/lib/cron/get-user-org";
 import { withCronLogging } from "@/lib/cron/log-cron-run";
 import { db } from "@/lib/db";
@@ -81,8 +82,7 @@ export const GET = withCronLogging("ai-suggestions", async (_request) => {
       // Get active tasks for prioritization
       const userTasks = await db.query.tasks.findMany({
         where: and(
-          eq(tasks.userId, user.id),
-          ...(orgId ? [eq(tasks.organizationId, orgId)] : []),
+          aiSuggestionTaskScope(user.id, orgId),
           or(
             eq(tasks.status, "backlog"),
             eq(tasks.status, "todo"),
@@ -118,7 +118,8 @@ export const GET = withCronLogging("ai-suggestions", async (_request) => {
         tasksForPrioritization,
         8,
         "day",
-        user.id,
+        // Samme organisation som opgaverne, så dens samtykke gælder
+        { userId: user.id, orgId },
       );
 
       // Build notification content

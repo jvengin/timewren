@@ -5,9 +5,14 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { toIntlLocale } from "@/i18n/format-locale";
 import { st, tr } from "@/i18n/server-text";
-import { type AluntaSubscription, alunta } from "@/lib/alunta";
+import { AluntaApiError, type AluntaSubscription, alunta } from "@/lib/alunta";
 import { accountBrand } from "@/lib/auth/account-brand";
 import { authBrandForHost } from "@/lib/auth/host-auth";
+import {
+  aluntaInvoiceNumber,
+  isOwnAluntaInvoice,
+  toInvoiceHistoryItem,
+} from "@/lib/billing/alunta-invoice";
 import { assertCheckoutAvailable } from "@/lib/billing/assert-checkout";
 import { isBillingEnabled } from "@/lib/billing/billing-enabled";
 import { billingProviderForBrand } from "@/lib/billing/brand-billing";
@@ -853,22 +858,48 @@ export const subscriptionRouter = router({
         customer_uuid: subscription.aluntaCustomerId,
       });
 
-      return response.data.map((inv) => ({
-        id: inv.uuid,
-        number: inv.invoice_number,
-        status: inv.status,
-        total: inv.total,
-        currency: inv.currency,
-        createdAt: inv.created_at,
-        periodStart: inv.date_from,
-        periodEnd: inv.date_to,
-        pdfUrl: inv.pdf_url,
-      }));
+      // Alunta can ignore filters; keep only the account's own invoices.
+      const customerId = subscription.aluntaCustomerId;
+      return response.data
+        .filter((inv) => isOwnAluntaInvoice(inv, customerId))
+        .map(toInvoiceHistoryItem);
     } catch {
       // Fallback to empty if API fails
       return [];
     }
   }),
+
+  // The PDF of one of the account's own Alunta invoices, base64-encoded.
+  getInvoicePdf: orgAdminProcedure
+    .input(z.object({ id: z.string().regex(/^[0-9a-f-]{36}$/i) }))
+    .mutation(async ({ ctx, input }) => {
+      const subscription = await resolveActiveSubscription(
+        ctx.db,
+        ctx.orgId,
+        ctx.session.user.id,
+      );
+      const customerId = subscription?.aluntaCustomerId;
+      if (!customerId) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const { data: invoice } = await alunta.invoices
+        .get(input.id)
+        .catch((err: unknown) => {
+          const notFound = err instanceof AluntaApiError && err.status === 404;
+          throw new TRPCError({ code: notFound ? "NOT_FOUND" : "BAD_GATEWAY" });
+        });
+      if (!isOwnAluntaInvoice(invoice, customerId)) {
+        throw new TRPCError({ code: "NOT_FOUND" });
+      }
+
+      const pdf = await alunta.invoices.pdf(input.id).catch(() => {
+        throw new TRPCError({ code: "BAD_GATEWAY" });
+      });
+      const number = aluntaInvoiceNumber(invoice);
+      return {
+        filename: `faktura-${number ?? input.id}.pdf`,
+        base64: Buffer.from(pdf).toString("base64"),
+      };
+    }),
 
   // Get upcoming and recent transactions from Alunta
   getTransactions: orgAdminProcedure.query(async ({ ctx }) => {

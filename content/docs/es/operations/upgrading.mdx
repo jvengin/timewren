@@ -3,7 +3,7 @@ title: "Actualizar"
 description: "Actualiza con seguridad una instancia autoalojada de TimeWren: copia de seguridad, descarga, reinicio, fijación de versiones y recuperación tras una migración fallida."
 ---
 
-Las actualizaciones son manuales. Nada descarga una versión nueva por sí solo, y la aplicación no comprueba si existe una.
+Las actualizaciones son manuales. Admin → Configuración → Instancia comprueba por defecto cuál es la última versión estable de TimeWren y la compara con la versión instalada cuando esta se conoce. Al abrir la configuración, el servidor hace una petición GET anónima a `https://api.github.com/repos/timewren/timewren/releases/latest`. La petición no incluye identificadores de instancia, la versión instalada, datos de cuenta ni credenciales. Cada proceso de la aplicación guarda la última versión en caché durante 24 horas y vuelve a intentarlo al cabo de una hora si la consulta falló. La imagen de TimeWren incluye su versión (`APP_VERSION`, por ejemplo `1.4.0-3f2a9c1`), así que la comparación funciona sin configuración adicional. Desactiva la comprobación en Configuración o define `UPDATE_CHECK=off` en el entorno para desactivarla y bloquear el ajuste. La comprobación nunca descarga ni instala actualizaciones. Solo se ejecuta en imágenes compiladas con `BUILD_PROFILE=selfhost`, como la imagen precompilada; una compilación con `BUILD_PROFILE=full` la muestra como no aplicable.
 
 ## Procedimiento de actualización
 
@@ -62,7 +62,7 @@ Usa una versión completa `X.Y.Z`, o `X.Y` para la última versión de parche de
 
 ## Qué ocurre con la base de datos
 
-El archivo de Compose define `MIGRATE_ON_START=1`. Cada vez que arranca el contenedor `app`, `scripts/startup.sh` ejecuta `npm run db:migrate` (que ejecuta `scripts/migrate-safe.ts`) antes de que arranque el servidor web:
+El archivo de Compose define `MIGRATE_ON_START=1`. Cada vez que arranca el contenedor `app`, `scripts/startup.sh` ejecuta `scripts/migrate-safe.ts` antes de que arranque el servidor web. La imagen lo incluye como un único archivo JavaScript empaquetado (`scripts/runtime/migrate-safe.mjs`), así que no necesita `node_modules`; desde una copia del código fuente, el mismo script se ejecuta con `npm run db:migrate`:
 
 - Toma un advisory lock de Postgres, de modo que dos contenedores que arrancan a la vez no migren en paralelo. El segundo espera hasta 5 minutos (`MIGRATION_LOCK_TIMEOUT_MS`) y después falla.
 - Aplica las migraciones pendientes de `drizzle/` mediante el migrador de Drizzle, que las ejecuta en una transacción.

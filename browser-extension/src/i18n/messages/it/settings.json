@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Nuova scheda",
-    "enable": "Apri TimeTrack nelle nuove schede",
-    "enableHint": "Se disattivato, vedrai una pagina semplice con una casella di ricerca",
-    "enableHintChrome": "Se disattivato, vedrai la pagina Nuova scheda di Chrome, sempre nella versione Google, anche se il tuo motore di ricerca predefinito è un altro",
-    "widgetsHint": "Scegli i widget nelle impostazioni della nuova scheda",
-    "activeWidgets": "Widget attivi: {count}"
+    "useAsNewTab": "Usa TimeTrack come nuova scheda",
+    "useAsNewTabHint": "Le nuove schede mostrano la panoramica. Il browser chiede l'accesso alle tue schede e per un attimo vedi prima la sua pagina.",
+    "permissionDenied": "Senza accesso alle schede, le nuove schede non possono mostrare la panoramica."
   },
   "calendar": {
     "title": "Calendario",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Obiettivo giornaliero",
     "hours": "Obiettivo di ore giornaliere",
-    "hoursHint": "Usato nella barra di progresso giornaliero del popup e della nuova scheda"
+    "hoursHint": "Usato nella barra di progresso giornaliero del popup e della panoramica"
   },
   "reminder": {
     "title": "Promemoria giornaliero",

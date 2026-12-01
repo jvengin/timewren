@@ -9,8 +9,15 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronsLeft, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import type { LaneCategory } from "@/lib/kanban/lane-category";
+import { kanbanCardTransitionName } from "@/lib/view-transitions";
 import {
   CompactTaskRow,
   CompactTaskRowSkeleton,
@@ -46,6 +53,8 @@ interface KanbanColumnProps {
   onOpenSettings?: () => void;
   onTaskKeyboardMove?: (task: TaskCardData, move: KeyboardMove) => void;
   focusTaskId?: string | null;
+  /** View-transition class for cards that move ("none" turns it off, #1360). */
+  moveTransition?: string;
 }
 
 export function KanbanColumn({
@@ -70,6 +79,7 @@ export function KanbanColumn({
   onOpenSettings,
   onTaskKeyboardMove,
   focusTaskId,
+  moveTransition = "none",
 }: KanbanColumnProps) {
   const t = useTranslations("tasks");
   const tc = useTranslations("common");
@@ -291,14 +301,23 @@ export function KanbanColumn({
               strategy={verticalListSortingStrategy}
             >
               {visibleTasks.map((task) => (
-                <CompactTaskRow
+                <ViewTransition
                   key={task.id}
-                  task={task}
-                  onClick={onTaskClick}
-                  onContextMenu={onTaskContextMenu}
-                  onKeyboardMove={onTaskKeyboardMove}
-                  focusRequested={focusTaskId === task.id}
-                />
+                  name={kanbanCardTransitionName(task.id)}
+                  share={moveTransition}
+                  update={moveTransition}
+                  enter="none"
+                  exit="none"
+                  default="none"
+                >
+                  <CompactTaskRow
+                    task={task}
+                    onClick={onTaskClick}
+                    onContextMenu={onTaskContextMenu}
+                    onKeyboardMove={onTaskKeyboardMove}
+                    focusRequested={focusTaskId === task.id}
+                  />
+                </ViewTransition>
               ))}
             </SortableContext>
             {remaining > 0 && (

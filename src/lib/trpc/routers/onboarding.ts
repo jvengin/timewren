@@ -34,6 +34,7 @@ import {
   hasDemoData,
   seedDemoData,
 } from "@/lib/demo/seed-demo-data";
+import { formatPeppolId, parsePeppolId } from "@/lib/einvoice/identifiers";
 import { decideVat } from "@/lib/invoices/vat-default";
 import { grantEnterpriseForTierSafe } from "@/lib/modules/plan-grants";
 import { isPrimaryUse, PRIMARY_USES } from "@/lib/onboarding/activation";
@@ -433,6 +434,19 @@ export const onboardingRouter = router({
         /** Udeladt = intet valg; CVR-reglen (vat-default.ts) afgør det. */
         vatRegistered: z.boolean().optional(),
         vatNumber: z.string().optional(),
+        // E-faktura (#1359): gemmes på kanonisk form, "" rydder feltet.
+        peppolId: z
+          .string()
+          .trim()
+          .max(64)
+          .refine((v) => v === "" || parsePeppolId(v) !== null, {
+            error: () => st("zod.peppolIdInvalid"),
+          })
+          .transform((v) => {
+            const parsed = v === "" ? null : parsePeppolId(v);
+            return parsed ? formatPeppolId(parsed) : null;
+          })
+          .optional(),
         logoUrl: z.string().optional(),
       }),
     )
@@ -541,6 +555,19 @@ export const onboardingRouter = router({
         /** Udeladt = intet valg; CVR-reglen (vat-default.ts) afgør det. */
         vatRegistered: z.boolean().optional(),
         vatNumber: z.string().optional(),
+        // E-faktura (#1359): gemmes på kanonisk form, "" rydder feltet.
+        peppolId: z
+          .string()
+          .trim()
+          .max(64)
+          .refine((v) => v === "" || parsePeppolId(v) !== null, {
+            error: () => st("zod.peppolIdInvalid"),
+          })
+          .transform((v) => {
+            const parsed = v === "" ? null : parsePeppolId(v);
+            return parsed ? formatPeppolId(parsed) : null;
+          })
+          .optional(),
         logoUrl: z.string().optional(),
       }),
     )

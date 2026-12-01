@@ -99,6 +99,10 @@ export const USER_REFERENCE_POLICY: Record<string, UserReferenceAction> = {
   "calendar_connections.user_id": "delete",
   "calendar_events.user_id": "delete",
   "calendar_matching_rules.user_id": "delete",
+  // Tidsseddel-autopilot (#1355): brugerens egne beslutninger slettes;
+  // organisationens AI-samtykke bevares, men samtykkegiveren nulstilles.
+  "time_suggestion_decisions.user_id": "delete",
+  "organization_ai_settings.data_consent_by": "nullify",
   "email_integrations.user_id": "delete",
   "email_sync_queue.user_id": "delete",
   "email_threads.user_id": "delete",

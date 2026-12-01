@@ -21,7 +21,7 @@ import {
   AUDIT_ACTION_LABELS,
   type OrgAuditAction,
   type OrgAuditCategory,
-} from "@/lib/org-audit";
+} from "@/lib/org-audit-actions";
 import { trpc } from "@/providers/trpc-provider";
 
 const CATEGORY_KEYS: Record<OrgAuditCategory, true> = {

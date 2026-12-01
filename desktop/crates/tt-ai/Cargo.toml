@@ -27,6 +27,11 @@ keyring-core = "=1.0.1"
 # maskiner, og ggml's egen trådpulje er næsten lige så hurtig.
 llama-cpp-2 = { version = "=0.1.160", default-features = false, features = ["common"], optional = true }
 
+# Featuren matcher (src/matcher.rs) og målebinæren tt-ai-eval (featuren eval).
+# libc giver processens højeste RSS (getrusage); begge ligger allerede i låsefilen.
+tt-matcher = { workspace = true, optional = true }
+libc = { version = "=0.2.191", optional = true }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-native-keyring-store = { version = "=1.0.2", features = ["keychain"] }
 
@@ -39,6 +44,10 @@ llama-cpp-2 = { version = "=0.1.160", default-features = false, features = ["com
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-native-keyring-store = "=1.1.0"
 
+# build.rs læser `swiftc -print-target-info` (featuren apple-fm).
+[build-dependencies]
+serde_json.workspace = true
+
 [dev-dependencies]
 tiny_http.workspace = true
 tempfile.workspace = true
@@ -50,5 +59,18 @@ local-llm = ["dep:llama-cpp-2"]
 # GPU-backends til Windows/Linux (vælges ved release-build).
 local-llm-cuda = ["local-llm", "llama-cpp-2/cuda"]
 local-llm-vulkan = ["local-llm", "llama-cpp-2/vulkan"]
+# Apples Foundation Models (macOS 26+, Apple Intelligence) via egen Swift-bro
+# (swift/apple_fm.swift, #105). Ingen nye crates. Vælges automatisk før den
+# indbyggede model, når Apple Intelligence er klar; ellers no-op.
+apple-fm = []
 # Kør den rigtige model i en test (kræver hentet model, se RAPPORT.md).
 model-smoke = ["local-llm"]
+# Matcherens spørgsmål som tt-ai-typer (src/matcher.rs), delt af appen og tt-ai-eval.
+matcher = ["dep:tt-matcher"]
+# Målebinæren tt-ai-eval (labelset -> backend: træf, latens, hukommelse), #105.
+eval = ["matcher", "dep:libc"]
+
+[[bin]]
+name = "tt-ai-eval"
+path = "src/bin/tt-ai-eval.rs"
+required-features = ["eval"]

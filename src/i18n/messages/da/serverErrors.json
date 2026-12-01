@@ -46,7 +46,9 @@
     "onInvoiceUnmark": "{count, plural, one {# af de valgte tidsposter står på en faktura. Kreditér fakturaen, eller fjern posterne fra fakturakladden, før markeringen fjernes.} other {# af de valgte tidsposter står på en faktura. Kreditér fakturaen, eller fjern posterne fra fakturakladden, før markeringen fjernes.}}",
     "invalidWeek": "Ugyldig uge",
     "importInvalidDate": "Ugyldig dato: \"{date}\"",
-    "importNoProjectOrClient": "Kunne ikke finde projekt \"{project}\" eller kunde \"{client}\""
+    "importNoProjectOrClient": "Kunne ikke finde projekt \"{project}\" eller kunde \"{client}\"",
+    "activityTypeArchived": "Aktiviteten er arkiveret og kan ikke vælges",
+    "activityTypeNotAllowed": "Aktiviteten kan ikke bruges på dette projekt"
   },
   "resourcePlan": {
     "needsOrg": "Ressourceplanen kræver en organisation",
@@ -116,7 +118,13 @@
   "ai": {
     "noOwnKey": "Konfigurer din egen API-nøgle under Indstillinger → AI for at bruge AI-forslag.",
     "fillableWithoutAi": "Teksten kunne udfyldes uden AI.",
-    "providerFailed": "Din AI-udbyder kunne ikke lave et forslag. Tjek nøgle og model under Indstillinger → AI."
+    "providerFailed": "Din AI-udbyder kunne ikke lave et forslag. Tjek nøgle og model under Indstillinger → AI.",
+    "consentRequired": "Organisationen har ikke givet AI lov til at behandle data. En ejer eller administrator kan slå det til under Indstillinger → AI.",
+    "notConfigured": "Konfigurer din egen API-nøgle under Indstillinger → AI for at bruge AI-funktioner.",
+    "invalidUrl": "Ugyldig URL. Brug en http- eller https-adresse.",
+    "httpsRequired": "Adressen skal bruge HTTPS.",
+    "privateUrl": "Adressen peger på en intern adresse og kan ikke bruges.",
+    "unresolvable": "Adressens værtsnavn kunne ikke slås op."
   },
   "apiKeys": {
     "notFound": "API key not found",
@@ -305,6 +313,7 @@
     "clientHasNoEmail": "Kunden har ingen email-adresse",
     "exportInProgress": "Fakturaen eksporteres allerede. Prøv igen om lidt.",
     "providerEmailUncertain": "Vi kunne ikke bekræfte, at regnskabsprogrammet sendte fakturaen. Tjek mailstatus i Billy eller Dinero, og markér resultatet på fakturasiden, før du sender den igen.",
+    "providerZeroVat": "Fakturaen har omvendt betalingspligt eller eksport (0 % moms), men Billy og Dinero lægger moms på efter produktets momssats. Send fakturaen fra TimeTrack, eller opret den som kladde i regnskabsprogrammet og tjek momsen dér, før du sender.",
     "sendReviewChanged": "Fakturaen er ændret, efter du bekræftede den. Åbn bekræftelsen igen."
   },
   "logbook": {
@@ -795,5 +804,13 @@
   },
   "demo": {
     "notAvailable": "Det er ikke muligt i demoen."
+  },
+  "autopilot": {
+    "entryRequired": "Et accepteret forslag skal pege på den oprettede post.",
+    "entryNotFound": "Posten findes ikke.",
+    "noOrg": "AI-indstillinger kræver en organisation.",
+    "urlRequired": "En lokal eller OpenAI-kompatibel server kræver en URL.",
+    "noOrgModel": "Organisationen har ingen egen AI-model valgt.",
+    "keyRequired": "Ny udbyder eller adresse kræver en ny API-nøgle. Den gemte nøgle sendes ikke til en anden server."
   }
 }

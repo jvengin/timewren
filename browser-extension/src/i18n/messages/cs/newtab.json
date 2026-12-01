@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Nastavení nové karty",
+    "title": "Nastavení přehledu",
     "close": "Zavřít nastavení",
-    "enable": "Používat TimeTrack na nové kartě",
-    "enableHint": "Nahradí novou kartu prohlížeče aplikací TimeTrack. Když je vypnuto, uvidíš jednoduchou stránku s vyhledávacím polem",
-    "enableHintChrome": "Nahradí novou kartu prohlížeče aplikací TimeTrack. Když je vypnuto, uvidíš vlastní novou kartu Chromu, vždy ve verzi pro Google, i když máš jiný výchozí vyhledávač",
     "appearance": "Vzhled",
     "theme": "Motiv",
     "themeHint": "Barevný motiv rozšíření",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Posunout {name} nahoru",
     "moveDown": "Posunout dolů",
     "moveDownNamed": "Posunout {name} dolů",
-    "tip": "<b>Tip:</b> Widgety přesuneš přetažením přímo na nové kartě nebo pomocí šipek zde. Pokud nevybereš žádné widgety, zobrazí se ve výchozím stavu hodiny, stopky a rychlý záznam.",
+    "tip": "<b>Tip:</b> Widgety přesuneš přetažením přímo v přehledu nebo pomocí šipek zde. Pokud nevybereš žádné widgety, zobrazí se ve výchozím stavu hodiny, stopky a rychlý záznam.",
     "saveClose": "Uložit a zavřít"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Přehled času za týden",
     "workHours": "Pracovní hodiny: {day}",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Hledat na webu",
-    "submit": "Hledat",
-    "error": "Vyhledávání nelze spustit. Pište místo toho do adresního řádku."
   }
 }

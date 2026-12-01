@@ -1,10 +1,5 @@
-import {
-  DEFAULT_MODEL,
-  getOpenAI,
-  getOpenAIForUser,
-  isAIEnabled,
-  isAIEnabledForUser,
-} from "./openai";
+import { getAIClient, isAIAvailable } from "./client";
+import { type AIContextInput, parseJsonFromModel } from "./provider";
 import { buildSafePrompt, detectInjectionAttempt } from "./sanitize";
 
 const TIME_ESTIMATION_SYSTEM_PROMPT = `Du er en erfaren freelancer der hjælper med at estimere tid for opgaver.
@@ -193,17 +188,17 @@ export function keywordEstimation(
 /**
  * Estimate time for a task using AI
  * @param input - The task to estimate
- * @param userId - Optional user ID for user-specific AI configuration
+ * @param aiContext - Brugeren (og evt. org) kaldet sker for. Uden kontekst bruges ingen AI.
  */
 export async function estimateTaskTime(
   input: TimeEstimationInput,
-  userId?: string,
+  aiContext?: AIContextInput,
 ): Promise<TimeEstimationResult> {
   // Always start with keyword estimation
   const keywordResult = keywordEstimation(input);
 
   // Check if AI is enabled (user-specific or system-level)
-  const aiEnabled = userId ? await isAIEnabledForUser(userId) : isAIEnabled();
+  const aiEnabled = await isAIAvailable(aiContext);
 
   // If AI not enabled or confidence is high, return keyword result
   if (!aiEnabled || keywordResult.confidence >= 0.6) {
@@ -234,27 +229,22 @@ export async function estimateTaskTime(
     });
 
     // Get AI client (user-specific or system-level)
-    const { client, model } = userId
-      ? await getOpenAIForUser(userId)
-      : { client: getOpenAI(), model: DEFAULT_MODEL };
+    const aiClient = await getAIClient(aiContext);
 
-    const response = await client.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: TIME_ESTIMATION_SYSTEM_PROMPT },
-        { role: "user", content: userPrompt },
-      ],
-      response_format: { type: "json_object" },
+    const response = await aiClient.complete({
+      system: TIME_ESTIMATION_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userPrompt }],
+      json: true,
       temperature: 0.3,
-      max_tokens: 400,
+      maxTokens: 400,
     });
 
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
     if (!content) {
       throw new Error("No response from AI");
     }
 
-    const parsed = JSON.parse(content) as TimeEstimationResult;
+    const parsed = parseJsonFromModel(content) as TimeEstimationResult;
 
     // Validate and normalize
     let estimatedMinutes =

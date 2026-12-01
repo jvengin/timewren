@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import {
+  UI_EXTENSION_ID,
+  UI_SERVER_CAPABILITY,
+} from "@/lib/api/mcp-apps/ui-extension";
+import {
   mcpResourceMetadataUrl,
   mcpResourceUrl,
   oauthIssuer,
@@ -19,8 +23,12 @@ export async function GET() {
     },
     capabilities: {
       tools: true,
-      resources: false,
+      // ui://-visninger til MCP Apps (#1357)
+      resources: true,
       prompts: false,
+      extensions: {
+        [UI_EXTENSION_ID]: UI_SERVER_CAPABILITY,
+      },
     },
     transport: {
       type: "streamable-http",

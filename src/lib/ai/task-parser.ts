@@ -1,13 +1,8 @@
 import { toLocalDateStr } from "@/lib/format";
 import { copenhagenToday, copenhagenTodayAnchor } from "@/lib/time/copenhagen";
 import { isDisposableEmail } from "@/lib/utils/email-blocklist";
-import {
-  DEFAULT_MODEL,
-  getOpenAI,
-  getOpenAIForUser,
-  isAIEnabled,
-  isAIEnabledForUser,
-} from "./openai";
+import { getAIClient, isAIAvailable } from "./client";
+import { type AIContextInput, parseJsonFromModel } from "./provider";
 import {
   buildSafePrompt,
   detectInjectionAttempt,
@@ -116,14 +111,14 @@ export interface EmailInput {
 /**
  * Parse natural language text into a structured task
  * @param text - The text to parse
- * @param userId - Optional user ID for user-specific AI configuration
+ * @param aiContext - Brugeren (og evt. org) kaldet sker for. Uden kontekst bruges ingen AI.
  */
 export async function parseTextToTask(
   text: string,
-  userId?: string,
+  aiContext?: AIContextInput,
 ): Promise<ParsedTask> {
   // Check if AI is enabled (user-specific or system-level)
-  const aiEnabled = userId ? await isAIEnabledForUser(userId) : isAIEnabled();
+  const aiEnabled = await isAIAvailable(aiContext);
 
   if (!aiEnabled) {
     // Fallback: Basic parsing without AI
@@ -147,27 +142,22 @@ export async function parseTextToTask(
     });
 
     // Get AI client (user-specific or system-level)
-    const { client, model } = userId
-      ? await getOpenAIForUser(userId)
-      : { client: getOpenAI(), model: DEFAULT_MODEL };
+    const aiClient = await getAIClient(aiContext);
 
-    const response = await client.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: TASK_PARSING_SYSTEM_PROMPT },
-        { role: "user", content: userPrompt },
-      ],
-      response_format: { type: "json_object" },
+    const response = await aiClient.complete({
+      system: TASK_PARSING_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userPrompt }],
+      json: true,
       temperature: 0.3, // Low temperature for consistent parsing
-      max_tokens: 500,
+      maxTokens: 500,
     });
 
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
     if (!content) {
       throw new Error("No response from AI");
     }
 
-    const parsed = JSON.parse(content) as ParsedTask;
+    const parsed = parseJsonFromModel(content) as ParsedTask;
 
     // Validate and normalize the response
     return {
@@ -850,11 +840,11 @@ function nonActionableResult(title: string): ParsedTask {
  * Parse an email into a structured task.
  * Pipeline: rule-based classification first, then optional AI enrichment.
  * @param email - The email to parse
- * @param userId - Optional user ID for user-specific AI configuration
+ * @param aiContext - Brugeren (og evt. org) kaldet sker for. Uden kontekst bruges ingen AI.
  */
 export async function parseEmailToTask(
   email: EmailInput,
-  userId?: string,
+  aiContext?: AIContextInput,
   options?: {
     senderReputation?: { actionable: boolean; confidence: number } | null;
   },
@@ -868,7 +858,7 @@ export async function parseEmailToTask(
   }
 
   // 3. Try AI enrichment if enabled
-  const aiEnabled = userId ? await isAIEnabledForUser(userId) : isAIEnabled();
+  const aiEnabled = await isAIAvailable(aiContext);
   if (!aiEnabled) {
     return classified;
   }
@@ -910,27 +900,22 @@ ${sanitizedBody}
       today: today,
     });
 
-    const { client, model } = userId
-      ? await getOpenAIForUser(userId)
-      : { client: getOpenAI(), model: DEFAULT_MODEL };
+    const aiClient = await getAIClient(aiContext);
 
-    const response = await client.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: TASK_PARSING_SYSTEM_PROMPT },
-        { role: "user", content: userPrompt },
-      ],
-      response_format: { type: "json_object" },
+    const response = await aiClient.complete({
+      system: TASK_PARSING_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userPrompt }],
+      json: true,
       temperature: 0.3,
-      max_tokens: 500,
+      maxTokens: 500,
     });
 
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
     if (!content) {
       return classified;
     }
 
-    const parsed = JSON.parse(content) as ParsedTask;
+    const parsed = parseJsonFromModel(content) as ParsedTask;
 
     // If AI says not actionable, trust it
     if (parsed.isActionable === false) {

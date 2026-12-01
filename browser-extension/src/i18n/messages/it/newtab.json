@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Impostazioni nuova scheda",
+    "title": "Impostazioni della panoramica",
     "close": "Chiudi impostazioni",
-    "enable": "Usa TimeTrack nella nuova scheda",
-    "enableHint": "Sostituisci la nuova scheda del browser con TimeTrack. Se disattivato, vedrai una pagina semplice con una casella di ricerca",
-    "enableHintChrome": "Sostituisci la nuova scheda del browser con TimeTrack. Se disattivato, vedrai la pagina Nuova scheda di Chrome, sempre nella versione Google, anche se il tuo motore di ricerca predefinito è un altro",
     "appearance": "Aspetto",
     "theme": "Tema",
     "themeHint": "Tema colore dell'estensione",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Sposta {name} su",
     "moveDown": "Sposta giù",
     "moveDownNamed": "Sposta {name} giù",
-    "tip": "<b>Suggerimento:</b> trascina i widget direttamente nella nuova scheda per spostarli, oppure usa le frecce qui. Se non è selezionato nessun widget, vengono mostrati di default orologio, timer e inserimento rapido.",
+    "tip": "<b>Suggerimento:</b> trascina i widget direttamente nella panoramica per spostarli, oppure usa le frecce qui. Se non è selezionato nessun widget, vengono mostrati di default orologio, timer e inserimento rapido.",
     "saveClose": "Salva e chiudi"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Panoramica settimanale delle ore",
     "workHours": "Ore lavorative di {day}",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Cerca sul web",
-    "submit": "Cerca",
-    "error": "Impossibile avviare la ricerca. Scrivi nella barra degli indirizzi."
   }
 }

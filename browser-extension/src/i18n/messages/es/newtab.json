@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Ajustes de la nueva pestaña",
+    "title": "Ajustes del resumen",
     "close": "Cerrar ajustes",
-    "enable": "Usar TimeTrack en la nueva pestaña",
-    "enableHint": "Sustituir la nueva pestaña del navegador por TimeTrack. Si lo desactivas, verás una página sencilla con un cuadro de búsqueda",
-    "enableHintChrome": "Sustituir la nueva pestaña del navegador por TimeTrack. Si lo desactivas, verás la nueva pestaña propia de Chrome, siempre en su versión de Google, aunque tu buscador predeterminado sea otro",
     "appearance": "Apariencia",
     "theme": "Tema",
     "themeHint": "Tema de color de la extensión",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Subir {name}",
     "moveDown": "Bajar",
     "moveDownNamed": "Bajar {name}",
-    "tip": "<b>Consejo:</b> Arrastra los widgets directamente en la página de la nueva pestaña para moverlos, o usa aquí las flechas. Si no hay ningún widget seleccionado, se muestran por defecto el reloj, el cronómetro y el registro rápido.",
+    "tip": "<b>Consejo:</b> Arrastra los widgets directamente en el resumen para moverlos, o usa aquí las flechas. Si no hay ningún widget seleccionado, se muestran por defecto el reloj, el cronómetro y el registro rápido.",
     "saveClose": "Guardar y cerrar"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Resumen semanal de tiempo",
     "workHours": "{day} horas de trabajo",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Buscar en la web",
-    "submit": "Buscar",
-    "error": "No se pudo iniciar la búsqueda. Escribe en la barra de direcciones."
   }
 }

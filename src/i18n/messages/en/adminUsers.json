@@ -1,4 +1,36 @@
 {
+  "supportContext": {
+    "tab": "Support context",
+    "loadError": "Could not load support context.",
+    "empty": "No records.",
+    "subscription": "Subscription",
+    "subscriptionSummary": "{source} ({status})",
+    "organizations": "Organizations",
+    "organizationSummary": "{name} ({role})",
+    "devices": "Desktop devices",
+    "unnamedDevice": "Unnamed device",
+    "lastSync": "Last synced {date}",
+    "neverSynced": "No sync recorded",
+    "tickets": "Recent support tickets",
+    "findings": "Recent stability findings",
+    "recordSummary": "{status} · {date}",
+    "findingSummary": "{detector} ({severity}, {count, number})",
+    "openFindings": "Open stability findings",
+    "openFindingsCount": "{count, plural, =0 {No open findings} one {# open finding} other {# open findings}}",
+    "highestSeverity": "Highest severity: {severity}",
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "source": {
+      "apple": "App Store",
+      "google": "Google Play",
+      "alunta": "Alunta",
+      "stripe": "Stripe",
+      "none": "No billing provider"
+    }
+  },
   "activity": {
     "actions": {
       "view_user_for_support": "Viewed user (support)",
@@ -173,7 +205,8 @@
     "weeklyGoal": "Weekly goal (hours)",
     "onboarding": "Onboarding",
     "onboardingDone": "Completed",
-    "onboardingInProgress": "In progress"
+    "onboardingInProgress": "In progress",
+    "reasonTooLong": "The reason can be at most {max} characters"
   },
   "actions": {
     "delete": {
@@ -266,7 +299,7 @@
   "list": {
     "title": "Users",
     "total": "{count, plural, one {# user in total} other {# users in total}}",
-    "searchPlaceholder": "Search by name...",
+    "searchPlaceholder": "Search by name, email or ID…",
     "all": "All",
     "segments": {
       "new_7d": "New (7 days)",
@@ -330,6 +363,8 @@
     "successDomainsUsers": "{domains, plural, one {# domain} other {# domains}} added to the ban list, {users, plural, one {# user} other {# users}} banned"
   },
   "bulkEmail": {
+    "emptyRenderedSubject": "Enter a subject that contains text after filling in variables for every recipient.",
+    "unknownVariables": "Unknown or unavailable template variables: {variables}",
     "title": "Send bulk email",
     "modeFreeText": "Free text",
     "modeTemplate": "Template",

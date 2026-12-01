@@ -4,6 +4,8 @@
   "noInternet": "Bez připojení k internetu",
   "openApp": "Otevřít TimeTrack",
   "openAppNewTab": "Otevřít TimeTrack na nové kartě",
+  "dashboard": "Přehled",
+  "openDashboardNewTab": "Otevřít přehled na nové kartě",
   "settings": "Nastavení",
   "logout": "Odhlásit se",
   "logoutConfirm": "Odhlásit se z TimeTrack?",

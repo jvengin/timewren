@@ -14,6 +14,7 @@ export interface RecentEntrySelection {
   projectName: string | null;
   clientName: string | null;
   hours: string;
+  activityTypeId?: string | null;
 }
 
 interface DescriptionAutocompleteProps {

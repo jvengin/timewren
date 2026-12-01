@@ -29,8 +29,8 @@ describe("invoiceSendReview", () => {
   it("takes the total incl. VAT from invoicePdfTotals, as the PDF shows it", () => {
     const data = pdfData();
     const review = invoiceSendReview(data, "anna@example.com");
-    // 1.000,50 + 25 % moms
-    expect(review.total).toBeCloseTo(1250.625);
+    // 1.000,50 + 25 % moms (250,125 rundet til 250,13, som PDF og XML)
+    expect(review.total).toBe(1250.63);
     expect(review.total).toBe(
       invoicePdfTotals((data as { pdfProps: never }).pdfProps).total,
     );

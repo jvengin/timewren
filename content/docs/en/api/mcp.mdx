@@ -26,6 +26,8 @@ Without a valid token the endpoint answers `401`.
 
 An API key keeps exactly the scopes you gave it when you created it. An OAuth connection gets the read and write scopes shown on the consent screen (`clients`, `projects`, `time`, `invoices`, `prepaid`, `tasks` and `reports`; never `webhooks`, and never the all-access `*` scope), and is bound to the one organization you chose. Every tool checks the scope it needs before it runs, using the same rules as the REST routes, and returns an error if the connection lacks it. Requests are limited to 120 per minute per key or connected app and user.
 
+With an API key, the endpoint also follows the REST API's account rules: if the organization has switched off the `public_api` module, every request returns `403`, and without an active subscription the tools that write return `Subscription required`, while the read tools keep working.
+
 ## Tools
 
 | Tool | Scope | What it does |
@@ -42,8 +44,23 @@ An API key keeps exactly the scopes you gave it when you created it. An OAuth co
 | `list_invoices` | `invoices:read` | List invoices, optionally for one client or status |
 | `invoice_from_time_entries` | `invoices:write` | Preview (`dryRun`) or create a draft invoice from a client's time entries; creating marks the entries as billed |
 | `send_invoice` | `invoices:write` | Email an invoice to the client, which cannot be undone |
+| `week_timesheet` | `time:read` | Your own time entries for one week (Monday to Sunday) per day with totals; an interactive timesheet in clients that support MCP Apps |
+| `klippekort_status` | `prepaid:read` | Prepaid packages with remaining hours, low or critical level and expiry, most urgent first; gauges in clients that support MCP Apps |
 
 List tools return a note telling the assistant which page to request next when the result is only partial. `invoice_from_time_entries` and `send_invoice` change data or contact your client, so ask your assistant to confirm with you before it calls them.
+
+## Interactive views (MCP Apps)
+
+The server supports the MCP Apps extension (`io.modelcontextprotocol/ui`). In a client that supports it, for example Claude or ChatGPT, two tools show an interactive view in the conversation instead of plain text:
+
+- **Week timesheet** (`week_timesheet`). Ask "show my week". The view shows your entries per day with totals. Use the arrows to switch week, or **Edit** to change the hours or description of an entry. Billed entries are locked.
+- **Klippekort status** (`klippekort_status`). Ask "how much is left on Bageriet's klippekort". Each package has a gauge, its remaining hours and its expiry. **Draft invoice** sends a message asking the assistant for an invoice preview (`dryRun`) and to wait for your approval. The view cannot enforce that: creating the draft is a separate call to `invoice_from_time_entries`, which needs `invoices:write` (also for the preview) and marks the entries as billed. Keep tool approval on in your client so you confirm that call yourself. **Top up in TimeWren** opens the package in TimeWren.
+
+The views follow your instance's brand name and colours and the language and light or dark theme of the client. They are served as `ui://` resources, load nothing from the internet and get their data from the tool result.
+
+Everything a view changes goes through the same tools as the assistant, with the same scope checks. Editing an entry calls `update_time_entry`, so it needs `time:write`, and a key with only `time:read` can show the timesheet but not save changes.
+
+Clients without MCP Apps call the same tools and get a text summary with the data as JSON, so nothing needs to be configured. A client that says in its capabilities that it does not support the extension gets the tools without UI metadata.
 
 ## Client configuration
 

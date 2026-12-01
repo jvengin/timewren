@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Uusi välilehti",
-    "enable": "Avaa TimeTrack uusissa välilehdissä",
-    "enableHint": "Kun tämä on pois päältä, saat yksinkertaisen sivun, jossa on hakukenttä",
-    "enableHintChrome": "Kun tämä on pois päältä, saat Chromen oman uuden välilehden, aina sen Google-versiona, vaikka oletushakukoneesi olisi jokin muu",
-    "widgetsHint": "Valitse widgetit uuden välilehden asetuksista",
-    "activeWidgets": "Aktiiviset widgetit: {count}"
+    "useAsNewTab": "Käytä TimeTrackia uutena välilehtenä",
+    "useAsNewTabHint": "Uudet välilehdet näyttävät yleiskatsauksen. Selain pyytää pääsyä välilehtiisi, ja näet ensin hetken sen oman sivun.",
+    "permissionDenied": "Ilman pääsyä välilehtiin uudet välilehdet eivät voi näyttää yleiskatsausta."
   },
   "calendar": {
     "title": "Kalenteri",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Päivätavoite",
     "hours": "Päivän tuntitavoite",
-    "hoursHint": "Käytetään päivän etenemispalkissa ponnahdusikkunassa ja uudella välilehdellä"
+    "hoursHint": "Käytetään päivän etenemispalkissa ponnahdusikkunassa ja yleiskatsauksessa"
   },
   "reminder": {
     "title": "Päivittäinen muistutus",

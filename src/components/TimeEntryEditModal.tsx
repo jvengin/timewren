@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { ActivityTypeSelect } from "@/components/activity-types/ActivityTypeSelect";
 import { TagPicker } from "@/components/tags/TagPicker";
 import { ClientSearchCombobox } from "@/components/ui/ClientSearchCombobox";
 import { ProjectSelect } from "@/components/ui/ProjectSelect";
@@ -122,6 +123,10 @@ export function TimeEntryEditModal({
     num(watch("secondsInput")) / 3600;
 
   const [taskId, setTaskId] = useState<string | null>(null);
+  // Aktivitet (#1418). Sendes kun, når brugeren selv har ændret den: så
+  // lader serveren en arkiveret aktivitet stå og håndterer projektskift.
+  const [activityTypeId, setActivityTypeId] = useState<string | null>(null);
+  const [activityTouched, setActivityTouched] = useState(false);
   const [manualTagIds, setManualTagIds] = useState<string[]>([]);
   const [notesOpen, setNotesOpen] = useState(false);
   // null = ingen klippekort-træk. Undefined indtil posten er hentet, så et
@@ -209,6 +214,8 @@ export function TimeEntryEditModal({
       setValue("date", toLocalDateStr(new Date(entry.date)));
       setValue("isBilled", entry.isBilled ?? false);
       setTaskId(entry.taskId || null);
+      setActivityTypeId(entry.activityTypeId ?? null);
+      setActivityTouched(false);
       setPrepaidPackageId(
         entry.isPrepaid ? (entry.prepaidPackageId ?? null) : null,
       );
@@ -259,6 +266,7 @@ export function TimeEntryEditModal({
             : {}),
           isBilled: data.isBilled,
           taskId: taskId || undefined,
+          ...(activityTouched ? { activityTypeId } : {}),
           // Kun når modulet er tændt: undefined lader serveren beholde det
           // eksisterende træk, null fjerner det, uuid flytter posten.
           ...(showKlippekort && prepaidPackageId !== undefined
@@ -397,6 +405,21 @@ export function TimeEntryEditModal({
                   )}
                 </div>
               )}
+
+              {/* Aktivitet (#1418) */}
+              <ActivityTypeSelect
+                id="edit-activity"
+                projectId={projectId || null}
+                value={activityTypeId}
+                onChange={(id) => {
+                  setActivityTypeId(id);
+                  setActivityTouched(true);
+                }}
+                enabled={isOpen}
+                current={entry?.activityType ?? null}
+                currentProjectId={entry?.projectId ?? null}
+                labelClassName={labelClass}
+              />
 
               {/* Opgave */}
               <div>

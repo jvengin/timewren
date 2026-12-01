@@ -145,7 +145,8 @@
     "deleteTitle": "Slet tidspostering",
     "deleteDescription": "Er du sikker på at du vil slette denne tidspostering?",
     "bulkDeleteTitle": "Slet tidsposteringer",
-    "bulkDeleteDescription": "Er du sikker på at du vil slette {count} markerede tidsposteringer? Handlingen kan ikke fortrydes."
+    "bulkDeleteDescription": "Er du sikker på at du vil slette {count} markerede tidsposteringer? Handlingen kan ikke fortrydes.",
+    "groupByActivity": "Gruppér efter aktivitet"
   },
   "validation": {
     "descriptionRequired": "Beskrivelse er påkrævet",

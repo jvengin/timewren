@@ -1,7 +1,13 @@
 import { lt } from "drizzle-orm";
+import { sweepExpiredImpersonations } from "@/lib/admin/impersonation-audit";
 import { withCronLogging } from "@/lib/cron/log-cron-run";
+import {
+  cronLogCutoff,
+  getCronLogRetentionDays,
+} from "@/lib/cron/log-retention";
 import { db } from "@/lib/db";
 import {
+  cronJobLogs,
   deviceAuthCodes,
   deviceIdempotencyKeys,
   stripeWebhookEvents,
@@ -15,7 +21,9 @@ import { cleanupOldDeliveries } from "@/lib/webhooks/delivery";
  * Cron job to clean up old webhook delivery logs
  * Keeps successful deliveries for 30 days, failed for 90 days
  * Also cleans up Stripe webhook event idempotency records older than 90 days
- * and the timer event log (timer_events) older than 30 days.
+ * the timer event log (timer_events) older than 30 days, cron_job_logs
+ * older than CRON_LOG_RETENTION_DAYS (default 90), and logs and removes
+ * expired impersonation sessions.
  *
  * Schedule: Daily at 3 AM (configured externally)
  */
@@ -75,12 +83,30 @@ export const GET = withCronLogging("webhook-cleanup", async (_request) => {
     (deletedIdempotencyKeys as unknown as { count?: number }).count ??
     0;
 
+  // Impersonation sessions that expired without anyone touching them again:
+  // delete them and write the expiry to the admin audit log (#1375).
+  const impersonationsExpired = await sweepExpiredImpersonations(db, now);
+
+  // Cron-loggen (#1367): CRON_LOG_RETENTION_DAYS (standard 90, mindst to
+  // gange det længste forventede interval, så tavshedstjekket stadig ser
+  // sidste kørsel). Admin-oversigten kigger ikke længere tilbage end dette.
+  const cronLogRetentionDays = getCronLogRetentionDays();
+  const deletedCronLogs = await db
+    .delete(cronJobLogs)
+    .where(lt(cronJobLogs.startedAt, cronLogCutoff(now, cronLogRetentionDays)));
+  const cronLogsDeleted =
+    (deletedCronLogs as unknown as { rowCount?: number }).rowCount ??
+    (deletedCronLogs as unknown as { count?: number }).count ??
+    0;
+
   const totalDeleted =
+    cronLogsDeleted +
     legacyEventsDeleted +
     webhookEventsDeleted +
     timerEventsDeleted +
     deviceCodesDeleted +
-    idempotencyKeysDeleted;
+    idempotencyKeysDeleted +
+    impersonationsExpired;
 
   console.warn(
     `[Webhook Cleanup] Completed: deliveries cleaned. Legacy events: ${legacyEventsDeleted}, webhook events: ${webhookEventsDeleted}`,
@@ -91,11 +117,14 @@ export const GET = withCronLogging("webhook-cleanup", async (_request) => {
     itemsSucceeded: totalDeleted,
     metadata: {
       ...deliveryResults,
+      cronLogsDeleted,
+      cronLogRetentionDays,
       legacyEventsDeleted,
       webhookEventsDeleted,
       timerEventsDeleted,
       deviceCodesDeleted,
       idempotencyKeysDeleted,
+      impersonationsExpired,
     },
   };
 });

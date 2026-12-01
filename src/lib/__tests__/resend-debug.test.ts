@@ -11,7 +11,7 @@ it("keeps raw Resend API errors out of the server log even in SDK debug mode", a
   vi.stubEnv("RESEND_API_KEY", "re_test");
   vi.stubEnv("RESEND_DEBUG", "true");
   vi.stubEnv("DEMO_MODE", "");
-  const recipient = "recipient@example.com";
+  const recipient = "recipient@firma.dk";
   const providerError = {
     name: "validation_error",
     statusCode: 422,

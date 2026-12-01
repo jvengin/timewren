@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Ny flik",
-    "enable": "Öppna TimeTrack på nya flikar",
-    "enableHint": "Avstängt får du en enkel sida med sökfält",
-    "enableHintChrome": "Avstängt får du Chromes egen nya flik, alltid i Googles version, även om din standardsökmotor är en annan",
-    "widgetsHint": "Välj widgetar i inställningarna på den nya fliken",
-    "activeWidgets": "Aktiva widgetar: {count}"
+    "useAsNewTab": "Använd TimeTrack som ny flik",
+    "useAsNewTabHint": "Nya flikar visar översikten. Webbläsaren ber om åtkomst till dina flikar, och du ser kort dess egen sida först.",
+    "permissionDenied": "Utan åtkomst till flikarna kan nya flikar inte visa översikten."
   },
   "calendar": {
     "title": "Kalender",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Dagsmål",
     "hours": "Mål för timmar per dag",
-    "hoursHint": "Används i den dagliga förloppsindikatorn i popupen och på nya fliken"
+    "hoursHint": "Används i den dagliga förloppsindikatorn i popupen och i översikten"
   },
   "reminder": {
     "title": "Daglig påminnelse",

@@ -13,6 +13,11 @@ import {
   isDanishClient,
   normalizeClientTaxId,
 } from "@/components/clients/client-tax-id";
+import {
+  EInvoiceFields,
+  eInvoiceFormSchema,
+  eInvoiceMutationValues,
+} from "@/components/clients/EInvoiceFields";
 import { Button, Input, Textarea } from "@/components/ui";
 import { useModules } from "@/hooks/useModules";
 import { defaultClientCountry } from "@/lib/org/region";
@@ -42,6 +47,7 @@ const createClientSchema = (t: (key: string) => string) =>
         .regex(/^#[0-9a-fA-F]{6}$/)
         .nullable()
         .optional(),
+      ...eInvoiceFormSchema(t),
     })
     .superRefine((data, ctx) =>
       checkClientTaxId(data, ctx, {
@@ -73,7 +79,10 @@ export default function NewClientPage() {
     formState: { errors, isSubmitting },
   } = useForm<ClientForm>({
     resolver: zodResolver(clientSchema),
-    defaultValues: { country: defaultClientCountry(region, locale) },
+    defaultValues: {
+      country: defaultClientCountry(region, locale),
+      vatTreatment: "standard",
+    },
   });
 
   useEffect(() => {
@@ -143,6 +152,7 @@ export default function NewClientPage() {
         cvrNumber: normalizeClientTaxId(data.country, data.cvrNumber),
         notes: trim(data.notes),
         color: data.color || undefined,
+        ...eInvoiceMutationValues(data),
       });
     } catch {
       // Fejlen vises af mutationens onError.
@@ -302,6 +312,12 @@ export default function NewClientPage() {
               {...register("defaultHourlyRate")}
               placeholder="750"
               hint={t("form.hourlyRateHint")}
+            />
+
+            <EInvoiceFields
+              register={register}
+              errors={errors}
+              country={watch("country")}
             />
 
             {/* Intern klient (#541) */}

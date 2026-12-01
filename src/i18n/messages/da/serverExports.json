@@ -156,7 +156,9 @@
     "imports": "Importer",
     "aiProcessingLogs": "AI-behandlinger med egen nøgle",
     "dashboardPreferences": "Indstillinger for dashboardet",
-    "onboardingProgress": "Kom godt i gang-forløb"
+    "onboardingProgress": "Kom godt i gang-forløb",
+    "organizationAiSettings": "AI-udbyder og samtykke",
+    "timeSuggestionDecisions": "Beslutninger om tidsforslag"
   },
   "userTables": {
     "users": "Din profil og dine indstillinger",
@@ -216,7 +218,8 @@
     "reportTemplates": "Dine rapportskabeloner",
     "desktopDevices": "Dine desktop-enheder",
     "desktopLicenses": "Din licens til desktop-appen",
-    "desktopLicenseDevices": "Enheder på din desktop-licens"
+    "desktopLicenseDevices": "Enheder på din desktop-licens",
+    "timeSuggestionDecisions": "Dine beslutninger om tidsforslag"
   },
   "userRefTables": {
     "tasks": "Reference: titler på opgaver, dine rækker peger på",

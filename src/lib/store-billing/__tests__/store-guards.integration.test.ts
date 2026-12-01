@@ -143,7 +143,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
     async function user(id: string) {
       await db
         .insert(users)
-        .values({ id, email: `${id}@example.test`, name: id })
+        .values({ id, email: `${id}@kunde.dk`, name: id })
         .onConflictDoNothing();
     }
 
@@ -457,7 +457,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
           },
         });
         await expect(
-          caller.deleteAccount({ confirmEmail: "u-butik@example.test" }),
+          caller.deleteAccount({ confirmEmail: "u-butik@kunde.dk" }),
         ).rejects.toMatchObject({
           code: "PRECONDITION_FAILED",
           message: expect.stringContaining("skal opsiges i App Store"),

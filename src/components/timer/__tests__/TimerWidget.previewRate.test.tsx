@@ -103,7 +103,7 @@ describe("TimerWidget — time.previewRate (#938)", () => {
   it("sender aldrig under serverens minimum, heller ikke i de første sekunder", () => {
     render();
     for (const seconds of [1, 10, 35]) {
-      act(() => useTimerStore.setState({ elapsedTime: seconds }));
+      void act(() => useTimerStore.setState({ elapsedTime: seconds }));
     }
     const sent = sentPreviewInputs();
     expect(sent.length).toBeGreaterThan(0);
@@ -115,7 +115,7 @@ describe("TimerWidget — time.previewRate (#938)", () => {
   it("laver ikke en ny forespørgsel for hvert sekund timeren tikker", () => {
     render();
     for (const seconds of [60, 61, 62, 3600]) {
-      act(() => useTimerStore.setState({ elapsedTime: seconds }));
+      void act(() => useTimerStore.setState({ elapsedTime: seconds }));
     }
     const distinct = new Set(sentPreviewInputs().map((i) => JSON.stringify(i)));
     expect(distinct.size).toBe(1);
@@ -123,7 +123,7 @@ describe("TimerWidget — time.previewRate (#938)", () => {
 
   it("viser værdien for den løbende tid", () => {
     render();
-    act(() => useTimerStore.setState({ elapsedTime: 1800 }));
+    void act(() => useTimerStore.setState({ elapsedTime: 1800 }));
     // 0,5 t × 600 kr/t
     expect(container.textContent).toContain("300 kr");
   });

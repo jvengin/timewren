@@ -1,6 +1,6 @@
 {
   "name": "timetrack-extension",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "license": "MIT",
   "description": "TimeTrack Browser Extension - Tidsregistrering direkte fra browseren",
   "type": "module",
@@ -8,10 +8,14 @@
     "dev": "vite build --watch --mode development",
     "build": "vite build",
     "build:firefox": "vite build --mode firefox",
-    "build:all": "npm run build && npm run build:firefox",
-    "package": "npm run build:all && node scripts/package.mjs",
+    "build:companion": "node scripts/companion.mjs build",
+    "build:all": "npm run build && npm run build:firefox && npm run build:companion",
+    "package": "npm run build && npm run build:firefox && node scripts/package.mjs",
+    "package:companion": "node scripts/companion.mjs package",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:release-ids": "node scripts/check-release-ids.mjs",
+    "test:build": "node --test scripts/build-output.test.mjs"
   },
   "dependencies": {
     "@electric-sql/client": "^1.5.28",
@@ -28,13 +32,10 @@
     "@types/chrome": "^0.3.7",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^5.2.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "tailwindcss": "^4.1.18",
-    "typescript": "^5.9.3",
-    "vite": "^7.3.8",
-    "vite-plugin-static-copy": "^3.4.0"
-  },
-  "overrides": {
-    "rollup": "4.67.4"
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vite-plugin-static-copy": "^4.1.1"
   }
 }

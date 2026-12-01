@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>TimeTrack</title>
+    <link rel="stylesheet" href="newtab.css" />
+  </head>
+  <body>
+    <iframe id="overview" title="TimeTrack overview" hidden></iframe>
+    <!-- Only shown when the TimeTrack extension cannot be found or is too old
+         (it has to allow this extension, from 2.9.1). The texts are English
+         (the default locale); newtab.js translates them from _locales
+         (Danish and English). -->
+    <main id="missing" hidden>
+      <img src="icons/icon-128.png" alt="" width="64" height="64" />
+      <h1 data-i18n="missingTitle">
+        The TimeTrack extension is missing or too old
+      </h1>
+      <p data-i18n="missingText">
+        This new tab shows the overview from the TimeTrack extension, but it
+        cannot be found or it is too old. Install or turn on the TimeTrack
+        extension and update it to version 2.9.1 or later, then open a new
+        tab again.
+      </p>
+      <a
+        class="button"
+        href="https://chromewebstore.google.com/detail/omfnfamlmdfaobhcphdfhcnihcllekof"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-i18n="missingLink"
+        >Open TimeTrack in the Chrome Web Store</a
+      >
+    </main>
+    <script src="newtab.js"></script>
+  </body>
+</html>

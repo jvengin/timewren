@@ -4,6 +4,8 @@
   "noInternet": "Geen internetverbinding",
   "openApp": "TimeTrack openen",
   "openAppNewTab": "TimeTrack openen in een nieuw tabblad",
+  "dashboard": "Overzicht",
+  "openDashboardNewTab": "Overzicht openen in een nieuw tabblad",
   "settings": "Instellingen",
   "logout": "Uitloggen",
   "logoutConfirm": "Uitloggen bij TimeTrack?",

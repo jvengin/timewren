@@ -3,7 +3,7 @@ title: "Opgradering"
 description: "Opdatér en selvhostet TimeWren-instans sikkert: tag backup, hent, genstart, lås versioner og kom videre efter en fejlet migrering."
 ---
 
-Opdateringer er manuelle. Intet henter en ny version af sig selv, og appen tjekker ikke efter en.
+Opdateringer er manuelle. Admin → Indstillinger → Instans tjekker som standard efter den seneste stabile TimeWren-udgivelse og sammenligner den med den installerede version, når versionsnummeret kendes. Når du åbner Indstillinger, laver serveren et anonymt GET-kald til `https://api.github.com/repos/timewren/timewren/releases/latest`. Kaldet indeholder ingen instans-id'er, installeret version, kontodata eller legitimationsoplysninger. Hver kørende app-proces gemmer den seneste udgivelse i 24 timer og prøver igen efter en time, hvis opslaget fejlede. TimeWren-imaget har sit versionsnummer med (`APP_VERSION`, fx `1.4.0-3f2a9c1`), så sammenligningen virker uden ekstra opsætning. Slå tjekket fra i Indstillinger, eller sæt `UPDATE_CHECK=off` i miljøet for at slå det fra og låse indstillingen. Tjekket henter eller installerer aldrig opdateringer. Det kører kun i images bygget med `BUILD_PROFILE=selfhost`, som det færdigbyggede image er; et build med `BUILD_PROFILE=full` viser det som ikke relevant.
 
 ## Sådan opdaterer du
 
@@ -62,7 +62,7 @@ Brug en fuld `X.Y.Z`-version eller `X.Y` for den nyeste patch-release i den seri
 
 ## Hvad der sker med databasen
 
-Compose-filen sætter `MIGRATE_ON_START=1`. Hver gang containeren `app` starter, kører `scripts/startup.sh` kommandoen `npm run db:migrate` (som kører `scripts/migrate-safe.ts`), før webserveren starter:
+Compose-filen sætter `MIGRATE_ON_START=1`. Hver gang containeren `app` starter, kører `scripts/startup.sh` scriptet `scripts/migrate-safe.ts`, før webserveren starter. Imaget har det som én samlet JavaScript-fil (`scripts/runtime/migrate-safe.mjs`), så det kræver ingen `node_modules`; fra en klon af kildekoden kører samme script med `npm run db:migrate`:
 
 - Den tager en advisory lock i Postgres, så to containere, der starter samtidig, ikke migrerer parallelt. En container nummer to venter op til 5 minutter (`MIGRATION_LOCK_TIMEOUT_MS`) og fejler derefter.
 - Den anvender de ventende migreringer fra `drizzle/` via Drizzles migrator, som kører dem i en transaktion.

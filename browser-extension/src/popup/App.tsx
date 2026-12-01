@@ -1,11 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, LogOut, Settings, WifiOff } from "lucide-react";
+import {
+  ExternalLink,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  WifiOff,
+} from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { apiClient } from "../api/client";
 import { deriveWebAppUrl } from "../config";
 import { useTheme } from "../hooks/useTheme";
 import { useT } from "../i18n";
 import { formatHoursShort } from "../lib/format-hours";
+import { DASHBOARD_PAGE } from "../lib/overview-page";
 import { draftFromSearchParams } from "../lib/quick-entry-draft";
 import { timerSecondsToday } from "../lib/today-hours";
 import { useAuthStore } from "../stores/authStore";
@@ -178,14 +185,14 @@ export default function App() {
     <div className="flex flex-col h-full bg-[var(--color-surface-base)]">
       {/* Header */}
       <header className="flex items-center justify-between px-4 py-2 bg-[var(--color-surface-elevated)] border-b border-[var(--color-border-default)]">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <BrandIcon size={28} />
-          <div>
+          <div className="min-w-0">
             <h1 className="text-sm font-bold tracking-[-0.02em] text-[var(--color-text-primary)] leading-tight">
               TimeTrack
             </h1>
             <div className="flex items-center gap-1.5">
-              <p className="text-xs text-[var(--color-text-tertiary)] leading-tight">
+              <p className="text-xs text-[var(--color-text-tertiary)] leading-tight truncate">
                 {user?.name}
               </p>
               {todayEntries && (
@@ -196,7 +203,7 @@ export default function App() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {!isOnline && (
             <div
               className="p-2 text-[var(--color-warning-text)]"
@@ -207,6 +214,21 @@ export default function App() {
               <WifiOff size={18} aria-hidden="true" />
             </div>
           )}
+          {/* Oversigten er en almindelig side i udvidelsen; udvidelsen
+              overtager ikke længere browserens nye fane (2.9.0). */}
+          <button
+            type="button"
+            onClick={() =>
+              void chrome.tabs.create({
+                url: chrome.runtime.getURL(DASHBOARD_PAGE),
+              })
+            }
+            className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-sunken)] rounded-lg transition-colors"
+            title={t("popup.openDashboardNewTab")}
+          >
+            <LayoutDashboard size={16} aria-hidden="true" />
+            {t("popup.dashboard")}
+          </button>
           <button
             type="button"
             onClick={() => window.open(`${webAppUrl}/dashboard`, "_blank")}

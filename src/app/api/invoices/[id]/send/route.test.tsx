@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireInvoiceRouteAccess: vi.fn(),
+  routeCanAccessClient: vi.fn(),
   resolvePlanTier: vi.fn(),
   findFirst: vi.fn(),
   logFindFirst: vi.fn(),
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth/route-guards", () => ({
   requireInvoiceRouteAccess: mocks.requireInvoiceRouteAccess,
+  routeCanAccessClient: mocks.routeCanAccessClient,
 }));
 vi.mock("@/lib/trpc/trpc", () => ({
   resolvePlanTier: mocks.resolvePlanTier,
@@ -76,7 +78,12 @@ const { POST } = await import("./route");
 const CLIENT_EMAIL = "anna@example.com";
 
 function invoiceRow(email: string | null = CLIENT_EMAIL) {
-  return { id: "inv-1", invoiceNumber: "1001", client: { email } };
+  return {
+    id: "inv-1",
+    invoiceNumber: "1001",
+    clientId: "client-1",
+    client: { email },
+  };
 }
 
 function pdfData(invoiceNumber = "1001") {
@@ -137,6 +144,7 @@ function call(body: unknown = { recipientEmail: "anna@example.com" }) {
 describe("POST /api/invoices/[id]/send", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.routeCanAccessClient.mockResolvedValue(true);
     mocks.requireInvoiceRouteAccess.mockResolvedValue({
       ok: true,
       userId: "user-1",
@@ -225,6 +233,20 @@ describe("POST /api/invoices/[id]/send", () => {
       userId: "user-1",
       orgId: "org-1",
     });
+  });
+
+  it("svarer 404 og sender intet, når medlemmet ikke må se kunden", async () => {
+    mocks.findFirst.mockResolvedValue(invoiceRow());
+    mocks.routeCanAccessClient.mockResolvedValue(false);
+    const res = await call();
+    expect(res.status).toBe(404);
+    expect(mocks.routeCanAccessClient).toHaveBeenCalledWith({
+      userId: "user-1",
+      orgId: "org-1",
+      clientId: "client-1",
+    });
+    expect(mocks.buildInvoicePdfProps).not.toHaveBeenCalled();
+    expect(mocks.send).not.toHaveBeenCalled();
   });
 
   it("afviser en ugyldig modtager med 400 efter vagterne", async () => {

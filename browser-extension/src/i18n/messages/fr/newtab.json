@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Paramètres du nouvel onglet",
+    "title": "Paramètres de la vue d'ensemble",
     "close": "Fermer les paramètres",
-    "enable": "Utiliser TimeTrack dans le nouvel onglet",
-    "enableHint": "Remplace le nouvel onglet du navigateur par TimeTrack. Désactivé, vous obtenez une page simple avec un champ de recherche",
-    "enableHintChrome": "Remplace le nouvel onglet du navigateur par TimeTrack. Désactivé, vous obtenez la page Nouvel onglet de Chrome, toujours dans sa version Google, même si votre moteur de recherche par défaut est un autre",
     "appearance": "Apparence",
     "theme": "Thème",
     "themeHint": "Thème de couleurs de l'extension",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Monter {name}",
     "moveDown": "Descendre",
     "moveDownNamed": "Descendre {name}",
-    "tip": "<b>Astuce :</b> faites glisser les widgets directement sur la page du nouvel onglet pour les déplacer, ou utilisez les flèches ici. Si aucun widget n'est sélectionné, l'heure, le chronomètre et la saisie rapide s'affichent par défaut.",
+    "tip": "<b>Astuce :</b> faites glisser les widgets directement dans la vue d'ensemble pour les déplacer, ou utilisez les flèches ici. Si aucun widget n'est sélectionné, l'heure, le chronomètre et la saisie rapide s'affichent par défaut.",
     "saveClose": "Enregistrer et fermer"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Aperçu du temps de la semaine",
     "workHours": "Heures de travail : {day}",
     "dayHours": "{day} : {hours}"
-  },
-  "search": {
-    "label": "Rechercher sur le Web",
-    "submit": "Rechercher",
-    "error": "La recherche n'a pas pu démarrer. Saisissez-la plutôt dans la barre d'adresse."
   }
 }

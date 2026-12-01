@@ -166,6 +166,13 @@ fn builtin_ai_without_a_model_is_explained_in_settings() {
     mixed_day(dir.path());
     let (e, _) = engine_with_models(dir.path(), &dead_url(), test_spec("lille", 10, "0".repeat(64)));
     e.apply_settings(&settings(AiMode::Builtin));
+    // Med apple-fm på en Mac med Apple Intelligence svarer Apples model uden
+    // hentet model, og der er intet at forklare (#105).
+    if tai::apple_fm::COMPILED && tai::apple_fm::availability().is_available() {
+        assert_eq!(e.ai_problem(), None);
+        the_rule_still_suggests(&e);
+        return;
+    }
     let problem = e.ai_problem().expect("Builtin uden model skal forklares");
     if cfg!(feature = "local-llm") {
         assert!(problem.contains("Ingen indbygget model er hentet"), "{problem}");

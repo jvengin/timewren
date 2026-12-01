@@ -13,7 +13,7 @@ How issues and pull requests are handled is described in [docs/oss/maintaining.m
 
 ## Local setup
 
-Requirements: Node.js 22+, Docker (for PostgreSQL 18) and npm. Works on Linux, macOS and Windows. If you have an older local PostgreSQL 16 volume from `docker-compose.dev.yml`, the new one is a separate volume (`postgres18_data`); the old one can be removed.
+Requirements: Node.js 26+, Docker (for PostgreSQL 18) and npm. Works on Linux, macOS and Windows. If you have an older local PostgreSQL 16 volume from `docker-compose.dev.yml`, the new one is a separate volume (`postgres18_data`); the old one can be removed.
 
 ```bash
 npm run setup
@@ -35,6 +35,7 @@ Optional services (S3 storage, email, Valkey, payments, accounting integrations)
    npm test              # unit tests (Vitest), no database needed
    npm run i18n:check    # message catalogs
    npm run lint:copy     # user-facing wording rules (docs/BRAND.md)
+   npm run lint:promises # Oxlint: unhandled and misused promises (docs/ci.md)
    node scripts/check-migration-journal.mjs   # every drizzle/*.sql is in the journal
    ```
 

@@ -1,8 +1,7 @@
-import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { adminActivityLogs, members, sessions, users } from "@/lib/db/schema";
-import { logOrgAudit } from "@/lib/org-audit";
+import { SECURITY_AUDIT_ACTIONS } from "@/lib/admin/audit-actions";
+import { adminActivityLogs, sessions, users } from "@/lib/db/schema";
 import { adminProcedure, router } from "../../trpc";
 import { logAdminAction } from "./shared";
 
@@ -153,20 +152,7 @@ export const adminSecurityRouter = router({
       const since = new Date();
       since.setDate(since.getDate() - input.daysBack);
 
-      const securityActions = [
-        "flag_user",
-        "unflag_user",
-        "ban_user",
-        "unban_user",
-        "manual_verify_email",
-        "delete_user",
-        "bulk_delete_users",
-        "bulk_flag_users",
-        "change_user_role",
-        "impersonate_user",
-        "ban_email_domain",
-        "unban_email_domain",
-      ];
+      const securityActions = SECURITY_AUDIT_ACTIONS;
 
       return ctx.db
         .select({
@@ -194,80 +180,5 @@ export const adminSecurityRouter = router({
         )
         .orderBy(desc(adminActivityLogs.createdAt))
         .limit(input.limit);
-    }),
-
-  /**
-   * Log the intent to impersonate a user. Called by the admin UI before
-   * invoking Better Auth's impersonateUser. The reason is stored in the
-   * admin audit log alongside who impersonated whom and from where.
-   */
-  logImpersonation: adminProcedure
-    .input(
-      z.object({
-        userId: z.string(),
-        reason: z.string().min(3, "Angiv en årsag for impersonation").max(500),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      // Verify target exists and isn't self
-      if (input.userId === ctx.session.user.id) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Kan ikke impersonere dig selv",
-        });
-      }
-      const target = await ctx.db.query.users.findFirst({
-        where: eq(users.id, input.userId),
-        columns: { id: true, email: true, name: true, role: true },
-      });
-      if (!target) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Bruger ikke fundet",
-        });
-      }
-      if (target.role === "admin") {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "Kan ikke impersonere admin-brugere",
-        });
-      }
-
-      await logAdminAction(
-        ctx.db,
-        ctx.session.user.id,
-        "impersonate_user",
-        input.userId,
-        {
-          reason: input.reason,
-          targetEmail: target.email,
-          targetName: target.name,
-        },
-        ctx.headers,
-      );
-
-      // Synligt for org-admin (#466): en post i hver af målbrugerens
-      // organisationers hændelseslog, så en offentlig arbejdsgiver kan se
-      // at support har haft adgang som deres medarbejder. Aldrig årsagen —
-      // den kan indeholde support-interne detaljer.
-      const memberships = await ctx.db.query.members.findMany({
-        where: eq(members.userId, input.userId),
-        columns: { organizationId: true },
-      });
-      for (const m of memberships) {
-        await logOrgAudit(
-          ctx.db,
-          m.organizationId,
-          ctx.session.user.id,
-          "admin_impersonation_started",
-          {
-            targetUserId: input.userId,
-            targetEmail: target.email,
-            metadata: { targetName: target.name },
-          },
-        );
-      }
-
-      return { ok: true };
     }),
 });

@@ -22,6 +22,8 @@ export interface TimeEntryWriteInput {
   billableRate?: string;
   prepaidPackageId?: string | null;
   fromTimer?: boolean;
+  /** Udeladt = uændret, null = fjern aktiviteten (#1418). */
+  activityTypeId?: string | null;
 }
 
 /** Den delmængde af en gemt post vi fletter ind i en delvis opdatering. */
@@ -299,6 +301,20 @@ export function mergeTimeEntryPatch(
     }
   }
 
+  // Aktivitet (#1418): time.update læser udeladt som uændret, så den sendes
+  // kun med, når patchen selv har feltet.
+  let activityTypeId: string | null | undefined;
+  if (has("activityTypeId")) {
+    const raw = body.activityTypeId;
+    if (raw === null) {
+      activityTypeId = null;
+    } else if (typeof raw === "string") {
+      activityTypeId = raw;
+    } else {
+      failure ??= wrongType("activityTypeId", "a uuid string or null");
+    }
+  }
+
   let fromTimer: boolean | undefined;
   if (has("fromTimer")) {
     if (typeof body.fromTimer === "boolean") fromTimer = body.fromTimer;
@@ -333,6 +349,7 @@ export function mergeTimeEntryPatch(
       billableRate,
       ...(prepaidPackageId !== undefined && { prepaidPackageId }),
       ...(fromTimer !== undefined && { fromTimer }),
+      ...(activityTypeId !== undefined && { activityTypeId }),
     },
   };
 }

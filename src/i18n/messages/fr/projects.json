@@ -35,7 +35,6 @@
     "saveFailed": "Impossible d'enregistrer les activités",
     "title": "Activités autorisées",
     "description": "Les collaborateurs saisissent leur temps par activité sous le projet dans la feuille de temps. N'en sélectionnez aucune pour autoriser tous les types d'activité de l'organisation.",
-    "none": "L'organisation n'a pas encore de types d'activité. Créez-en sous Enterprise → Paramètres.",
     "saving": "Enregistrement…",
     "save": "Enregistrer les activités",
     "allAllowedHint": "Tous les types d'activité sont autorisés",

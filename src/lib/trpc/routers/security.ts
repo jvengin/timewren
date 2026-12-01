@@ -2,6 +2,7 @@
 import { and, desc, eq, lt, ne } from "drizzle-orm";
 import { z } from "zod";
 import { tr } from "@/i18n/server-text";
+import { deleteSessionsWithAudit } from "@/lib/admin/impersonation-audit";
 import { accountBrand } from "@/lib/auth/account-brand";
 import { linkableProviders } from "@/lib/auth/social-providers";
 import {
@@ -259,7 +260,12 @@ export const securityRouter = router({
         throw new Error(await tr("serverErrors", "security.cannotEndCurrent"));
       }
 
-      await ctx.db.delete(sessions).where(eq(sessions.id, input.sessionId));
+      // Direct delete, so Better Auth's session hooks do not run: an
+      // impersonation session ended here is logged by the helper (#1375).
+      await deleteSessionsWithAudit(ctx.db, eq(sessions.id, input.sessionId), {
+        path: "trpc:security.revokeSession",
+        endedBy: userId,
+      });
 
       return { success: true };
     }),
@@ -280,12 +286,13 @@ export const securityRouter = router({
       );
     }
 
-    // Delete all other sessions
-    await ctx.db
-      .delete(sessions)
-      .where(
-        and(eq(sessions.userId, userId), ne(sessions.id, currentSession.id)),
-      );
+    // Delete all other sessions, logging any support session among them
+    // (#1375).
+    await deleteSessionsWithAudit(
+      ctx.db,
+      and(eq(sessions.userId, userId), ne(sessions.id, currentSession.id)),
+      { path: "trpc:security.revokeAllOtherSessions", endedBy: userId },
+    );
 
     return { success: true };
   }),

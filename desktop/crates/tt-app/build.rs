@@ -32,10 +32,18 @@ fn main() {
             .expect("Windows-ressourcerne (ikon) kunne ikke indlejres");
     }
     // App Store-udgaven på macOS: StoreKit 2-broen (src/store/bridge.swift).
-    if std::env::var_os("CARGO_FEATURE_MAS").is_some()
-        && std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos")
-    {
+    let macos = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos");
+    let mas = std::env::var_os("CARGO_FEATURE_MAS").is_some();
+    if mas && macos {
         swift_store_bridge();
+    }
+    // Apples Foundation Models (featuren apple-fm): tt-ai linker Swift-broen
+    // ind, men en afhængigheds build.rs kan ikke sætte linkerflag på tt-app's
+    // binærer. Uden rpath til /usr/lib/swift finder dyld ikke
+    // `@rpath/libswift_Concurrency.dylib` (mål under macOS 12). StoreKit-broen
+    // sætter den allerede, når `mas` er med.
+    if macos && !mas && std::env::var_os("CARGO_FEATURE_APPLE_FM").is_some() {
+        println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
     }
 }
 

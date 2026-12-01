@@ -193,6 +193,7 @@ describe("mergeTimeEntryPatch", () => {
       ["billableRate", "abc"],
       ["prepaidPackageId", 7],
       ["fromTimer", "ja"],
+      ["activityTypeId", 3],
     ])("afviser %s med forkert type", (field, value) => {
       const result = mergeTimeEntryPatch(existing, { [field]: value });
       expect(result.ok).toBe(false);
@@ -231,7 +232,7 @@ describe("mergeTimeEntryPatch", () => {
   // blive nulstillet ved hver PATCH — præcis den fejl fletningen fikser.
   it("dækker alle felter der kan opdateres", () => {
     const covered = Object.keys(merged({}));
-    const alsoHandled = ["prepaidPackageId", "fromTimer"];
+    const alsoHandled = ["prepaidPackageId", "fromTimer", "activityTypeId"];
     const expectedFields = [
       "projectId",
       "clientId",

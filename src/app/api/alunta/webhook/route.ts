@@ -997,7 +997,7 @@ async function handleCheckoutCompleted(
 
   // Notify admin of new subscription — resolve user from the subscription record
   const user = await resolveUserByExternalId(externalId, sub.userId);
-  notifyAdmin("subscription_started", {
+  void notifyAdmin("subscription_started", {
     userName: user?.name || customerData?.name || "ukendt",
     userEmail: user?.email || customerData?.email,
     userId: sub.userId,
@@ -1310,7 +1310,7 @@ async function handleSubscriptionCancelled(
     where: eq(users.id, sub.userId),
     columns: { name: true, email: true },
   });
-  notifyAdmin("subscription_cancelled", {
+  void notifyAdmin("subscription_cancelled", {
     userName: cancelledUser?.name || "ukendt",
     userEmail: cancelledUser?.email,
     userId: sub.userId,
@@ -1358,7 +1358,7 @@ async function handleTrialEnding(data: AluntaWebhookPayload["data"]) {
   }
 
   // Notify admin (Discord only — trial_ending supportsEmail=false)
-  notifyAdmin("trial_ending", {
+  void notifyAdmin("trial_ending", {
     userName: user.name || "ukendt",
     userEmail: user.email,
     userId: sub.userId,
@@ -1585,7 +1585,7 @@ async function handlePaymentFailed(
       }
 
       // Notify admin of payment failure
-      notifyAdmin("payment_failed", {
+      void notifyAdmin("payment_failed", {
         userName: user.name || "ukendt",
         userEmail: user.email,
         userId: sub.userId,

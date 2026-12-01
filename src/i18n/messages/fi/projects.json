@@ -35,7 +35,6 @@
     "saveFailed": "Toimintatyyppejä ei voitu tallentaa",
     "title": "Sallitut toimintatyypit",
     "description": "Työntekijät kirjaavat ajan toimintatyypeittäin projektin alle tuntilistalla. Älä valitse mitään, niin organisaation kaikki toimintatyypit sallitaan.",
-    "none": "Organisaatiolla ei ole vielä toimintatyyppejä. Luo ne kohdassa Yritys → Asetukset.",
     "saving": "Tallennetaan…",
     "save": "Tallenna toimintatyypit",
     "allAllowedHint": "Kaikki toimintatyypit on sallittu",

@@ -215,7 +215,7 @@ export function TimerEnhancements() {
   const idleDetection = useIdleDetection({
     threshold: Math.max(60_000, thresholdMs),
     enabled: isRunning,
-    onIdle,
+    onIdle: () => void onIdle(),
     onActive,
   });
 

@@ -12,7 +12,7 @@ import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { AppStoreBadge } from "@/components/marketing/AppStoreBadge";
 import { Navigation } from "@/components/Navigation";
-import { playStoreUrl } from "@/lib/app-stores";
+import { androidApkUrl, playStoreUrl } from "@/lib/app-stores";
 import { brand } from "@/lib/brand";
 import { getBrandId } from "@/lib/brand-id";
 import { appLinkHref, getMarketingUrl } from "@/lib/config";
@@ -81,10 +81,16 @@ const PLATFORMS: Record<
 const ANDROID_LIVE_BODY =
   "Start og stop timeren, skriv tid ind for tidligere dage, og se ugens og månedens timer. Appen kan bruges uden konto.";
 
+/** The Android text while only the signed APK is offered (no Play listing). */
+const ANDROID_APK_BODY =
+  "Android-appen kan hentes som signeret APK, mens Google Play ikke er klar. Appen kan forbinde til denne server, og webappen virker stadig på telefonen.";
+
 function platformBody(target: DownloadTarget): string {
-  return target === "android" && playStoreUrl(getBrandId())
-    ? ANDROID_LIVE_BODY
-    : PLATFORMS[target].body;
+  if (target !== "android") return PLATFORMS[target].body;
+  const brandId = getBrandId();
+  if (playStoreUrl(brandId)) return ANDROID_LIVE_BODY;
+  if (androidApkUrl(brandId)) return ANDROID_APK_BODY;
+  return PLATFORMS.android.body;
 }
 
 const FEATURED_HEADING = {
@@ -143,16 +149,23 @@ function Actions({
       );
     case "android": {
       const play = playStoreUrl(storeBrand);
+      const apk = androidApkUrl(storeBrand);
       return play ? (
         <a href={play} className={primaryButton}>
           Hent i Google Play
         </a>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
+          {apk ? (
+            <a href={apk} className={primaryButton}>
+              <Smartphone className="h-5 w-5" aria-hidden />
+              Download APK til Android
+            </a>
+          ) : null}
           <span className="inline-flex items-center rounded-full border border-dashed border-slate-300 px-3 py-1 text-sm font-medium text-slate-600">
             Kommer snart i Google Play
           </span>
-          {featured ? (
+          {featured && !apk ? (
             <Link href={appLinkHref("/login")} className={secondaryButton}>
               Åbn webappen
             </Link>

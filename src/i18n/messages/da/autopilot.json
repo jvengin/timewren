@@ -1,0 +1,93 @@
+{
+  "open": "Dagens forslag",
+  "title": "Dagens forslag",
+  "subtitleManual": "Gennemgå forslagene fra din kalender. Intet føres, før du accepterer.",
+  "subtitleAuto": "Forslag med mindst {threshold} % sikkerhed føres automatisk. Resten venter på dig.",
+  "subtitleAutoOlder": "Automatisk føring gælder kun i dag og i går. På ældre dage føres et forslag først, når du accepterer det.",
+  "close": "Luk",
+  "date": "Dato",
+  "useAI": "Forbedr usikre forslag med AI",
+  "history": {
+    "import": "Tilføj browserhistorik",
+    "help": "Prototype: vælg BrowserHistory.json fra Google Takeout. Filen læses kun i din browser og gemmes ikke.",
+    "loaded": "{count, plural, one {# blok} other {# blokke}} fra {file}",
+    "remove": "Fjern browserhistorik",
+    "failed": "Filen kunne ikke læses som browserhistorik."
+  },
+  "aiUsed": "{model} har foreslået projekt til {count, plural, one {# forslag} other {# forslag}}.",
+  "aiConsentRequired": "AI er ikke slået til for organisationen. En administrator kan give lov under Indstillinger → AI.",
+  "loadFailed": "Forslagene kunne ikke hentes. Prøv igen om lidt.",
+  "empty": {
+    "title": "Ingen forslag for dagen",
+    "body": "Alt i kalenderen er ført, eller der er ingen aftaler. Forbind en kalender under Indstillinger → Integrationer for at få forslag."
+  },
+  "source": {
+    "calendar": "Kalender",
+    "browser": "Browser",
+    "desktop": "Computer"
+  },
+  "confidence": "{value} % sikker",
+  "hours": "{hours, number} t",
+  "description": "Beskrivelse",
+  "noProject": "Intet projekt (intern tid)",
+  "accept": "Før tid",
+  "dismiss": "Afvis",
+  "reason": {
+    "linkedProject": "Aftalen er koblet til {name}.",
+    "matchingRule": "Din kalenderregel “{pattern}” passer.",
+    "history": "Du har ført samme titel på projektet {count, plural, one {# gang} other {# gange}}.",
+    "similarHistory": "Ligner en tidligere post: “{description}”.",
+    "nameInTitle": "Titlen nævner {name}.",
+    "ai": "Foreslået af {model} ud fra titlen.",
+    "loggedWithoutTime": "Der er ført tid uden klokkeslæt på dagen, som måske dækker dette. Tjek, før du accepterer.",
+    "overlapsLogged": "Tidsrummet overlapper tid, du allerede har ført. Tjek, før du accepterer.",
+    "noMatch": "Intet projekt passede. Vælg et, eller før det som intern tid."
+  },
+  "toast": {
+    "accepted": "Tiden er ført",
+    "dismissed": "Forslaget er afvist",
+    "undo": "Fortryd",
+    "failed": "Det lykkedes ikke. Prøv igen.",
+    "autoApplied": "{count, plural, one {# sikkert forslag er ført automatisk} other {# sikre forslag er ført automatisk}}"
+  },
+  "settings": {
+    "title": "Tidsseddel-autopilot",
+    "subtitle": "Forslag til dagens tid ud fra din kalender, med sikkerhed og begrundelse.",
+    "enable": "Før sikre forslag automatisk",
+    "threshold": "Mindste sikkerhed: {value} %",
+    "thresholdHelp": "Kun forslag med projekt eller kunde og mindst denne sikkerhed føres, når du åbner Dagens forslag, og hver aften kl. 21 for afsluttede aftaler fra i dag og i går i alle dine organisationer. Forslag, der overlapper hinanden eller allerede ført tid, føres aldrig automatisk. Et AI-gæt alene når højst 75 %.",
+    "save": "Gem",
+    "saved": "Gemt",
+    "saveFailed": "Indstillingen kunne ikke gemmes"
+  },
+  "org": {
+    "title": "AI for organisationen",
+    "subtitle": "Vælg om AI må bruges på jeres data, og hvilken model der skal svare.",
+    "adminOnly": "Kun ejere og administratorer kan ændre disse indstillinger.",
+    "consentLabel": "AI må behandle organisationens data",
+    "consentHelp": "Kalendertitler, opgaver, mails og beskrivelser kan være persondata. Uden dette valg sender systemet ingen tekst til en AI-model, heller ikke med en personlig nøgle.",
+    "provider": "Udbyder",
+    "model": "Model",
+    "baseUrl": "Adresse (URL)",
+    "apiKey": "API-nøgle",
+    "apiKeySaved": "Gemt (skriv for at udskifte)",
+    "apiKeyNewTarget": "Indtast nøglen til den nye udbyder eller adresse",
+    "apiKeyOptional": "Valgfri for en lokal server",
+    "privateUrlHint": "Lokale adresser (fx http://ollama:11434) kræver AI_ALLOW_PRIVATE_URLS=true på serveren.",
+    "noProviderHelp": "Uden egen udbyder bruges medlemmernes egne nøgler eller serverens AI.",
+    "systemOnlyHelp": "Serveren bruger kun sin egen model ({model}). Udbyder og nøgler her bruges ikke, så intet sendes til en cloududbyder.",
+    "providers": {
+      "none": "Ingen (brug medlemmets eller serverens)",
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "mistral": "Mistral (EU)",
+      "openai-compatible": "Lokal / OpenAI-kompatibel (Ollama)"
+    },
+    "test": "Test forbindelsen",
+    "testOk": "Forbindelsen virker ({model}, {ms} ms)",
+    "testFailed": "Forbindelsen virker ikke: {message}",
+    "save": "Gem",
+    "saved": "AI-indstillingerne er gemt",
+    "saveFailed": "AI-indstillingerne kunne ikke gemmes"
+  }
+}

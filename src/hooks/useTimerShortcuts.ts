@@ -20,6 +20,30 @@ function isTypingInInput(): boolean {
   return isInput || isContentEditable || isRichTextEditor;
 }
 
+/**
+ * Er en dialog åben (modal, ark, sidepanel)? Appens dialoger tegner
+ * role="dialog"/"alertdialog" eller aria-modal og afmonteres, når de lukker.
+ */
+export function isDialogOpen(): boolean {
+  const dialogs = document.querySelectorAll(
+    '[aria-modal="true"], [role="dialog"], [role="alertdialog"]',
+  );
+  for (const el of dialogs) {
+    if (!el.closest('[hidden], [aria-hidden="true"], [inert]')) return true;
+  }
+  return false;
+}
+
+/**
+ * Escape-tryk, der ramte en åben dialog. Registreres i capture-fasen på
+ * window, før dialogens egen handler lukker (og afmonterer) den, så
+ * genvejen bagefter ved, at Escape lukkede en dialog og ikke er til timeren.
+ */
+const escapesForDialogs = new WeakSet<KeyboardEvent>();
+function noteDialogEscape(event: KeyboardEvent) {
+  if (event.key === "Escape" && isDialogOpen()) escapesForDialogs.add(event);
+}
+
 export function useTimerShortcuts() {
   const { isRunning, baseTime, elapsedTime, pauseTimer, resetTimer } =
     useTimerStore();
@@ -95,6 +119,14 @@ export function useTimerShortcuts() {
           break;
 
         case "escape":
+          // Escape, der lukker en dialog (eller som en anden har håndteret),
+          // må ikke også annullere timeren.
+          if (
+            event.defaultPrevented ||
+            escapesForDialogs.has(event) ||
+            isDialogOpen()
+          )
+            break;
           // ESC - Stop timer without saving (if running with no time)
           if (isRunning && elapsedTime < 60) {
             event.preventDefault();
@@ -108,8 +140,10 @@ export function useTimerShortcuts() {
   );
 
   useEffect(() => {
+    window.addEventListener("keydown", noteDialogEscape, true);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.removeEventListener("keydown", noteDialogEscape, true);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [handleKeyDown]);

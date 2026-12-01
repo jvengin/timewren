@@ -3,6 +3,7 @@ import {
   deleteUserAccountCompletely,
   planAccountDeletion,
 } from "@/lib/account-deletion";
+import { withImpersonator } from "@/lib/admin/impersonation-context";
 import type { db as DbType } from "@/lib/db";
 import { adminActivityLogs } from "@/lib/db/schema";
 
@@ -30,15 +31,51 @@ export async function deleteAllUserData(db: typeof DbType, userId: string) {
   });
 }
 
+/**
+ * Read-only views ("view_*", "list_*") are logged once per admin, action and
+ * target per window. Admin pages poll (monitoring every 30-60 s, the audit
+ * log itself every minute), and without this one open tab wrote hundreds of
+ * identical rows an hour, burying the actions that matter. Changes (flag,
+ * delete, role, reply, ...) are always logged. The memory is per process, so
+ * several app instances may each log a view once per window; that is fine.
+ */
+export const VIEW_LOG_WINDOW_MS = 10 * 60_000;
+const recentViews = new Map<string, number>();
+
+export function isThrottledView(
+  adminUserId: string,
+  action: string,
+  targetUserId: string | null,
+  now: number = Date.now(),
+): boolean {
+  if (!action.startsWith("view_") && !action.startsWith("list_")) return false;
+  const key = `${adminUserId}|${action}|${targetUserId ?? ""}`;
+  const last = recentViews.get(key);
+  if (last !== undefined && now - last < VIEW_LOG_WINDOW_MS) return true;
+  recentViews.set(key, now);
+  if (recentViews.size > 5_000) {
+    for (const [k, at] of recentViews) {
+      if (now - at >= VIEW_LOG_WINDOW_MS) recentViews.delete(k);
+    }
+  }
+  return false;
+}
+
+/** Test helper: forget throttled views. */
+export function resetViewThrottle() {
+  recentViews.clear();
+}
+
 // Helper to log admin actions
 export async function logAdminAction(
-  db: typeof DbType,
+  db: Pick<typeof DbType, "insert">,
   adminUserId: string,
   action: string,
   targetUserId: string | null,
   details: Record<string, unknown> | null,
   headers: Headers | null,
 ) {
+  if (isThrottledView(adminUserId, action, targetUserId)) return;
   const ipAddress =
     headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     headers?.get("x-real-ip") ||
@@ -49,7 +86,8 @@ export async function logAdminAction(
     adminUserId,
     action,
     targetUserId,
-    details,
+    // During impersonation the session user is not the person acting (#1375).
+    details: withImpersonator(details) ?? null,
     ipAddress,
     userAgent,
   });

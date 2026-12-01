@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Configurações da nova aba",
+    "title": "Configurações da visão geral",
     "close": "Fechar configurações",
-    "enable": "Usar o TimeTrack na nova aba",
-    "enableHint": "Substitui a nova guia do navegador pelo TimeTrack. Desativado, você vê uma página simples com uma caixa de pesquisa",
-    "enableHintChrome": "Substitui a nova guia do navegador pelo TimeTrack. Desativado, você vê a nova guia do próprio Chrome, sempre na versão Google, mesmo que seu mecanismo de pesquisa padrão seja outro",
     "appearance": "Aparência",
     "theme": "Tema",
     "themeHint": "Tema de cores da extensão",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Mover {name} para cima",
     "moveDown": "Mover para baixo",
     "moveDownNamed": "Mover {name} para baixo",
-    "tip": "<b>Dica:</b> Arraste os widgets diretamente na página da nova aba para movê-los, ou use as setas aqui. Se nenhum widget estiver selecionado, o relógio, o cronômetro e o registro rápido são exibidos por padrão.",
+    "tip": "<b>Dica:</b> Arraste os widgets diretamente na visão geral para movê-los, ou use as setas aqui. Se nenhum widget estiver selecionado, o relógio, o cronômetro e o registro rápido são exibidos por padrão.",
     "saveClose": "Salvar e fechar"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Visão geral semanal do tempo",
     "workHours": "Horas de trabalho de {day}",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Pesquisar na web",
-    "submit": "Pesquisar",
-    "error": "Não foi possível iniciar a pesquisa. Digite na barra de endereço."
   }
 }

@@ -156,7 +156,9 @@
     "imports": "Imports",
     "aiProcessingLogs": "AI processing with your own key",
     "dashboardPreferences": "Dashboard settings",
-    "onboardingProgress": "Getting-started progress"
+    "onboardingProgress": "Getting-started progress",
+    "organizationAiSettings": "AI provider and consent",
+    "timeSuggestionDecisions": "Decisions on time suggestions"
   },
   "userTables": {
     "users": "Your profile and settings",
@@ -216,7 +218,8 @@
     "reportTemplates": "Your report templates",
     "desktopDevices": "Your desktop devices",
     "desktopLicenses": "Your licence for the desktop app",
-    "desktopLicenseDevices": "Devices on your desktop licence"
+    "desktopLicenseDevices": "Devices on your desktop licence",
+    "timeSuggestionDecisions": "Your decisions on time suggestions"
   },
   "userRefTables": {
     "tasks": "Reference: titles of tasks your rows point to",

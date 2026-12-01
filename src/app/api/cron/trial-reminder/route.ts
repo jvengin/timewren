@@ -5,7 +5,7 @@ import { timewrenStripeRow } from "@/lib/billing/timewren-trial-rows";
 import { getAppUrl } from "@/lib/config";
 import { withCronLogging } from "@/lib/cron/log-cron-run";
 import { db } from "@/lib/db";
-import { emailDeliveryLogs, subscriptions, users } from "@/lib/db/schema";
+import { sentEmails, subscriptions, users } from "@/lib/db/schema";
 import { sendTrialEndingEmail } from "@/lib/email/billing";
 import { notStoreManaged } from "@/lib/store-billing/persist";
 import { excludeTestOrganization, excludeTestUsers } from "@/lib/test-accounts";
@@ -17,8 +17,9 @@ import { excludeTestOrganization, excludeTestUsers } from "@/lib/test-accounts";
 // the "floating" trials that would silently expire without any nudge,
 // because Alunta only sends trial_ending webhooks for its own subs.
 //
-// Dedupe: each reminder cadence (7d / 1d) is its own templateType in
-// email_delivery_logs so a user gets at most one of each across a trial.
+// Dedupe: each reminder cadence (7d / 1d) is its own email_type in
+// sent_emails (written by withEmailLogging in sendTrialEndingEmail), so a user
+// gets at most one of each across a trial.
 
 interface ReminderWindow {
   templateKey: "trial_reminder_7d" | "trial_reminder_1d";
@@ -123,13 +124,13 @@ export const GET = withCronLogging("trial-reminder", async (_request) => {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       const existing = await db
-        .select({ id: emailDeliveryLogs.id })
-        .from(emailDeliveryLogs)
+        .select({ id: sentEmails.id })
+        .from(sentEmails)
         .where(
           and(
-            eq(emailDeliveryLogs.userId, c.userId),
-            eq(emailDeliveryLogs.templateType, window.templateKey),
-            gte(emailDeliveryLogs.sentAt, thirtyDaysAgo),
+            eq(sentEmails.userId, c.userId),
+            eq(sentEmails.emailType, window.templateKey),
+            gte(sentEmails.sentAt, thirtyDaysAgo),
           ),
         )
         .limit(1);

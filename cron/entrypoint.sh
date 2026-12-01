@@ -109,6 +109,9 @@ cat > "$CRONTAB" << EOF
 # Weekly (Friday) — enterprise timeseddel-påmindelse kl. 12:00 dansk tid (TZ=Europe/Copenhagen)
 0 12 * * 5 curl -sf --max-time 300 -K "$CURL_AUTH" ${APP_URL}/api/cron/timesheet-reminder
 
+# Daily — tidsseddel-autopilot (#1355): fører sikre forslag kl. 21:00 dansk tid
+0 21 * * * curl -sf --max-time 300 -K "$CURL_AUTH" ${APP_URL}/api/cron/timesheet-autopilot
+
 # Daily — enterprise ferie-årsskifte (#461): udløbne ferieår uden rollover
 30 4 * * * curl -sf --max-time 300 -K "$CURL_AUTH" ${APP_URL}/api/cron/vacation-year-rollover
 

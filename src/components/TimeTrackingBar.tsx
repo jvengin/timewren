@@ -12,8 +12,17 @@ import {
   Zap,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import { toast } from "sonner";
+import { useActivityPicker } from "@/components/activity-types/ActivityTypeSelect";
+import { TimerActivitySelect } from "@/components/activity-types/TimerActivitySelect";
 import { useBrand } from "@/components/BrandContext";
 import { ConfirmDialog } from "@/components/ui";
 import { useModules } from "@/hooks/useModules";
@@ -30,7 +39,9 @@ import {
 } from "@/lib/timer/long-timer-reminder";
 import { timerSaveKeys } from "@/lib/timer/save-key";
 import { isStillStopTarget, type StopTarget } from "@/lib/timer/web-session";
+import { VT_POP } from "@/lib/view-transitions";
 import { trpc } from "@/providers/trpc-provider";
+import { useActivityPreferencesStore } from "@/stores/activityPreferencesStore";
 import {
   enqueueOfflineStop,
   shouldQueueTimerWrites,
@@ -160,6 +171,8 @@ export function TimeTrackingBar() {
     continuingEntryId,
     continuingEntryHours,
     resumeEntryId,
+    activityTypeId: timerActivityTypeId,
+    activityChosen: timerActivityChosen,
     startTimer,
     pauseTimer,
     resumeTimer,
@@ -170,6 +183,15 @@ export function TimeTrackingBar() {
     tick,
     continueEntry,
   } = useTimerStore();
+
+  // Knapperne (start/pause, gem, nulstil) tegnes fra en udskudt kopi af
+  // timerens tilstand. Zustand opdaterer altid synkront; den udskudte
+  // opdatering er en transition, så <ViewTransition> kan animere skiftet
+  // (#1360). Handlingerne læser stadig storen direkte.
+  const shownTimerState = useDeferredValue(
+    isRunning ? "running" : elapsedTime > 0 ? "paused" : "idle",
+  );
+  const shownHasTime = useDeferredValue(elapsedTime > 0);
 
   const [showProjectSelect, setShowProjectSelect] = useState(false);
   const [showAddTimeModal, setShowAddTimeModal] = useState(false);
@@ -193,6 +215,10 @@ export function TimeTrackingBar() {
     useModules();
   const showClientProjectPicker =
     isModuleEnabled("clients") || isModuleEnabled("projects");
+  // Aktivitetsvælgeren ligger i "Mere"-arket under 2xl (#1418). Kun med
+  // aktivitetstyper rykker presets, genvejshint og dagens total til senere
+  // breakpoints for at give plads; uden typer er bjælken som før.
+  const hasActivityTypes = (useActivityPicker()?.types.length ?? 0) > 0;
 
   // Server sync hook - syncs timer state every 30 seconds when running
   const timerSync = useTimerSync();
@@ -442,6 +468,10 @@ export function TimeTrackingBar() {
   }, [showSaveModal, timerSync.cancelStopOnUnload, timerSync.syncToServer]);
 
   const handleStart = () => {
+    // The buttons render from a deferred copy of the timer state (#1360), so
+    // a fast double click can land before "Start" turns into "Stop". The
+    // store guards startTimer, but the start notification must not go twice.
+    if (useTimerStore.getState().isRunning) return;
     // Resume ONLY a genuine paused session (sessionStartTime survives a user
     // pause). Leftover elapsed WITHOUT a session start is a remotely-stopped,
     // already-saved session parked by the sync — resuming it would ride the
@@ -557,6 +587,7 @@ export function TimeTrackingBar() {
     prepaidHoursOverride?: number;
     isBillable: boolean;
     markTaskDone?: boolean;
+    activityTypeId: string | null;
   }) => {
     if (!pendingSaveData) return;
     if (offlineStopRef.current) {
@@ -669,6 +700,7 @@ export function TimeTrackingBar() {
           startTime: pendingSaveData.startTime.toISOString(),
           endTime: pendingSaveData.endTime.toISOString(),
           taskId: taskId || undefined,
+          activityTypeId: options.activityTypeId,
           isBillable: options.isBillable,
           fromTimer: true,
           prepaidPackageId:
@@ -721,6 +753,20 @@ export function TimeTrackingBar() {
         description: description || undefined,
         duration: pendingSaveData.duration,
       });
+
+      // Næste gang på samme projekt står aktiviteten forvalgt (#1418). En
+      // forlænget post ("Fortsæt") beholder sin egen aktivitet, og det er den,
+      // der huskes, ikke dialogens (skjulte) forslag.
+      if (!entryIdForSegment) {
+        useActivityPreferencesStore
+          .getState()
+          .remember(
+            projectId,
+            entryIdToUpdate && continuedOriginal && continuedPatch
+              ? (continuedOriginal.activityTypeId ?? null)
+              : options.activityTypeId,
+          );
+      }
 
       // Confirm stop on server - this clears the timer state permanently
       await timerSync.confirmStop(timerSessionId);
@@ -782,6 +828,7 @@ export function TimeTrackingBar() {
     prepaidHoursOverride?: number;
     isBillable: boolean;
     markTaskDone?: boolean;
+    activityTypeId: string | null;
   }) => {
     const meta = offlineStopRef.current;
     if (!pendingSaveData || !meta) return;
@@ -810,6 +857,7 @@ export function TimeTrackingBar() {
         startTime: pendingSaveData.startTime.toISOString(),
         endTime: pendingSaveData.endTime.toISOString(),
         taskId: details.taskId || undefined,
+        activityTypeId: options.activityTypeId,
         isBillable: options.isBillable,
         fromTimer: true,
         prepaidPackageId:
@@ -964,6 +1012,7 @@ export function TimeTrackingBar() {
       clientId: entry.clientId || undefined,
       description: entry.description,
       hours,
+      activityTypeId: entry.activityTypeId ?? null,
     });
     toast.success(
       t("bar.resumedFrom", {
@@ -1085,9 +1134,14 @@ export function TimeTrackingBar() {
       setShowSaveModal(true);
     };
 
+    // addEventListener ignores the returned promise; say so explicitly.
+    const onStopShortcutEvent = (event: Event) => {
+      void onStopShortcut(event);
+    };
+
     window.addEventListener("timer-project-select", onProjectSelectShortcut);
     window.addEventListener("timer-start-shortcut", onStartShortcut);
-    window.addEventListener("timer-stop-shortcut", onStopShortcut);
+    window.addEventListener("timer-stop-shortcut", onStopShortcutEvent);
 
     return () => {
       window.removeEventListener(
@@ -1095,7 +1149,7 @@ export function TimeTrackingBar() {
         onProjectSelectShortcut,
       );
       window.removeEventListener("timer-start-shortcut", onStartShortcut);
-      window.removeEventListener("timer-stop-shortcut", onStopShortcut);
+      window.removeEventListener("timer-stop-shortcut", onStopShortcutEvent);
     };
   }, [
     projectId,
@@ -1203,7 +1257,7 @@ export function TimeTrackingBar() {
           )}
           {/* Keyboard shortcut hint */}
           <kbd
-            className="hidden lg:inline-flex items-center gap-1 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 text-xs font-mono text-gray-500 dark:text-gray-400"
+            className={`hidden ${hasActivityTypes ? "xl:inline-flex" : "lg:inline-flex"} items-center gap-1 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 text-xs font-mono text-gray-500 dark:text-gray-400`}
             title={isRunning ? t("bar.keyHintSave") : t("bar.keyHintStart")}
           >
             T
@@ -1211,7 +1265,7 @@ export function TimeTrackingBar() {
           {/* Today's total hours counter */}
           {todayTotalHours != null && todayTotalHours > 0 && (
             <span
-              className="hidden lg:inline-flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-600 dark:text-gray-400"
+              className={`hidden ${hasActivityTypes ? "xl:inline-flex" : "lg:inline-flex"} items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-600 dark:text-gray-400`}
               title={t("bar.todayTotalTitle")}
             >
               {t("bar.todayTotal", {
@@ -1223,67 +1277,77 @@ export function TimeTrackingBar() {
         </div>
 
         {/* Start/Pause/Resume Button */}
-        {!isRunning ? (
-          <button
-            type="button"
-            onClick={handleStart}
-            aria-label={
-              elapsedTime > 0 ? t("bar.continueTimer") : t("bar.startTimer")
-            }
-            data-testid="timer-start"
-            data-tour="timer-start-btn"
-            className="flex items-center justify-center gap-1 rounded-lg bg-tt-gran px-1.5 sm:px-2 md:px-3 py-1.5 text-xs sm:text-sm font-medium text-tt-paa-gran transition-colors hover:bg-tt-gran-moerk shrink-0 min-h-[44px] min-w-[44px] sm:min-w-0"
-          >
-            <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">
-              {elapsedTime > 0 ? t("bar.continue") : t("bar.start")}
-            </span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handlePause}
-            aria-label={t("bar.pauseTimer")}
-            className="flex items-center justify-center gap-1 rounded-lg bg-orange-600 px-1.5 sm:px-2 md:px-3 py-1.5 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-orange-700 shrink-0 min-h-[44px] min-w-[44px] sm:min-w-0"
-          >
-            <Pause className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{t("bar.pause")}</span>
-          </button>
-        )}
+        <ViewTransition update={VT_POP} default="none">
+          {shownTimerState !== "running" ? (
+            <button
+              type="button"
+              onClick={handleStart}
+              aria-label={
+                shownTimerState === "paused"
+                  ? t("bar.continueTimer")
+                  : t("bar.startTimer")
+              }
+              data-testid="timer-start"
+              data-tour="timer-start-btn"
+              className="flex items-center justify-center gap-1 rounded-lg bg-tt-gran px-1.5 sm:px-2 md:px-3 py-1.5 text-xs sm:text-sm font-medium text-tt-paa-gran transition-colors hover:bg-tt-gran-moerk shrink-0 min-h-[44px] min-w-[44px] sm:min-w-0"
+            >
+              <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {shownTimerState === "paused"
+                  ? t("bar.continue")
+                  : t("bar.start")}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handlePause}
+              aria-label={t("bar.pauseTimer")}
+              className="flex items-center justify-center gap-1 rounded-lg bg-orange-600 px-1.5 sm:px-2 md:px-3 py-1.5 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-orange-700 shrink-0 min-h-[44px] min-w-[44px] sm:min-w-0"
+            >
+              <Pause className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{t("bar.pause")}</span>
+            </button>
+          )}
+        </ViewTransition>
 
         {/* Save Button - shown when running OR when paused with time */}
-        {(isRunning || elapsedTime > 0) && (
-          <button
-            type="button"
-            onClick={handleStop}
-            disabled={saveTimeEntryMutation.isPending}
-            data-testid="timer-save"
-            aria-label={
-              saveTimeEntryMutation.isPending
-                ? t("bar.savingEntry")
-                : t("bar.saveEntry")
-            }
-            aria-busy={saveTimeEntryMutation.isPending}
-            className="flex items-center justify-center gap-1 rounded-lg bg-green-600 px-1.5 sm:px-2 md:px-3 py-1.5 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-green-700 shrink-0 disabled:opacity-50 min-h-[44px] min-w-[44px] sm:min-w-0"
-          >
-            <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">
-              {saveTimeEntryMutation.isPending ? t("bar.saving") : tc("save")}
-            </span>
-          </button>
+        {shownTimerState !== "idle" && (
+          <ViewTransition enter={VT_POP} exit={VT_POP} default="none">
+            <button
+              type="button"
+              onClick={handleStop}
+              disabled={saveTimeEntryMutation.isPending}
+              data-testid="timer-save"
+              aria-label={
+                saveTimeEntryMutation.isPending
+                  ? t("bar.savingEntry")
+                  : t("bar.saveEntry")
+              }
+              aria-busy={saveTimeEntryMutation.isPending}
+              className="flex items-center justify-center gap-1 rounded-lg bg-green-600 px-1.5 sm:px-2 md:px-3 py-1.5 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-green-700 shrink-0 disabled:opacity-50 min-h-[44px] min-w-[44px] sm:min-w-0"
+            >
+              <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {saveTimeEntryMutation.isPending ? t("bar.saving") : tc("save")}
+              </span>
+            </button>
+          </ViewTransition>
         )}
 
         {/* Reset Button - shown when there's elapsed time */}
-        {elapsedTime > 0 && (
-          <button
-            type="button"
-            onClick={handleReset}
-            aria-label={t("bar.resetTimerAria")}
-            className="flex items-center justify-center rounded-lg border border-red-300 dark:border-red-700 bg-white dark:bg-gray-800 px-1.5 sm:px-2 py-1.5 text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0 min-h-[44px] min-w-[44px] sm:min-w-0"
-            title={t("bar.resetTimerTitle")}
-          >
-            <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-          </button>
+        {shownHasTime && (
+          <ViewTransition enter={VT_POP} exit={VT_POP} default="none">
+            <button
+              type="button"
+              onClick={handleReset}
+              aria-label={t("bar.resetTimerAria")}
+              className="flex items-center justify-center rounded-lg border border-red-300 dark:border-red-700 bg-white dark:bg-gray-800 px-1.5 sm:px-2 py-1.5 text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0 min-h-[44px] min-w-[44px] sm:min-w-0"
+              title={t("bar.resetTimerTitle")}
+            >
+              <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+            </button>
+          </ViewTransition>
         )}
 
         {/* Project Display */}
@@ -1326,8 +1390,20 @@ export function TimeTrackingBar() {
           </button>
         )}
 
+        {/* Aktivitet (#1418) - ved siden af projektet først fra 2xl, hvor der
+            er plads til den; under 2xl ligger den i "Mere"-arket. Kun når
+            org'en har typer. */}
+        <TimerActivitySelect
+          id="timer-bar-activity"
+          className="hidden 2xl:block shrink-0"
+          labelClassName="sr-only"
+          selectClassName="w-auto max-w-[10rem] truncate rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm text-gray-900 dark:text-white focus:border-brand-500 dark:focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-400/20"
+        />
+
         {/* Description Input with autocomplete - visible on md and up */}
-        <div className="hidden md:block flex-1 min-w-0 relative">
+        <div
+          className={`hidden md:block flex-1 min-w-0 relative${hasActivityTypes ? " md:min-w-[6rem] lg:min-w-[8rem]" : ""}`}
+        >
           <DescriptionAutocomplete
             value={description}
             onChange={updateDescription}
@@ -1337,9 +1413,13 @@ export function TimeTrackingBar() {
           />
         </div>
 
-        {/* Quick Time Presets - visible on lg and up when timer has time */}
+        {/* Quick Time Presets - visible on lg and up when timer has time;
+            with activity types from 2xl, as the description needs the room
+            ("Mere" adds time at any width) (#1418) */}
         {elapsedTime > 0 && (
-          <div className="hidden lg:flex items-center gap-1">
+          <div
+            className={`hidden ${hasActivityTypes ? "2xl:flex" : "lg:flex"} items-center gap-1`}
+          >
             {[5, 15, 30].map((mins) => (
               <button
                 key={mins}
@@ -1378,11 +1458,13 @@ export function TimeTrackingBar() {
           </button>
         )}
 
-        {/* Mobile More Button - shown only on mobile (md and below) */}
+        {/* More Button - opens the actions sheet. Below md always; up to 2xl
+            also when the org has activity types, as the sheet holds the
+            activity picker there (#1418) */}
         <button
           type="button"
           onClick={() => setShowMobileActions(true)}
-          className="flex md:hidden items-center justify-center rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 p-2 text-gray-700 dark:text-gray-300 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700 shrink-0 min-h-[44px] min-w-[44px]"
+          className={`flex ${hasActivityTypes ? "2xl:hidden" : "md:hidden"} items-center justify-center rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 p-2 text-gray-700 dark:text-gray-300 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700 shrink-0 min-h-[44px] min-w-[44px]`}
           aria-label={t("bar.moreOptions")}
           title={t("bar.moreOptions")}
         >
@@ -1442,6 +1524,13 @@ export function TimeTrackingBar() {
         canSave={!!clientId}
         projectName={currentProject?.name}
         clientName={currentClient?.name}
+        activitySlot={
+          <TimerActivitySelect
+            id="mobile-activity"
+            labelClassName="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+            selectClassName="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-3 text-base focus:border-brand-500 dark:focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-400/20"
+          />
+        }
       />
 
       <SaveTimeEntryModal
@@ -1461,6 +1550,9 @@ export function TimeTrackingBar() {
         onProjectChange={handleSaveProjectChange}
         isSegmentMode={!!dialogDetails.resumeEntryId}
         timerSessionId={stopDetails?.sessionId ?? null}
+        activityTypeId={timerActivityTypeId ?? null}
+        activityChosen={timerActivityChosen}
+        hideActivity={!!dialogDetails.continuingEntryId}
       />
 
       <QuickActionsDropdown

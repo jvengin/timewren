@@ -58,5 +58,8 @@
   "dayOffTitle": "Public holidays and company days off",
   "dayOffDescription": "Applies to everyone in the organisation. Days off are deducted from working time in utilisation rate, occupancy rate, norm hours and flex, and public holidays are not deducted from leave.",
   "fromInvoiceHint": "Fill in at least the company name and email. Everything saves automatically, so you can go back to the invoice when you are ready.",
-  "backToInvoice": "Back to the invoice"
+  "backToInvoice": "Back to the invoice",
+  "peppolId": "Peppol ID (e-invoice)",
+  "peppolIdHint": "Only if your Peppol address is not your CVR number. E.g. 0184:12345678, or 9930:DE123456789 for a German VAT number.",
+  "peppolIdInvalid": "Write the Peppol ID as 0184:12345678 and check the number: its check digit does not match, or Peppol does not know the scheme"
 }

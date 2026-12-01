@@ -271,6 +271,7 @@ export const USER_EXPORT_TABLES: UserExportTable[] = [
   own("calendarConnections", "kalenderforbindelser"),
   own("calendarEvents", "kalenderbegivenheder"),
   own("calendarMatchingRules", "kalender-regler"),
+  own("timeSuggestionDecisions", "tidsforslag-beslutninger"),
   own("emailIntegrations", "mail-integrationer"),
   own("emailPreferences", "mail-indstillinger"),
   own("dashboardPreferences", "dashboard-indstillinger"),
@@ -343,6 +344,10 @@ export const USER_EXPORT_EXCLUDED: Record<
     "Projekter er fælles; navnet kommer med som reference.",
   ),
   rateHistory: x("shared", "Prishistorik for kunder og projekter."),
+  organizationAiSettings: x(
+    "shared",
+    "Organisationens AI-udbyder og samtykke; data_consent_by er den administrator, der gav samtykket.",
+  ),
   scheduledRateChanges: x(
     "shared",
     "Planlagte prisændringer for kunder og projekter.",

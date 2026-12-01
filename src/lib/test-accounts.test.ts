@@ -14,6 +14,9 @@ describe("isTestAccountEmail", () => {
     "e2e-123-abc@example.dk",
     "owner@acme-studio.demo",
     "demo@timetrack.dk",
+    "probe@test.example",
+    "account@example.net",
+    "x@localhost",
   ])("recognizes test address %s", (email) => {
     expect(isTestAccountEmail(email)).toBe(true);
   });

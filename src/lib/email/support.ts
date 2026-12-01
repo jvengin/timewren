@@ -1,9 +1,11 @@
 import { and, eq, or } from "drizzle-orm";
 import sanitizeHtml from "sanitize-html";
 import { MAIL, MAIL_FONT } from "@/components/email/brand";
+import { renderAdminTemplate } from "@/lib/admin/template-variables";
 import type { db as DbType } from "@/lib/db";
 import {
   adminSettings,
+  companyProfiles,
   supportMessages,
   supportTickets,
   users,
@@ -179,6 +181,21 @@ export async function sendSupportReply(
     columns: { name: true, email: true },
   });
 
+  const company =
+    ticket.userId && body.includes("{company}")
+      ? await db.query.companyProfiles.findFirst({
+          where: eq(companyProfiles.userId, ticket.userId),
+          columns: { name: true },
+        })
+      : null;
+  const replyBody = await renderAdminTemplate(body, {
+    name: ticket.senderName || ticket.senderEmail,
+    email: ticket.senderEmail,
+    company: company?.name ?? "",
+    ticket_subject: ticket.subject,
+    agent_name: admin?.name ?? ticket.inbox.name,
+  });
+
   // Get signature: inbox-specific or global
   let signature = ticket.inbox.signature;
   if (!signature) {
@@ -189,7 +206,7 @@ export async function sendSupportReply(
   }
 
   // Build HTML body
-  const htmlBody = buildReplyHtml(body, signature);
+  const htmlBody = buildReplyHtml(replyBody, signature);
 
   // Get last outbound message for In-Reply-To
   const lastOutbound = await db.query.supportMessages.findFirst({
@@ -236,7 +253,7 @@ export async function sendSupportReply(
       fromEmail: ticket.inbox.email,
       fromName: admin?.name ?? "Support",
       body: htmlBody,
-      bodyText: body,
+      bodyText: replyBody,
       messageId: result.data?.id ?? null,
     })
     .returning();
@@ -303,7 +320,7 @@ function buildReplyHtml(body: string, signature: string | null): string {
   return html;
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

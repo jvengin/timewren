@@ -11,6 +11,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { InlineSpinner } from "@/components/ui/LoadingScreen";
@@ -76,6 +77,10 @@ function fmt(value: Date | string | null | undefined): string {
   if (!value) return "–";
   const d = typeof value === "string" ? new Date(value) : value;
   return Number.isNaN(d.getTime()) ? "–" : timeFmt.format(d);
+}
+
+function shortId(id: string): string {
+  return id.slice(0, 8);
 }
 
 function detectorLabel(id: string): string {
@@ -298,6 +303,7 @@ function ClientVersions() {
 }
 
 export default function StabilityPage() {
+  const t = useTranslations("adminShell");
   const [status, setStatus] = useState<Status>("open");
   const [expanded, setExpanded] = useState<string | null>(null);
   const utils = trpc.useUtils();
@@ -473,14 +479,6 @@ export default function StabilityPage() {
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             {detectorLabel(f.detector)}
                           </span>
-                          {f.userId && (
-                            <span className="text-xs text-gray-500 dark:text-gray-400">
-                              {f.userName || f.userEmail || f.userId}
-                              {f.organizationName
-                                ? ` · ${f.organizationName}`
-                                : ""}
-                            </span>
-                          )}
                         </span>
                         <span className="mt-1 block text-sm text-gray-700 dark:text-gray-300">
                           {f.title}
@@ -494,6 +492,20 @@ export default function StabilityPage() {
                         </span>
                       </span>
                     </button>
+                    {f.userId && (
+                      // Kun et kort id her, ikke navn eller e-mail (#1388):
+                      // listen ender i skærmbilleder. Navnet står på brugersiden.
+                      <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                        <Link
+                          href={`/admin/users/${f.userId}`}
+                          className="font-mono text-brand-600 hover:underline dark:text-brand-400"
+                          title={f.userId}
+                        >
+                          {t("stabilityUser", { id: shortId(f.userId) })}
+                        </Link>
+                        {f.organizationName ? ` · ${f.organizationName}` : ""}
+                      </span>
+                    )}
                     {status !== "resolved" && (
                       <div className="flex shrink-0 gap-2">
                         <button

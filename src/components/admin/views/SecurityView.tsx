@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { trpc } from "@/providers/trpc-provider";
+import { BannedDomains } from "./BannedDomains";
 
 function formatDateTime(date: Date | string | null): string {
   if (!date) return "—";
@@ -351,6 +352,7 @@ export function SecurityView() {
           </Section>
         </>
       ) : null}
+      <BannedDomains />
     </div>
   );
 }

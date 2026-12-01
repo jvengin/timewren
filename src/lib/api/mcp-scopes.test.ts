@@ -65,6 +65,33 @@ describe("MCP tool-scopes", () => {
     expect(whoamiHandler).toHaveBeenCalledOnce();
   });
 
+  it("uden aktivt abonnement afvises skrive-værktøjer, men læse-værktøjer virker", async () => {
+    const { server, tools } = fakeServer();
+    const listHandler = vi.fn(async () => ({ content: [] }));
+    const createHandler = vi.fn(async () => ({ content: [] }));
+    server.registerTool("list_time_entries", {}, listHandler);
+    server.registerTool("create_time_entry", {}, createHandler);
+    const extra = {
+      http: {
+        authInfo: {
+          scopes: ["*"],
+          extra: { writeDenied: "Your subscription has expired." },
+        },
+      },
+    };
+
+    await tools.get("list_time_entries")?.({}, extra);
+    expect(listHandler).toHaveBeenCalledOnce();
+
+    const denied = (await tools.get("create_time_entry")?.({}, extra)) as {
+      isError?: boolean;
+      content: Array<{ text: string }>;
+    };
+    expect(createHandler).not.toHaveBeenCalled();
+    expect(denied.isError).toBe(true);
+    expect(denied.content[0].text).toContain("Subscription required");
+  });
+
   it("afviser at registrere et værktøj uden scope-mapping", () => {
     const { server } = fakeServer();
     expect(() => server.registerTool("delete_everything", {}, vi.fn())).toThrow(

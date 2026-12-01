@@ -10,6 +10,7 @@ import {
 } from "@/lib/integrations/notifications";
 import { isChannelActiveToday } from "@/lib/notifications";
 import { testDiscordWebhook } from "@/lib/notifications/discord";
+import { isDiscordWebhookUrl } from "@/lib/notifications/discord-webhook-url";
 import {
   getVapidPublicKey,
   isPushConfigured,
@@ -196,13 +197,13 @@ export const notificationsRouter = router({
   addDiscordWebhook: protectedProcedure
     .input(
       z.object({
-        webhookUrl: z.string().url(),
+        webhookUrl: z.string().trim().url(),
         name: z.string().min(1).max(100),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      // Validate Discord webhook URL format
-      if (!input.webhookUrl.startsWith("https://discord.com/api/webhooks/")) {
+      // Kun discord.com/discordapp.com-webhooks, ingen andre værter (#1378).
+      if (!isDiscordWebhookUrl(input.webhookUrl)) {
         throw new Error(
           await tr("serverErrors", "notifications.invalidDiscordUrl"),
         );

@@ -5,9 +5,11 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 
 import { timeEntries } from "@/lib/db/schema";
 import {
+  beforeInstant,
   dateUpperBound,
   endOfDayExclusive,
   isDateOnlyString,
+  isoInstantSchema,
   startOfNextDay,
 } from "../date-bounds";
 
@@ -93,5 +95,40 @@ describe("dateUpperBound", () => {
     );
     expect(sql).toBe('"time_entries"."date" <= $1');
     expect(params).toEqual(["2026-09-26T21:59:59.999Z"]);
+  });
+});
+
+describe("beforeInstant", () => {
+  it("sender tidsstemplet uændret til SQL, så mikrosekunder bevares", () => {
+    const { sql, params } = render(
+      beforeInstant(timeEntries.date, "2026-11-29T22:59:59.999900Z"),
+    );
+    expect(sql).toBe(
+      `"time_entries"."date" < ($1::timestamptz AT TIME ZONE 'UTC')`,
+    );
+    // new Date() ville have afkortet til "…59.999Z".
+    expect(params).toEqual(["2026-11-29T22:59:59.999900Z"]);
+  });
+});
+
+describe("isoInstantSchema", () => {
+  it.each([
+    "2026-11-29T23:00:00Z",
+    "2026-11-29T22:59:59.999Z",
+    "2026-11-29T22:59:59.999900Z",
+    "2026-11-30T00:00:00.123456+01:00",
+  ])("accepterer %s", (value) => {
+    expect(isoInstantSchema.safeParse(value).success).toBe(true);
+  });
+
+  it.each([
+    // PostgreSQL ville afrunde til 23:00:00 og tage en post på grænsen med.
+    "2026-11-29T22:59:59.9999996Z",
+    "2026-11-29T22:59:59.1234567+01:00",
+    // Uden offset ville sessionens tidszone afgøre betydningen.
+    "2026-11-29T23:00:00",
+    "2026-11-29",
+  ])("afviser %s", (value) => {
+    expect(isoInstantSchema.safeParse(value).success).toBe(false);
   });
 });

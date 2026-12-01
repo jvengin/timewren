@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Nieuw tabblad",
-    "enable": "TimeTrack openen in nieuwe tabbladen",
-    "enableHint": "Uit: je krijgt een eenvoudige pagina met een zoekveld",
-    "enableHintChrome": "Uit: je krijgt het eigen nieuwe tabblad van Chrome, altijd in de Google-versie, ook als je standaardzoekmachine een andere is",
-    "widgetsHint": "Kies widgets in de instellingen op het nieuwe tabblad",
-    "activeWidgets": "Actieve widgets: {count}"
+    "useAsNewTab": "TimeTrack gebruiken als nieuw tabblad",
+    "useAsNewTabHint": "Nieuwe tabbladen tonen het overzicht. De browser vraagt toegang tot je tabbladen, en je ziet eerst even zijn eigen pagina.",
+    "permissionDenied": "Zonder toegang tot je tabbladen kunnen nieuwe tabbladen het overzicht niet tonen."
   },
   "calendar": {
     "title": "Agenda",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Dagdoel",
     "hours": "Urendoel per dag",
-    "hoursHint": "Gebruikt in de dagvoortgangsbalk in de popup en op het nieuwe tabblad"
+    "hoursHint": "Gebruikt in de dagvoortgangsbalk in de popup en in het overzicht"
   },
   "reminder": {
     "title": "Dagelijkse herinnering",

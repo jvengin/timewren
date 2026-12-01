@@ -14,6 +14,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { TimerActivitySelect } from "@/components/activity-types/TimerActivitySelect";
 import { ClientSearchCombobox } from "@/components/ui/ClientSearchCombobox";
 import { useClientProjectSelection } from "@/hooks/useClientProjectSelection";
 import { useModules } from "@/hooks/useModules";
@@ -33,6 +34,7 @@ import {
   startNeverLanded,
 } from "@/lib/timer/web-session";
 import { trpc } from "@/providers/trpc-provider";
+import { useActivityPreferencesStore } from "@/stores/activityPreferencesStore";
 import {
   enqueueOfflineStop,
   shouldQueueTimerWrites,
@@ -352,6 +354,7 @@ export function TimerWidget({
       clientId: entry.clientId || undefined,
       description: entry.description,
       hours,
+      activityTypeId: entry.activityTypeId ?? null,
     });
     if (entry.clientId) {
       setSelectedClientId(entry.clientId);
@@ -404,6 +407,7 @@ export function TimerWidget({
         clientId: selectedClientId,
         projectId: timerProjectId,
         description: timerDescription,
+        // Aktiviteten valgt før start følger med (samme projekt), #1418
       });
     }
   };
@@ -452,6 +456,7 @@ export function TimerWidget({
             t("widget.defaultDescription"),
           date: toLocalDateStr(new Date(offline.sessionStartTime)),
           hours: offlineHours,
+          activityTypeId: offline.activityTypeId || undefined,
           fromTimer: true,
           prepaidPackageId:
             usePrepaid && selectedPackageId ? selectedPackageId : undefined,
@@ -655,6 +660,10 @@ export function TimerWidget({
           },
         });
         complianceWarnings = updated.complianceWarnings ?? [];
+        // Den forlængede posts egen aktivitet huskes til næste gang (#1418)
+        useActivityPreferencesStore
+          .getState()
+          .remember(claimedProjectId, snapshot.activityTypeId);
         toast.success(
           t("widget.entryUpdated", { hours: continuedPatch.hours.toFixed(2) }),
         );
@@ -665,6 +674,7 @@ export function TimerWidget({
           description: savedDescription,
           date: entryDate,
           hours,
+          activityTypeId: snapshot.activityTypeId || undefined,
           fromTimer: true,
           prepaidPackageId: stopPackageId,
           // Samme nøgle ved gentaget gem (tabt svar) → ingen dublet.
@@ -672,6 +682,9 @@ export function TimerWidget({
           timerSessionId: claimedSessionId,
         });
         complianceWarnings = created.complianceWarnings ?? [];
+        useActivityPreferencesStore
+          .getState()
+          .remember(claimedProjectId, snapshot.activityTypeId);
         if (!showPrepaidDeductionToast(created.prepaidDeduction)) {
           toast.success(t("widget.entrySaved", { hours: hours.toFixed(2) }));
         }
@@ -781,6 +794,15 @@ export function TimerWidget({
             onSelectEntry={handleSelectRecentEntry}
             placeholder={t("widget.whatAreYouWorkingOn")}
             className="mt-2 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-4 py-2 text-gray-900 dark:text-white focus:border-brand-500 focus:outline-none"
+          />
+
+          {/* Aktivitet (#1418) — kan skiftes, mens timeren kører. Ved
+              "Fortsæt" beholder den forlængede post sin egen aktivitet. */}
+          <TimerActivitySelect
+            id="timer-widget-activity"
+            className="mt-2"
+            labelClassName="sr-only"
+            selectClassName="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-4 py-2 text-gray-900 dark:text-white focus:border-brand-500 focus:outline-none"
           />
 
           {/* Billing Mode: Klippekort vs Normal */}

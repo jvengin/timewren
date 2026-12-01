@@ -219,6 +219,15 @@ export const adminSupportRouter = router({
         .set({ updatedAt: new Date() })
         .where(eq(supportTickets.id, input.ticketId));
 
+      await logAdminAction(
+        ctx.db,
+        ctx.session.user.id,
+        "support_add_note",
+        ticket.userId ?? null,
+        { ticketId: input.ticketId },
+        ctx.headers,
+      );
+
       return note;
     }),
 
@@ -252,7 +261,7 @@ export const adminSupportRouter = router({
         ctx.db,
         ctx.session.user.id,
         "support_status_change",
-        null,
+        ticket?.userId ?? null,
         { ticketId: input.ticketId, status: input.status },
         ctx.headers,
       );
@@ -307,6 +316,15 @@ export const adminSupportRouter = router({
         })
         .where(eq(supportTickets.id, input.ticketId))
         .returning();
+
+      await logAdminAction(
+        ctx.db,
+        ctx.session.user.id,
+        "support_priority_change",
+        ticket?.userId ?? null,
+        { ticketId: input.ticketId, priority: input.priority },
+        ctx.headers,
+      );
 
       return ticket;
     }),
@@ -390,6 +408,15 @@ export const adminSupportRouter = router({
         .where(eq(supportInboxes.id, id))
         .returning();
 
+      await logAdminAction(
+        ctx.db,
+        ctx.session.user.id,
+        "support_inbox_update",
+        null,
+        { inboxId: id, fields: Object.keys(updates) },
+        ctx.headers,
+      );
+
       return inbox;
     }),
 
@@ -461,6 +488,15 @@ export const adminSupportRouter = router({
             updatedBy: ctx.session.user.id,
           },
         });
+
+      await logAdminAction(
+        ctx.db,
+        ctx.session.user.id,
+        "support_signature_update",
+        null,
+        null,
+        ctx.headers,
+      );
 
       return { success: true };
     }),

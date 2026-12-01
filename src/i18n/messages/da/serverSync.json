@@ -88,7 +88,9 @@
     "reopenReason": "Skriv en årsag til genåbningen",
     "templateNameRequired": "Giv skabelonen et navn",
     "employeeOrDepartment": "Vælg enten en medarbejder eller en afdeling",
-    "formatMmDd": "Skal have formatet MM-DD"
+    "formatMmDd": "Skal have formatet MM-DD",
+    "glnInvalid": "Et EAN-nummer har 13 cifre, og det sidste er et kontrolciffer. Tjek nummeret.",
+    "peppolIdInvalid": "Skriv Peppol-ID'et som 0184:12345678, og tjek nummeret: kontrolcifferet passer ikke, eller ordningen findes ikke i Peppol"
   },
   "webhooks": {
     "event": {

@@ -35,7 +35,6 @@
     "saveFailed": "Não foi possível guardar as atividades",
     "title": "Atividades permitidas",
     "description": "Os colaboradores registam o tempo por atividade no projeto, na folha de horas. Não selecionar nenhuma permite todos os tipos de atividade da organização.",
-    "none": "A organização ainda não tem tipos de atividade. Cria-os em Empresa → Definições.",
     "saving": "A guardar…",
     "save": "Guardar atividades",
     "allAllowedHint": "Todos os tipos de atividade são permitidos",

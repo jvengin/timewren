@@ -1,0 +1,52 @@
+{
+  "title": "Roadmap",
+  "subtitle": "Administrer produktets roadmap som vises på den offentlige roadmap-side",
+  "viewPublic": "Se public side",
+  "addItem": "Tilføj item",
+  "newItem": "Nyt roadmap item",
+  "editItem": "Rediger roadmap item",
+  "emptyTitle": "Ingen roadmap items endnu",
+  "emptyBody": "Opret dit første roadmap item for at komme i gang.",
+  "createFirst": "Opret første item",
+  "status": {
+    "planned": "Planlagt",
+    "inProgress": "Under udvikling",
+    "completed": "Færdigt"
+  },
+  "noCategory": "Ingen kategori",
+  "form": {
+    "title": "Titel *",
+    "titlePlaceholder": "F.eks. Multi-currency support",
+    "description": "Beskrivelse",
+    "descriptionPlaceholder": "Kort beskrivelse af featuren…",
+    "status": "Status",
+    "category": "Kategori",
+    "cancel": "Annuller",
+    "saving": "Gemmer…",
+    "save": "Gem",
+    "titleRequired": "Titel er påkrævet"
+  },
+  "row": {
+    "moveUp": "Flyt op",
+    "moveDown": "Flyt ned",
+    "edit": "Rediger",
+    "delete": "Slet"
+  },
+  "tips": {
+    "title": "Tips",
+    "reorder": "Brug pile-knapperne til at ændre rækkefølgen af items.",
+    "completed": "Items med status \"Færdigt\" vises i \"Completed\" kolonnen på den offentlige side.",
+    "category": "Kategori badges hjælper brugere med at forstå typen af opdatering."
+  },
+  "toast": {
+    "created": "Roadmap item oprettet",
+    "updated": "Roadmap item opdateret",
+    "deleted": "Roadmap item slettet",
+    "error": "Fejl: {message}"
+  },
+  "confirmDelete": {
+    "title": "Slet roadmap item",
+    "description": "Er du sikker på, at du vil slette dette item?",
+    "confirm": "Slet"
+  }
+}

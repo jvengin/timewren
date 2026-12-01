@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Yeni sekme",
-    "enable": "Yeni sekmelerde TimeTrack'i aç",
-    "enableHint": "Kapalıyken arama kutusu olan sade bir sayfa açılır",
-    "enableHintChrome": "Kapalıyken varsayılan arama motorun farklı olsa bile Chrome'un kendi yeni sekme sayfası her zaman Google sürümüyle açılır",
-    "widgetsHint": "Widget'ları yeni sekmedeki ayarlardan seç",
-    "activeWidgets": "Aktif widget'lar: {count}"
+    "useAsNewTab": "TimeTrack'i yeni sekme olarak kullan",
+    "useAsNewTabHint": "Yeni sekmeler genel bakışı gösterir. Tarayıcı sekmelerine erişim ister ve önce kısa bir süre kendi sayfasını görürsün.",
+    "permissionDenied": "Sekmelere erişim olmadan yeni sekmeler genel bakışı gösteremez."
   },
   "calendar": {
     "title": "Takvim",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Günlük hedef",
     "hours": "Günlük saat hedefi",
-    "hoursHint": "Açılır penceredeki ve yeni sekmedeki günlük ilerleme çubuğunda kullanılır"
+    "hoursHint": "Açılır penceredeki ve genel bakıştaki günlük ilerleme çubuğunda kullanılır"
   },
   "reminder": {
     "title": "Günlük hatırlatma",

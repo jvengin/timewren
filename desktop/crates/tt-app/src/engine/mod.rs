@@ -153,6 +153,10 @@ pub struct Engine {
     /// Seneste fejl fra kæden (fx en model, der ikke kunne indlæses), til
     /// Indstillinger → AI. Ryddes, når kæden svarer igen eller bygges om.
     ai_failure: Mutex<Option<String>>,
+    /// Advarslen om den manglende indbyggede model, mens Apples model kan
+    /// svare i stedet (#105). Vises kun, når Apple Intelligence ikke er klar
+    /// lige nu; tilgængeligheden læses, når advarslerne læses.
+    ai_apple_covered: Mutex<Option<String>>,
     /// Kundedomæner og site-koblinger fra datalaget (`set_web_catalog`).
     web: Mutex<WebCatalog>,
     /// Kun én synkronisering af mønstrene ad gangen.
@@ -234,6 +238,7 @@ impl Engine {
             state_warnings: warnings,
             ai_warnings: Mutex::new(Vec::new()),
             ai_failure: Mutex::new(None),
+            ai_apple_covered: Mutex::new(None),
             web: Mutex::new(WebCatalog::default()),
             pattern_sync: Mutex::new(()),
             edits: Mutex::new(edits),
@@ -276,7 +281,14 @@ impl Engine {
     pub fn warnings(&self) -> Vec<String> {
         let mut w = self.state_warnings.clone();
         w.extend(lock(&self.ai_warnings).iter().cloned());
+        w.extend(self.apple_covered_warning());
         w
+    }
+
+    /// Advarslen, Apples model dækker over, når den ikke er klar lige nu.
+    fn apple_covered_warning(&self) -> Option<String> {
+        let w = lock(&self.ai_apple_covered).clone()?;
+        (!tai::apple_fm::availability().is_available()).then_some(w)
     }
 
     pub fn tracking_state(&self) -> TrackingState {
@@ -446,6 +458,7 @@ impl Engine {
         };
         let plan = ai::plan(ui, &servers);
         let mut warnings = plan.warnings.clone();
+        let mut apple_covered = None;
         let local = if plan.wants_local {
             let home = convert::home_dir();
             match ai::local_classifier(&self.models, ui.builtin_model.as_deref(), home.as_deref())
@@ -455,7 +468,18 @@ impl Engine {
                     Some(c)
                 }
                 Err(e) => {
-                    warnings.push(e);
+                    // Uden hentet model svarer Apples model alene (#105): advarslen
+                    // om den manglende model vises kun, mens Apple ikke er klar.
+                    let apple_in_chain = plan
+                        .config
+                        .order
+                        .contains(&tai::ProviderConfig::AppleFoundationModel)
+                        && tai::apple_fm::AppleFoundationModel::if_supported().is_some();
+                    if apple_in_chain && ai::apple_can_cover(&e) {
+                        apple_covered = Some(e);
+                    } else {
+                        warnings.push(e);
+                    }
                     None
                 }
             }
@@ -463,7 +487,18 @@ impl Engine {
             None
         };
         let (chain, build_warnings) = tai::build_chain(&plan.config, &*self.secrets, local);
-        warnings.extend(build_warnings.iter().map(ai::describe_warning));
+        // Dækker Apples model over den manglende model, er kædens
+        // LocalModelUnavailable den samme besked som `apple_covered`, og den
+        // vises kun, mens Apple ikke er klar (#105).
+        warnings.extend(
+            build_warnings
+                .iter()
+                .filter(|w| {
+                    apple_covered.is_none()
+                        || !matches!(w, tai::BuildWarning::LocalModelUnavailable)
+                })
+                .map(ai::describe_warning),
+        );
         let new = (!chain.providers().is_empty()).then(|| Arc::new(chain));
 
         if let Some(old) = self.chain() {
@@ -476,6 +511,7 @@ impl Engine {
         }
         self.set_ai_chain(new);
         *lock(&self.ai_warnings) = warnings;
+        *lock(&self.ai_apple_covered) = apple_covered;
         *lock(&self.ai_failure) = None;
     }
 
@@ -882,6 +918,7 @@ impl Detection for Engine {
         lock(&self.ai_failure)
             .clone()
             .or_else(|| lock(&self.ai_warnings).first().cloned())
+            .or_else(|| self.apple_covered_warning())
     }
 
     fn download_model(&self, id: &str) -> Result<()> {

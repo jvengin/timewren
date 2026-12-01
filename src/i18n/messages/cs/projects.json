@@ -35,7 +35,6 @@
     "saveFailed": "Činnosti se nepodařilo uložit",
     "title": "Povolené činnosti",
     "description": "Zaměstnanci zapisují čas podle činnosti v rámci projektu ve výkazu hodin. Pokud nevybereš žádnou, jsou povoleny všechny typy činností organizace.",
-    "none": "Organizace zatím nemá žádné typy činností. Vytvoř je v Enterprise → Nastavení.",
     "saving": "Ukládání…",
     "save": "Uložit činnosti",
     "allAllowedHint": "Všechny typy činností jsou povoleny",

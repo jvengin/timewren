@@ -18,7 +18,7 @@ vi.mock("nodemailer", () => ({
 
 const payload = {
   from: "noreply@example.com",
-  to: "a@example.com",
+  to: "a@firma.dk",
   subject: "Emne",
   html: "<p>x</p>",
 };

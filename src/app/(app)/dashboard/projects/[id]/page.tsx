@@ -612,10 +612,8 @@ export default function ProjectDetailPage({
         <ProjectAssignmentsSection projectId={id} />
       )}
 
-      {/* Enterprise: tilladte aktivitetstyper på projektet (#459) */}
-      {isOrgAdmin && isModuleEnabled("enterprise") && (
-        <ProjectActivityTypesSection projectId={id} />
-      )}
+      {/* Tilladte aktivitetstyper på projektet (#459, #1418) */}
+      {isOrgAdmin && <ProjectActivityTypesSection projectId={id} />}
 
       {/* Time Intervals Overview - grouped by date with time ranges */}
       {timeEntries && timeEntries.length > 0 ? (

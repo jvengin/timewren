@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Nova aba",
-    "enable": "Abrir o TimeTrack em novas abas",
-    "enableHint": "Desativado, você vê uma página simples com uma caixa de pesquisa",
-    "enableHintChrome": "Desativado, você vê a nova guia do próprio Chrome, sempre na versão Google, mesmo que seu mecanismo de pesquisa padrão seja outro",
-    "widgetsHint": "Escolha os widgets nas configurações da nova aba",
-    "activeWidgets": "Widgets ativos: {count}"
+    "useAsNewTab": "Usar o TimeTrack como nova aba",
+    "useAsNewTabHint": "As novas abas mostram a visão geral. O navegador pede acesso às suas abas, e primeiro você vê rapidamente a página dele.",
+    "permissionDenied": "Sem acesso às abas, as novas abas não podem mostrar a visão geral."
   },
   "calendar": {
     "title": "Calendário",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Meta diária",
     "hours": "Meta diária de horas",
-    "hoursHint": "Usada na barra de progresso diário no popup e na nova aba"
+    "hoursHint": "Usada na barra de progresso diário no popup e na visão geral"
   },
   "reminder": {
     "title": "Lembrete diário",

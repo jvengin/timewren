@@ -1,12 +1,128 @@
+import { TRPCError } from "@trpc/server";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { changelogs, featureFlags, users } from "@/lib/db/schema";
+import { tr } from "@/i18n/server-text";
+import {
+  adminCapabilities,
+  adminInstanceInfo,
+  adminInstanceOperations,
+} from "@/lib/admin/capabilities";
+import {
+  UPDATE_CHECK_SETTING,
+  updateCheckLocked,
+} from "@/lib/admin/instance-operations";
+import {
+  adminSettings,
+  changelogs,
+  featureFlags,
+  users,
+} from "@/lib/db/schema";
+import {
+  canSendInstanceTestEmail,
+  sendInstanceTestEmail,
+} from "@/lib/email/instance-test";
 import type { FeatureFlagKey } from "@/lib/feature-flags";
 import { FEATURE_FLAG_KEYS, featureFlagDefault } from "@/lib/feature-flags";
+import { rateLimiter } from "@/lib/utils/rate-limiter";
 import { adminProcedure, router, supporterProcedure } from "../../trpc";
 import { logAdminAction } from "./shared";
 
 export const adminFeaturesRouter = router({
+  // Instance features the panel adapts to (billing, marketing site). Booleans
+  // only; used by the sidebar, the command palette and Cloud-only widgets.
+  getCapabilities: supporterProcedure.query(() => adminCapabilities()),
+  // Settings → Instance: version and which services are configured.
+  getInstanceInfo: adminProcedure.query(() => adminInstanceInfo()),
+
+  getInstanceOperations: adminProcedure.query(async ({ ctx }) => {
+    const setting = await ctx.db.query.adminSettings.findFirst({
+      where: eq(adminSettings.id, UPDATE_CHECK_SETTING),
+      columns: { value: true },
+    });
+    return {
+      ...(await adminInstanceOperations(setting?.value ?? null)),
+      testMailAvailable: canSendInstanceTestEmail(ctx.session.user.email),
+    };
+  }),
+
+  setInstanceUpdateCheck: adminProcedure
+    .input(z.object({ enabled: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      if (updateCheckLocked()) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: await tr(
+            "adminSettings",
+            "instance.operations.updateLocked",
+          ),
+        });
+      }
+      const value = input.enabled ? "on" : "off";
+      const updatedBy = ctx.session.user.id;
+      const updatedAt = new Date();
+      await ctx.db
+        .insert(adminSettings)
+        .values({ id: UPDATE_CHECK_SETTING, value, updatedBy, updatedAt })
+        .onConflictDoUpdate({
+          target: adminSettings.id,
+          set: { value, updatedBy, updatedAt },
+        });
+      await logAdminAction(
+        ctx.db,
+        updatedBy,
+        "set_update_check",
+        null,
+        { enabled: input.enabled },
+        ctx.headers,
+      );
+      return { enabled: input.enabled };
+    }),
+
+  sendInstanceTestMail: adminProcedure.mutation(async ({ ctx }) => {
+    const { id, email } = ctx.session.user;
+    if (!canSendInstanceTestEmail(email)) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: await tr(
+          "adminSettings",
+          "instance.operations.mailUnavailable",
+        ),
+      });
+    }
+    const limit = await rateLimiter.check(
+      `instanceTestMail:${id}`,
+      "webhookTest",
+    );
+    if (!limit.allowed) {
+      throw new TRPCError({
+        code: "TOO_MANY_REQUESTS",
+        message: await tr(
+          "adminSettings",
+          "instance.operations.mailRateLimited",
+        ),
+      });
+    }
+    const sent = await sendInstanceTestEmail(email, ctx.headers).catch(
+      () => false,
+    );
+    if (!sent) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: await tr("adminSettings", "instance.operations.mailFailed"),
+      });
+    }
+    // No address in the details: the mail only ever goes to this admin.
+    await logAdminAction(
+      ctx.db,
+      id,
+      "send_instance_test_mail",
+      null,
+      null,
+      ctx.headers,
+    );
+    return { sent: true };
+  }),
+
   // ============================================
   // Feature Flags
   // Supporters can view, Admins can toggle

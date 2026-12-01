@@ -1,11 +1,12 @@
-import { and, count, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNotNull } from "drizzle-orm";
+import { emailProblemFilter } from "@/lib/admin/email-health";
 import { isBillingEnabled } from "@/lib/billing/billing-enabled";
 import { getAppUrl, monthlyListPriceForSubscription } from "@/lib/config";
 import { withCronLogging } from "@/lib/cron/log-cron-run";
 import { db } from "@/lib/db";
 import {
   adminSettings,
-  emailDeliveryLogs,
+  sentEmails,
   subscriptions,
   supportTickets,
   users,
@@ -96,15 +97,11 @@ export const GET = withCronLogging("admin-digest", async (_request) => {
           .innerJoin(users, eq(subscriptions.userId, users.id))
           .where(and(eq(subscriptions.status, "past_due"), realUsers, realOrgs))
       : Promise.resolve([{ count: 0 }]),
+    // sent_emails is the mail log that is written (email-health.ts).
     db
       .select({ count: count() })
-      .from(emailDeliveryLogs)
-      .where(
-        and(
-          inArray(emailDeliveryLogs.status, ["bounced", "failed"]),
-          gte(emailDeliveryLogs.sentAt, weekStart),
-        ),
-      ),
+      .from(sentEmails)
+      .where(and(emailProblemFilter, gte(sentEmails.sentAt, weekStart))),
     db
       .select({ count: count() })
       .from(webhookEvents)

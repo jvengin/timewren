@@ -47,6 +47,10 @@
       "label": "Tags",
       "description": "Organise time entries, projects and clients"
     },
+    "settings_activity-types": {
+      "label": "Activity types",
+      "description": "Fixed task types for time tracking across all clients"
+    },
     "enterprise_settings": {
       "label": "Enterprise settings",
       "description": "Working hours, absence, leave, payroll and sign-in"

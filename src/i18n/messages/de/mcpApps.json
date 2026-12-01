@@ -1,0 +1,48 @@
+{
+  "common": {
+    "loading": "Wird geladen…",
+    "waiting": "Warte auf das Ergebnis des Tools.",
+    "error": "Etwas ist schiefgelaufen: {message}",
+    "openInApp": "In {brand} öffnen",
+    "hours": "{hours} Std."
+  },
+  "timesheet": {
+    "title": "Woche {week}, {year}",
+    "range": "{start} bis {end}",
+    "previous": "Vorherige Woche",
+    "next": "Nächste Woche",
+    "total": "Gesamt",
+    "billable": "Abrechenbar",
+    "entries": "Einträge",
+    "empty": "Keine Einträge",
+    "internal": "Interne Zeit",
+    "billed": "Abgerechnet",
+    "billedLocked": "Abgerechnete Einträge sind gesperrt",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "hoursLabel": "Stunden",
+    "descriptionLabel": "Beschreibung",
+    "saving": "Wird gespeichert…",
+    "saved": "Gespeichert",
+    "invalidHours": "Gib eine Stundenzahl über 0 ein",
+    "truncated": "Diese Woche hat mehr Einträge, als die Ansicht lädt. Den Rest findest du in der App."
+  },
+  "klippekort": {
+    "title": "Stundenkontingente",
+    "empty": "Keine aktiven Stundenkontingente",
+    "attention": "Brauchen Aufmerksamkeit: {count}",
+    "remaining": "{remaining} von {total} Std. übrig",
+    "percent": "{percent} % übrig",
+    "expires": "Läuft ab am {date}",
+    "expired": "Abgelaufen",
+    "levelOk": "Guter Stand",
+    "levelLow": "Niedriger Stand",
+    "levelCritical": "Fast aufgebraucht",
+    "threshold": "Niedriger Stand heißt höchstens {percent} % übrig.",
+    "draftInvoice": "Rechnungsentwurf",
+    "draftInvoiceMessage": "Zeig mir eine Vorschau einer Rechnung für die nicht abgerechneten Stunden von {client} (dryRun), und erstelle nichts, bevor ich zugestimmt habe.",
+    "topUp": "Aufstocken in {brand}",
+    "requested": "An das Gespräch gesendet"
+  }
+}

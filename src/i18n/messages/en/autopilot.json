@@ -1,0 +1,93 @@
+{
+  "open": "Today's suggestions",
+  "title": "Today's suggestions",
+  "subtitleManual": "Review the suggestions from your calendar. Nothing is logged until you accept it.",
+  "subtitleAuto": "Suggestions with at least {threshold}% confidence are logged automatically. The rest wait for you.",
+  "subtitleAutoOlder": "Automatic logging only applies to today and yesterday. On older days a suggestion is logged only when you accept it.",
+  "close": "Close",
+  "date": "Date",
+  "useAI": "Improve uncertain suggestions with AI",
+  "history": {
+    "import": "Add browser history",
+    "help": "Prototype: choose BrowserHistory.json from Google Takeout. The file is read only in your browser and is not stored.",
+    "loaded": "{count, plural, one {# block} other {# blocks}} from {file}",
+    "remove": "Remove browser history",
+    "failed": "The file could not be read as browser history."
+  },
+  "aiUsed": "{model} suggested a project for {count, plural, one {# suggestion} other {# suggestions}}.",
+  "aiConsentRequired": "AI is not enabled for the organisation. An admin can allow it under Settings → AI.",
+  "loadFailed": "The suggestions could not be loaded. Try again shortly.",
+  "empty": {
+    "title": "No suggestions for this day",
+    "body": "Everything in the calendar is logged, or there are no events. Connect a calendar under Settings → Integrations to get suggestions."
+  },
+  "source": {
+    "calendar": "Calendar",
+    "browser": "Browser",
+    "desktop": "Computer"
+  },
+  "confidence": "{value}% confident",
+  "hours": "{hours, number} h",
+  "description": "Description",
+  "noProject": "No project (internal time)",
+  "accept": "Log time",
+  "dismiss": "Dismiss",
+  "reason": {
+    "linkedProject": "The event is linked to {name}.",
+    "matchingRule": "Your calendar rule “{pattern}” matches.",
+    "history": "You have logged this title on the project {count, plural, one {# time} other {# times}}.",
+    "similarHistory": "Looks like an earlier entry: “{description}”.",
+    "nameInTitle": "The title mentions {name}.",
+    "ai": "Suggested by {model} from the title.",
+    "loggedWithoutTime": "Time without a start time is already logged for this day and may cover this. Check before you accept.",
+    "overlapsLogged": "This time overlaps time you have already logged. Check before you accept.",
+    "noMatch": "No project matched. Pick one, or log it as internal time."
+  },
+  "toast": {
+    "accepted": "Time logged",
+    "dismissed": "Suggestion dismissed",
+    "undo": "Undo",
+    "failed": "That did not work. Try again.",
+    "autoApplied": "{count, plural, one {# confident suggestion was logged automatically} other {# confident suggestions were logged automatically}}"
+  },
+  "settings": {
+    "title": "Timesheet autopilot",
+    "subtitle": "Suggestions for the day's time from your calendar, with confidence and a reason.",
+    "enable": "Log confident suggestions automatically",
+    "threshold": "Minimum confidence: {value}%",
+    "thresholdHelp": "Only suggestions with a project or client and at least this confidence are logged, when you open Today's suggestions and every evening at 21:00 for meetings from today and yesterday that have ended, in all your organisations. Suggestions that overlap each other or time you have already logged are never logged automatically. An AI guess on its own reaches 75% at most.",
+    "save": "Save",
+    "saved": "Saved",
+    "saveFailed": "The setting could not be saved"
+  },
+  "org": {
+    "title": "AI for the organisation",
+    "subtitle": "Choose whether AI may be used on your data, and which model answers.",
+    "adminOnly": "Only owners and admins can change these settings.",
+    "consentLabel": "AI may process the organisation's data",
+    "consentHelp": "Calendar titles, tasks, emails and descriptions can be personal data. Without this choice nothing is sent to an AI model, not even with a personal key.",
+    "provider": "Provider",
+    "model": "Model",
+    "baseUrl": "Address (URL)",
+    "apiKey": "API key",
+    "apiKeySaved": "Saved (type to replace)",
+    "apiKeyNewTarget": "Enter the key for the new provider or address",
+    "apiKeyOptional": "Optional for a local server",
+    "privateUrlHint": "Local addresses (such as http://ollama:11434) need AI_ALLOW_PRIVATE_URLS=true on the server.",
+    "noProviderHelp": "Without a provider of its own, members' own keys or the server's AI are used.",
+    "systemOnlyHelp": "This server only uses its own model ({model}). The provider and keys here are not used, so nothing is sent to a cloud provider.",
+    "providers": {
+      "none": "None (use the member's or the server's)",
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "mistral": "Mistral (EU)",
+      "openai-compatible": "Local / OpenAI-compatible (Ollama)"
+    },
+    "test": "Test the connection",
+    "testOk": "The connection works ({model}, {ms} ms)",
+    "testFailed": "The connection does not work: {message}",
+    "save": "Save",
+    "saved": "AI settings saved",
+    "saveFailed": "The AI settings could not be saved"
+  }
+}

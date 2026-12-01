@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Nouvel onglet",
-    "enable": "Ouvrir TimeTrack dans les nouveaux onglets",
-    "enableHint": "Désactivé, vous obtenez une page simple avec un champ de recherche",
-    "enableHintChrome": "Désactivé, vous obtenez la page Nouvel onglet de Chrome, toujours dans sa version Google, même si votre moteur de recherche par défaut est un autre",
-    "widgetsHint": "Choisissez les widgets dans les paramètres du nouvel onglet",
-    "activeWidgets": "Widgets actifs : {count}"
+    "useAsNewTab": "Utiliser TimeTrack comme nouvel onglet",
+    "useAsNewTabHint": "Les nouveaux onglets affichent la vue d'ensemble. Le navigateur demande l'accès à vos onglets, et sa propre page s'affiche brièvement d'abord.",
+    "permissionDenied": "Sans accès à vos onglets, les nouveaux onglets ne peuvent pas afficher la vue d'ensemble."
   },
   "calendar": {
     "title": "Calendrier",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Objectif quotidien",
     "hours": "Objectif d'heures par jour",
-    "hoursHint": "Utilisé dans la barre de progression du jour, dans la fenêtre de l'extension et le nouvel onglet"
+    "hoursHint": "Utilisé dans la barre de progression du jour, dans la fenêtre de l'extension et la vue d'ensemble"
   },
   "reminder": {
     "title": "Rappel quotidien",

@@ -1,6 +1,7 @@
 import { isDemoMode, logDemoSuppressed } from "@/lib/demo/demo-mode";
 import { mailT } from "@/lib/email/locale";
 import { resolveOutgoingLocale } from "@/lib/email/request-locale";
+import { assertDiscordWebhookUrl } from "./discord-webhook-url";
 import type { NotificationType } from "./index";
 
 interface DiscordNotificationParams {
@@ -110,6 +111,8 @@ export async function sendDiscordNotification(
     embeds: [embed],
   };
 
+  // Rækker gemt før valideringen (#1378) kan pege andre steder hen.
+  assertDiscordWebhookUrl(webhookUrl);
   const response = await fetch(webhookUrl, {
     method: "POST",
     headers: {
@@ -234,6 +237,7 @@ export async function sendDailyDigestToDiscord(
   };
 
   if (isDemoMode()) return logDemoSuppressed("Discord");
+  assertDiscordWebhookUrl(webhookUrl);
   const response = await fetch(webhookUrl, {
     method: "POST",
     headers: {

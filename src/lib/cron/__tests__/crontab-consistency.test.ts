@@ -38,6 +38,21 @@ function intervalMinutes(expr: string): number {
 }
 
 describe("crontab i cron/entrypoint.sh", () => {
+  it("dokumenterer hver cron-rute med dens korrekte tidsplan og ansvar", () => {
+    const docs = readFileSync(resolve(root, "docs/cron-jobs.md"), "utf8");
+    const rows = [
+      ...docs.matchAll(
+        /^\| `\/api\/cron\/([\w-]+)` \| `([^`]+)` \| ([^|]+?) \| ([^|]+?) \|$/gm,
+      ),
+    ];
+    expect(rows.map(([, route]) => route).sort()).toEqual([...routes].sort());
+    for (const [, route, schedule, owner, purpose] of rows) {
+      expect(schedule, route).toBe(crontab.get(route));
+      expect(owner.trim(), route).not.toBe("");
+      expect(purpose.trim(), route).not.toBe("");
+    }
+  });
+
   it("planlægger hver cron-rute", () => {
     expect(routes.filter((r) => !crontab.has(r))).toEqual([]);
   });

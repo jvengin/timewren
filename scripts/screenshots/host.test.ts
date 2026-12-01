@@ -1,3 +1,6 @@
+import { execFile } from "node:child_process";
+import { createServer } from "node:http";
+import { promisify } from "node:util";
 import { NextRequest } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { middleware } from "../../src/middleware";
@@ -5,58 +8,121 @@ import { checkCloudResponses } from "./check-cloud";
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
 });
 
-it("checks the route responses using the Cloud Host header without following redirects", async () => {
-  const request = vi
-    .fn()
-    .mockImplementation(
-      async (url: URL) =>
-        new Response(
-          url.pathname === "/llms.txt" ? "# TimeTrack (timetrack.dk)" : null,
-          { status: url.pathname === "/llms.txt" ? 200 : 404 },
-        ),
+async function withCloudServer(
+  check: (base: string, requests: string[]) => Promise<void>,
+  override?: {
+    path: string;
+    status: number;
+    body?: string;
+    stall?: "headers" | "body";
+  },
+) {
+  const requests: string[] = [];
+  const server = createServer((request, response) => {
+    requests.push(`${request.headers.host}${request.url}`);
+    if (override && request.url === override.path) {
+      if (override.stall === "headers") return;
+      response.writeHead(override.status, { location: "/unexpected" });
+      if (override.stall === "body") {
+        response.write("partial response");
+        return;
+      }
+      response.end(override.body);
+    } else if (request.url === "/llms.txt") {
+      response.writeHead(200).end("# TimeTrack (timetrack.dk)");
+    } else {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "localhost", resolve);
+  });
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string")
+      throw new Error("No Cloud test server port");
+    await check(`http://localhost:${address.port}`, requests);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+
+it.each(["headers", "body"] as const)(
+  "times out when the local Cloud response stalls on %s",
+  async (stall) => {
+    await withCloudServer(
+      async (base, requests) => {
+        await expect(checkCloudResponses(base, 250)).rejects.toThrow(
+          "Cloud host timed out after 250 ms for /docs",
+        );
+        expect(requests).toEqual(["timetrack.dk/docs"]);
+      },
+      { path: "/docs", status: 404, stall },
     );
-  vi.stubGlobal("fetch", request);
-  await checkCloudResponses("http://127.0.0.1:12345");
-  for (const path of ["/docs", "/llms.txt", "/install.sh"]) {
-    expect(request).toHaveBeenCalledWith(
-      new URL(path, "http://127.0.0.1:12345"),
+  },
+  2000,
+);
+
+it("checks the local Cloud routes directly when Node enables an HTTP proxy", async () => {
+  await withCloudServer(async (base, requests) => {
+    const proxy = new URL(base);
+    proxy.hostname = "127.0.0.1";
+    await promisify(execFile)(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        'import { checkCloudResponses } from "./scripts/screenshots/check-cloud.ts"; await checkCloudResponses(process.argv[1]);',
+        base,
+      ],
       {
-        headers: { host: "timetrack.dk" },
-        redirect: "manual",
+        env: {
+          ...process.env,
+          NODE_USE_ENV_PROXY: "1",
+          HTTP_PROXY: proxy.href,
+          http_proxy: proxy.href,
+          NO_PROXY: "127.0.0.1",
+          no_proxy: "127.0.0.1",
+        },
+        timeout: 5000,
       },
     );
-  }
+    expect(requests).toEqual([
+      "timetrack.dk/docs",
+      "timetrack.dk/llms.txt",
+      "timetrack.dk/install.sh",
+    ]);
+  });
+});
+
+it("rejects Cloud redirects without requesting the destination", async () => {
+  await withCloudServer(
+    async (base, requests) => {
+      await expect(checkCloudResponses(base)).rejects.toThrow(
+        "Cloud host must return 404 for /docs, got 302",
+      );
+      expect(requests).toEqual(["timetrack.dk/docs"]);
+    },
+    { path: "/docs", status: 302 },
+  );
 });
 
 it.each(["/docs", "/llms.txt", "/install.sh"])(
   "rejects TimeWren content served directly at %s",
   async (path) => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockImplementation(
-        async (url: URL) =>
-          new Response(
-            url.pathname === path
-              ? "TimeWren"
-              : url.pathname === "/llms.txt"
-                ? "# TimeTrack (timetrack.dk)"
-                : null,
-            {
-              status:
-                url.pathname === path || url.pathname === "/llms.txt"
-                  ? 200
-                  : 404,
-            },
-          ),
-      ),
-    );
-    await expect(checkCloudResponses("http://127.0.0.1:12345")).rejects.toThrow(
-      path === "/llms.txt"
-        ? "Unexpected Cloud content for /llms.txt"
-        : `Cloud host must return 404 for ${path}, got 200`,
+    await withCloudServer(
+      async (base) => {
+        await expect(checkCloudResponses(base)).rejects.toThrow(
+          path === "/llms.txt"
+            ? "Unexpected Cloud content for /llms.txt"
+            : `Cloud host must return 404 for ${path}, got 200`,
+        );
+      },
+      { path, status: 200, body: "TimeWren" },
     );
   },
 );

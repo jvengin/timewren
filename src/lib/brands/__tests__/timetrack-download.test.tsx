@@ -125,6 +125,24 @@ describe("timetrack.dk/download", () => {
     expect(html).not.toContain("play.google.com");
   });
 
+  it("TimeTrack har ingen APK-knap", async () => {
+    const html = await render(UA.android);
+    expect(html).not.toContain(".apk");
+    expect(html).not.toContain("Download APK");
+  });
+
+  it("selvhostet TimeWren: tilbyder APK'en og nævner, at appen kan forbinde til serveren", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_BRAND", "timewren");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://tid.example.org");
+    const html = await render(UA.android);
+    expect(html).toContain("Download APK til Android");
+    expect(html).toContain("timewren-android-v");
+    expect(html).toContain(".apk");
+    expect(html).toContain("kan forbinde til denne server");
+    expect(html).not.toContain("play.google.com");
+  });
+
   it("JSON-LD nævner alle platforme", async () => {
     const html = await render(UA.windows);
     const ld = JSON.parse(

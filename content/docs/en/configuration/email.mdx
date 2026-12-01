@@ -68,6 +68,8 @@ Running without mail and without verification means anyone who can reach the ins
 
 ## Testing that mail works
 
+Once SMTP or Resend is configured, open Admin → Settings → Instance and choose **Send test mail**. The message goes to the email address of the administrator who is signed in.
+
 Restart the app after changing `.env` (`docker compose up -d`), then trigger a mail, for example by inviting a user or signing up a second account. Watch the log:
 
 ```bash

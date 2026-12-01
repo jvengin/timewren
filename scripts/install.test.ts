@@ -102,7 +102,9 @@ function run(args: string[] = []) {
     cwd: dir,
     env: scriptEnv(),
     encoding: "utf8",
-    timeout: 30_000,
+    // Under CI load one run has taken over 30 s; the script itself only
+    // waits on the fake docker, so a kill here is load, not a failure.
+    timeout: 90_000,
   });
 }
 
@@ -178,7 +180,7 @@ describe("scripts/install.sh", () => {
     const calls = readFileSync(log, "utf8");
     expect(calls.match(/compose up -d --build/g)).toHaveLength(2);
     expect(calls).not.toContain("compose pull");
-  });
+  }, 200_000);
 
   it("runs from piped stdin without a checkout and pins the latest release", () => {
     fakeDownloads();

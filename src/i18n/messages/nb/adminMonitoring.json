@@ -81,9 +81,7 @@
   "cron": {
     "title": "Cron-jobber",
     "refresh": "Oppdater",
-    "never": "Aldri",
     "badge": {
-      "neverRun": "Aldri kjørt",
       "silent": "Stille",
       "error": "Feil",
       "partial": "Delvis",

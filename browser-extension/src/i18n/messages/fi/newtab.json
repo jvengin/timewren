@@ -46,11 +46,8 @@
     }
   },
   "settingsDialog": {
-    "title": "Uuden välilehden asetukset",
+    "title": "Yleiskatsauksen asetukset",
     "close": "Sulje asetukset",
-    "enable": "Käytä TimeTrackia uudessa välilehdessä",
-    "enableHint": "Korvaa selaimen uusi välilehti TimeTrackilla. Kun tämä on pois päältä, saat yksinkertaisen sivun, jossa on hakukenttä",
-    "enableHintChrome": "Korvaa selaimen uusi välilehti TimeTrackilla. Kun tämä on pois päältä, saat Chromen oman uuden välilehden, aina sen Google-versiona, vaikka oletushakukoneesi olisi jokin muu",
     "appearance": "Ulkoasu",
     "theme": "Teema",
     "themeHint": "Laajennuksen väriteema",
@@ -62,7 +59,7 @@
     "moveUpNamed": "Siirrä {name} ylös",
     "moveDown": "Siirrä alas",
     "moveDownNamed": "Siirrä {name} alas",
-    "tip": "<b>Vinkki:</b> Siirrä widgetejä vetämällä niitä suoraan uuden välilehden sivulla tai käytä tässä olevia nuolia. Jos widgetejä ei ole valittu, oletuksena näytetään kello, ajastin ja pikakirjaus.",
+    "tip": "<b>Vinkki:</b> Siirrä widgetejä vetämällä niitä suoraan yleiskatsauksessa tai käytä tässä olevia nuolia. Jos widgetejä ei ole valittu, oletuksena näytetään kello, ajastin ja pikakirjaus.",
     "saveClose": "Tallenna ja sulje"
   },
   "recent": {
@@ -96,10 +93,5 @@
     "chartLabel": "Viikon aikayleiskatsaus",
     "workHours": "{day}: työtunnit",
     "dayHours": "{day}: {hours}"
-  },
-  "search": {
-    "label": "Hae verkosta",
-    "submit": "Hae",
-    "error": "Hakua ei voitu aloittaa. Kirjoita osoiteriville."
   }
 }

@@ -41,11 +41,9 @@
   },
   "newTab": {
     "title": "Nowa karta",
-    "enable": "Otwieraj TimeTrack w nowych kartach",
-    "enableHint": "Po wyłączeniu zobaczysz prostą stronę z polem wyszukiwania",
-    "enableHintChrome": "Po wyłączeniu zobaczysz stronę nowej karty Chrome, zawsze w wersji Google, nawet jeśli Twoja domyślna wyszukiwarka jest inna",
-    "widgetsHint": "Widżety wybierzesz w ustawieniach na nowej karcie",
-    "activeWidgets": "Aktywne widżety: {count}"
+    "useAsNewTab": "Używaj TimeTrack jako nowej karty",
+    "useAsNewTabHint": "Nowe karty pokazują przegląd. Przeglądarka poprosi o dostęp do kart, a najpierw przez chwilę zobaczysz jej własną stronę.",
+    "permissionDenied": "Bez dostępu do kart nowe karty nie mogą pokazywać przeglądu."
   },
   "calendar": {
     "title": "Kalendarz",
@@ -57,7 +55,7 @@
   "goal": {
     "title": "Cel dzienny",
     "hours": "Dzienny cel godzin",
-    "hoursHint": "Używany w dziennym pasku postępu w oknie rozszerzenia i na nowej karcie"
+    "hoursHint": "Używany w dziennym pasku postępu w oknie rozszerzenia i w przeglądzie"
   },
   "reminder": {
     "title": "Codzienne przypomnienie",

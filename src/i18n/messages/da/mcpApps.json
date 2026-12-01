@@ -1,0 +1,48 @@
+{
+  "common": {
+    "loading": "Henter data…",
+    "waiting": "Venter på værktøjets resultat.",
+    "error": "Noget gik galt: {message}",
+    "openInApp": "Åbn i {brand}",
+    "hours": "{hours} t"
+  },
+  "timesheet": {
+    "title": "Uge {week}, {year}",
+    "range": "{start} til {end}",
+    "previous": "Forrige uge",
+    "next": "Næste uge",
+    "total": "I alt",
+    "billable": "Fakturerbart",
+    "entries": "Registreringer",
+    "empty": "Ingen registreringer",
+    "internal": "Intern tid",
+    "billed": "Faktureret",
+    "billedLocked": "Fakturerede registreringer er låst",
+    "edit": "Ret",
+    "save": "Gem",
+    "cancel": "Annuller",
+    "hoursLabel": "Timer",
+    "descriptionLabel": "Beskrivelse",
+    "saving": "Gemmer…",
+    "saved": "Gemt",
+    "invalidHours": "Angiv et antal timer over 0",
+    "truncated": "Ugen har flere registreringer, end visningen henter. Se resten i appen."
+  },
+  "klippekort": {
+    "title": "Klippekort",
+    "empty": "Ingen aktive klippekort",
+    "attention": "Kræver opmærksomhed: {count}",
+    "remaining": "{remaining} af {total} t tilbage",
+    "percent": "{percent} % tilbage",
+    "expires": "Udløber {date}",
+    "expired": "Udløbet",
+    "levelOk": "God saldo",
+    "levelLow": "Lav saldo",
+    "levelCritical": "Næsten brugt",
+    "threshold": "Lav saldo betyder højst {percent} % tilbage.",
+    "draftInvoice": "Lav fakturakladde",
+    "draftInvoiceMessage": "Vis mig en forhåndsvisning af en faktura for de ufakturerede timer hos {client} (dryRun), og opret intet, før jeg har godkendt den.",
+    "topUp": "Fyld op i {brand}",
+    "requested": "Sendt til samtalen"
+  }
+}

@@ -1,109 +1,15 @@
 "use client";
 
-import {
-  Activity,
-  ArrowLeft,
-  BarChart3,
-  Beaker,
-  ChevronLeft,
-  ChevronRight,
-  Laptop,
-  LayoutDashboard,
-  Mail,
-  MailQuestion,
-  Map as MapIcon,
-  MessageSquare,
-  MessageSquareHeart,
-  MessageSquarePlus,
-  Monitor,
-  Settings,
-  Shield,
-  ShieldAlert,
-  TrendingUp,
-  Users,
-  Wallet,
-  Webhook,
-} from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useBrand } from "@/components/BrandContext";
+import { visibleNav } from "@/lib/admin/nav";
 import { trpc } from "@/providers/trpc-provider";
-
-interface NavItem {
-  href: string;
-  labelKey: string;
-  icon: React.ElementType;
-}
-
-interface NavSection {
-  headingKey: string;
-  items: NavItem[];
-}
-
-const navSections: NavSection[] = [
-  {
-    headingKey: "sections.insights",
-    items: [
-      { href: "/admin", labelKey: "nav.dashboard", icon: LayoutDashboard },
-      { href: "/admin/users", labelKey: "nav.users", icon: Users },
-      { href: "/admin/prospects", labelKey: "nav.prospects", icon: Beaker },
-      { href: "/admin/support", labelKey: "nav.support", icon: MessageSquare },
-      { href: "/admin/finance", labelKey: "nav.finance", icon: Wallet },
-    ],
-  },
-  {
-    headingKey: "sections.growth",
-    items: [
-      { href: "/admin/growth", labelKey: "nav.growth", icon: TrendingUp },
-      { href: "/admin/analytics", labelKey: "nav.analytics", icon: BarChart3 },
-      { href: "/admin/broadcasts", labelKey: "nav.broadcasts", icon: Mail },
-    ],
-  },
-  {
-    headingKey: "sections.operations",
-    items: [
-      { href: "/admin/monitoring", labelKey: "nav.monitoring", icon: Monitor },
-      {
-        href: "/admin/stabilitet",
-        labelKey: "nav.stability",
-        icon: ShieldAlert,
-      },
-      { href: "/admin/desktop", labelKey: "nav.desktop", icon: Laptop },
-      { href: "/admin/webhooks", labelKey: "nav.webhooks", icon: Webhook },
-      {
-        href: "/admin/email-forwarding",
-        labelKey: "nav.emailForwarding",
-        icon: MailQuestion,
-      },
-    ],
-  },
-  {
-    headingKey: "sections.compliance",
-    items: [
-      { href: "/admin/compliance", labelKey: "nav.compliance", icon: Shield },
-    ],
-  },
-  {
-    headingKey: "sections.system",
-    items: [
-      {
-        href: "/admin/feedback",
-        labelKey: "nav.userFeedback",
-        icon: MessageSquarePlus,
-      },
-      {
-        href: "/admin/help-feedback",
-        labelKey: "nav.helpFeedback",
-        icon: MessageSquareHeart,
-      },
-      { href: "/admin/roadmap", labelKey: "nav.roadmap", icon: MapIcon },
-      { href: "/admin/activity", labelKey: "nav.activity", icon: Activity },
-      { href: "/admin/settings", labelKey: "nav.settings", icon: Settings },
-    ],
-  },
-];
+import { useAdminContext } from "./AdminContext";
+import { ADMIN_NAV_ICONS } from "./admin-nav-icons";
 
 interface AdminSidebarProps {
   userName: string;
@@ -121,6 +27,8 @@ export function AdminSidebar({
   const t = useTranslations("adminShell");
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const { role, capabilities } = useAdminContext();
+  const navSections = visibleNav(role, capabilities);
 
   const { data: supportCounts } = trpc.admin.counts.useQuery(undefined, {
     refetchInterval: 60000,
@@ -179,6 +87,7 @@ export function AdminSidebar({
               {section.items.map((item) => {
                 const active = isActive(item.href);
                 const badge = getBadge(item.href);
+                const Icon = ADMIN_NAV_ICONS[item.icon];
                 return (
                   <Link
                     key={item.href}
@@ -190,7 +99,7 @@ export function AdminSidebar({
                         : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                     } ${collapsed ? "justify-center px-2" : ""}`}
                   >
-                    <item.icon
+                    <Icon
                       className={`h-4.5 w-4.5 shrink-0 ${active ? "text-brand-600" : "text-gray-400"}`}
                     />
                     {!collapsed && (

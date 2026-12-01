@@ -4,6 +4,8 @@
   "noInternet": "Ingen internetforbindelse",
   "openApp": "Åbn TimeTrack",
   "openAppNewTab": "Åbn TimeTrack i en ny fane",
+  "dashboard": "Oversigt",
+  "openDashboardNewTab": "Åbn oversigten i en ny fane",
   "settings": "Indstillinger",
   "logout": "Log ud",
   "logoutConfirm": "Log ud af TimeTrack?",

@@ -22,6 +22,7 @@ import {
   Plus,
   Ticket,
   Trash2,
+  Wand2,
   Wrench,
   X,
 } from "lucide-react";
@@ -31,6 +32,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import {
+  ActivityBadge,
+  useActivityPicker,
+} from "@/components/activity-types/ActivityTypeSelect";
 import { PageHeader } from "@/components/dashboard-nav";
 import { PomodoroTimer, TimerWidget } from "@/components/timer";
 import { Button, ClientSearchCombobox, ConfirmDialog } from "@/components/ui";
@@ -68,6 +73,11 @@ const TimeEntryEditModal = dynamic(() =>
 const AITimeSuggestions = dynamic(() =>
   import("@/components/time/AITimeSuggestions").then(
     (m) => m.AITimeSuggestions,
+  ),
+);
+const DayReviewDrawer = dynamic(() =>
+  import("@/components/autopilot/DayReviewDrawer").then(
+    (m) => m.DayReviewDrawer,
   ),
 );
 const ProductivityInsights = dynamic(() =>
@@ -120,6 +130,7 @@ type GroupableEntry = {
   tags?: { id: string; name: string; color: string | null }[] | null;
   task?: { id: string; title: string } | null;
   taskId?: string | null;
+  activityType?: { id: string; name: string; color: string } | null;
 };
 
 interface GroupLabels {
@@ -128,6 +139,7 @@ interface GroupLabels {
   noProject: string;
   noTags: string;
   noTask: string;
+  noActivity: string;
   today: string;
   yesterday: string;
   locale: string;
@@ -280,6 +292,30 @@ function groupEntries<T extends GroupableEntry>(
     return Array.from(map.values()).sort((a, b) => b.totalHours - a.totalHours);
   }
 
+  if (groupBy === "activity") {
+    // Aktivitetstype (#1418): fx bogføring på tværs af alle kunder
+    const map = new Map<string, GroupedEntriesResult<T>>();
+    for (const e of entries) {
+      const key = e.activityType?.id ?? "none";
+      let group = map.get(key);
+      if (!group) {
+        group = {
+          groupKey: key,
+          groupLabel: e.activityType?.name ?? labels.noActivity,
+          groupColor: e.activityType?.color ?? null,
+          totalHours: 0,
+          entryCount: 0,
+          entries: [],
+        };
+        map.set(key, group);
+      }
+      group.entries.push(e);
+      group.entryCount++;
+      group.totalHours += Number.parseFloat(e.hours || "0");
+    }
+    return Array.from(map.values()).sort((a, b) => b.totalHours - a.totalHours);
+  }
+
   if (groupBy === "task") {
     const map = new Map<string, GroupedEntriesResult<T>>();
     for (const e of entries) {
@@ -348,6 +384,7 @@ function InlineHoursEdit({
   clientId?: string | null;
   onSuccess: () => void;
 }) {
+  "use memo";
   const t = useTranslations("time");
   const [isEditing, setIsEditing] = useState(false);
   const [showRatePreview, setShowRatePreview] = useState(false);
@@ -504,6 +541,7 @@ function InlineDescriptionEdit({
   initialDescription: string;
   onSuccess: () => void;
 }) {
+  "use memo";
   const t = useTranslations("time");
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(initialDescription);
@@ -598,8 +636,10 @@ function InlineDescriptionEdit({
 }
 
 export default function TimePage() {
+  "use memo";
   const t = useTranslations("time");
   const tc = useTranslations("common");
+  const tActivity = useTranslations("activityTypes");
   const locale = useLocale();
   const groupLabels: GroupLabels = {
     all: t("group.all"),
@@ -607,6 +647,7 @@ export default function TimePage() {
     noProject: t("group.noProject"),
     noTags: t("group.noTags"),
     noTask: t("group.noTask"),
+    noActivity: tActivity("none"),
     today: t("group.today"),
     yesterday: t("group.yesterday"),
     locale,
@@ -656,7 +697,8 @@ export default function TimePage() {
     searchParams.get("project") ||
     searchParams.get("client") ||
     searchParams.get("billed") ||
-    searchParams.get("billable")
+    searchParams.get("billable") ||
+    searchParams.get("activity")
   );
   const savedDefaultFilters = useTimeListPreferences((s) => s.defaultFilters);
   const setSavedDefaultFilters = useTimeListPreferences(
@@ -686,8 +728,16 @@ export default function TimePage() {
       "",
   );
   const [filterMemberId, setFilterMemberId] = useState("");
+  // Aktivitet (#1418): "" = alle, "none" = uden aktivitet, ellers type-id
+  const [filterActivityId, setFilterActivityId] = useState<string>(
+    searchParams.get("activity") || "",
+  );
+  const activityPicker = useActivityPicker();
   const [showTeamTime, setShowTeamTime] = useState(reportScope);
   const [showImportModal, setShowImportModal] = useState(false);
+  // Tidsseddel-autopilot (#1355): dagens forslag fra kalenderen
+  const [showDayReview, setShowDayReview] = useState(false);
+  const ta = useTranslations("autopilot");
   const [templateEntry, setTemplateEntry] = useState<{
     description: string;
     projectId: string | null;
@@ -721,6 +771,7 @@ export default function TimePage() {
   const debouncedClient = useDebounce(filterClientId, 300);
   const debouncedBilled = useDebounce(filterBilledStatus, 300);
   const debouncedBillable = useDebounce(filterBillableStatus, 300);
+  const debouncedActivity = useDebounce(filterActivityId, 300);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -734,6 +785,7 @@ export default function TimePage() {
     if (debouncedClient) params.set("client", debouncedClient);
     if (debouncedBilled) params.set("billed", debouncedBilled);
     if (debouncedBillable) params.set("billable", debouncedBillable);
+    if (debouncedActivity) params.set("activity", debouncedActivity);
     if (viewMode !== "list") params.set("view", viewMode);
     const paramStr = params.toString();
     const newUrl = paramStr ? `/dashboard/time?${paramStr}` : "/dashboard/time";
@@ -745,6 +797,7 @@ export default function TimePage() {
     debouncedClient,
     debouncedBilled,
     debouncedBillable,
+    debouncedActivity,
     startDate,
     endDate,
     viewMode,
@@ -797,6 +850,13 @@ export default function TimePage() {
           : undefined,
     onlyOwn: !showTeamTime,
     memberId: showTeamTime ? filterMemberId || undefined : undefined,
+    activityTypeId:
+      filterActivityId === "none" ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        filterActivityId,
+      )
+        ? filterActivityId
+        : undefined,
     limit: PAGE_SIZE,
     cursor,
   });
@@ -1072,6 +1132,7 @@ export default function TimePage() {
     projectId?: string | null;
     clientId?: string | null;
     description: string | null;
+    activityTypeId?: string | null;
   }) => {
     const hours = parseFloat(entry.hours || "0");
     continueEntry({
@@ -1080,6 +1141,7 @@ export default function TimePage() {
       clientId: entry.clientId || undefined,
       description: entry.description || "",
       hours,
+      activityTypeId: entry.activityTypeId ?? null,
     });
     toast.success(
       t("page.resumed", {
@@ -1129,6 +1191,13 @@ export default function TimePage() {
         helpTopicId="time-tracking"
         actions={
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <Button
+              variant="outline"
+              onClick={() => setShowDayReview(true)}
+              leftIcon={<Wand2 className="h-4 w-4 sm:h-5 sm:w-5" />}
+            >
+              {ta("open")}
+            </Button>
             <Button
               variant="outline"
               onClick={() => setShowImportModal(true)}
@@ -1398,7 +1467,8 @@ export default function TimePage() {
                     {(filterProjectId ||
                       filterClientId ||
                       filterBilledStatus ||
-                      filterBillableStatus) && (
+                      filterBillableStatus ||
+                      filterActivityId) && (
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-tt-gran text-xs text-tt-paa-gran">
                         {
                           [
@@ -1406,6 +1476,7 @@ export default function TimePage() {
                             filterClientId,
                             filterBilledStatus,
                             filterBillableStatus,
+                            filterActivityId,
                           ].filter(Boolean).length
                         }
                       </span>
@@ -1510,6 +1581,33 @@ export default function TimePage() {
                     </select>
                   </div>
 
+                  {/* Aktivitet (#1418) — når org'en har aktivitetstyper */}
+                  {((activityPicker && activityPicker.types.length > 0) ||
+                    filterActivityId) && (
+                    <div className="w-full sm:w-auto sm:min-w-40">
+                      <label
+                        htmlFor="time-filter-activity"
+                        className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400"
+                      >
+                        {tActivity("label")}
+                      </label>
+                      <select
+                        id="time-filter-activity"
+                        value={filterActivityId}
+                        onChange={(e) => setFilterActivityId(e.target.value)}
+                        className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-1.5 text-sm text-gray-900 dark:text-white focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500/20"
+                      >
+                        <option value="">{tActivity("filterAll")}</option>
+                        <option value="none">{tActivity("filterNone")}</option>
+                        {activityPicker?.types.map((type) => (
+                          <option key={type.id} value={type.id}>
+                            {type.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   {/* Team-scope: vis kun egne (standard) eller hele teamet */}
                   {orgMembers && orgMembers.length > 1 && (
                     <div className="w-full sm:w-auto">
@@ -1573,6 +1671,7 @@ export default function TimePage() {
                     filterClientId ||
                     filterBilledStatus ||
                     filterBillableStatus ||
+                    filterActivityId ||
                     filterMemberId ||
                     showTeamTime) && (
                     <button
@@ -1582,6 +1681,7 @@ export default function TimePage() {
                         setFilterClientId("");
                         setFilterBilledStatus("");
                         setFilterBillableStatus("");
+                        setFilterActivityId("");
                         setFilterMemberId("");
                         setShowTeamTime(false);
                       }}
@@ -1689,6 +1789,12 @@ export default function TimePage() {
                   <option value="project">{t("page.groupByProject")}</option>
                   <option value="tag">{t("page.groupByTag")}</option>
                   <option value="task">{t("page.groupByTask")}</option>
+                  {((activityPicker && activityPicker.types.length > 0) ||
+                    groupBy === "activity") && (
+                    <option value="activity">
+                      {t("page.groupByActivity")}
+                    </option>
+                  )}
                   <option value="none">{t("page.groupNone")}</option>
                 </select>
               </div>
@@ -2023,6 +2129,12 @@ export default function TimePage() {
                                   )}
                                 </span>
                               )}
+                              {entry.activityType && (
+                                <ActivityBadge
+                                  name={entry.activityType.name}
+                                  color={entry.activityType.color}
+                                />
+                              )}
                               {entry.isBilled && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-green-100 dark:bg-green-900/30 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-300">
                                   <Check className="h-3 w-3" />
@@ -2268,6 +2380,16 @@ export default function TimePage() {
           isOpen={!!editingEntryId}
           onClose={() => setEditingEntryId(null)}
           onSuccess={() => refetchEntries()}
+        />
+      )}
+
+      {showDayReview && (
+        <DayReviewDrawer
+          isOpen={showDayReview}
+          onClose={() => {
+            setShowDayReview(false);
+            refetchEntries();
+          }}
         />
       )}
 

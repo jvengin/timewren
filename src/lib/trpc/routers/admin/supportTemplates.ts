@@ -91,6 +91,11 @@ export const adminSupportTemplatesRouter = router({
       ) {
         throw new Error("Du kan kun redigere dine egne skabeloner");
       }
+      // Same rule as createTemplate: only admins may make a template a system
+      // template (a supporter could otherwise promote their personal one).
+      if (patch.scope === "system" && ctx.userRole !== "admin") {
+        throw new Error("Kun admins kan oprette system-skabeloner");
+      }
 
       const variables = patch.body ? extractVariables(patch.body) : undefined;
 

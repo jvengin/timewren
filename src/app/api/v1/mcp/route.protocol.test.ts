@@ -85,7 +85,7 @@ describe("MCP-endpointet over HTTP", () => {
       inputSchema: { type: string; properties?: Record<string, unknown> };
     }[];
     expect(tools.map((t) => t.name)).toContain("whoami");
-    expect(tools).toHaveLength(12);
+    expect(tools).toHaveLength(15);
     for (const t of tools) expect(t.inputSchema.type).toBe("object");
     const listClients = tools.find((t) => t.name === "list_clients");
     expect(Object.keys(listClients?.inputSchema.properties ?? {})).toEqual(

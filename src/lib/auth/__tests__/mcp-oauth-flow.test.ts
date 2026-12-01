@@ -9,7 +9,23 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 
-const state = vi.hoisted(() => ({ apiKeyFindFirst: vi.fn() }));
+const state = vi.hoisted(() => ({
+  apiKeyFindFirst: vi.fn(),
+  // Kontoadgangen for tk_live_-nøgler (account-gate.ts); null = adgang.
+  accountDenial: null as null | {
+    status: 402 | 403;
+    code: "SUBSCRIPTION_REQUIRED" | "MODULE_DISABLED";
+    message: string;
+  },
+}));
+
+vi.mock("@/lib/api/account-gate", () => ({
+  // Som den rigtige: abonnementet afvises kun for skrivninger.
+  checkApiAccountAccess: async ({ access }: { access: string }) =>
+    state.accountDenial?.code === "SUBSCRIPTION_REQUIRED" && access === "read"
+      ? null
+      : state.accountDenial,
+}));
 
 vi.mock("@/lib/db", () => ({
   db: {
@@ -24,6 +40,7 @@ const caller = vi.hoisted(() => ({
       clients: [{ id: "c1", name: "Bageriet" }],
       total: 1,
     }),
+    create: async () => ({ id: "c2", name: "Ny" }),
   },
 }));
 vi.mock("@/lib/trpc/routers/index", () => ({
@@ -577,6 +594,67 @@ describe("tk_live_-nøgler virker uændret", () => {
       organizationId: "org-1",
       scopes: ["clients:read"],
     });
+  });
+
+  it("udløbet abonnement: læse-værktøjer virker, skrive-værktøjer afvises", async () => {
+    state.apiKeyFindFirst.mockResolvedValue({
+      id: "key-1",
+      userId: "user-1",
+      organizationId: "org-1",
+      scopes: ["*"],
+      isRevoked: false,
+      expiresAt: null,
+      lastUsedAt: new Date(),
+    });
+    state.accountDenial = {
+      status: 402,
+      code: "SUBSCRIPTION_REQUIRED",
+      message: "Your subscription has expired.",
+    };
+    try {
+      const read = await mcp("tools/call", "tk_live_abc", {
+        name: "list_clients",
+        arguments: {},
+      });
+      expect(read.status).toBe(200);
+      expect(read.body.result.isError).toBeFalsy();
+
+      const write = await mcp("tools/call", "tk_live_abc", {
+        name: "create_client",
+        arguments: { name: "Ny" },
+      });
+      expect(write.status).toBe(200);
+      expect(write.body.result.isError).toBe(true);
+      expect(write.body.result.content[0].text).toContain(
+        "Subscription required",
+      );
+    } finally {
+      state.accountDenial = null;
+    }
+  });
+
+  it("Public API-modulet slået fra: hele kaldet afvises med 403", async () => {
+    state.apiKeyFindFirst.mockResolvedValue({
+      id: "key-1",
+      userId: "user-1",
+      organizationId: "org-1",
+      scopes: ["*"],
+      isRevoked: false,
+      expiresAt: null,
+      lastUsedAt: new Date(),
+    });
+    state.accountDenial = {
+      status: 403,
+      code: "MODULE_DISABLED",
+      message: "Modulet er slået fra.",
+    };
+    try {
+      const res = await mcp("tools/list", "tk_live_abc");
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe("forbidden");
+    } finally {
+      state.accountDenial = null;
+    }
   });
 
   it("en tilbagekaldt nøgle afvises med 401", async () => {

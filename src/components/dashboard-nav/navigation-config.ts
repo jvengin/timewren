@@ -619,6 +619,7 @@ export const settingsSubItems = [
   { name: "API", href: "/dashboard/settings/api" },
   { name: "Import og eksport", href: "/dashboard/settings/data" },
   { name: "Tags", href: "/dashboard/settings/tags" },
+  { name: "Aktivitetstyper", href: "/dashboard/settings/activity-types" },
   { name: "Abonnement", href: "/dashboard/settings/subscription" },
   { name: "GDPR & Databeskyttelse", href: "/dashboard/settings/gdpr" },
   { name: "Moduler", href: "/dashboard/settings/modules" },
@@ -923,6 +924,12 @@ export const settingsNavGroups: SettingsNavGroup[] = [
         href: "/dashboard/settings/tags",
         description: "Organisér tidsregistreringer, projekter og kunder",
         keywords: ["tag", "label", "mærke", "kategori", "farve"],
+      },
+      {
+        label: "Aktivitetstyper",
+        href: "/dashboard/settings/activity-types",
+        description: "Faste opgavetyper til tidsregistrering på alle kunder",
+        keywords: ["aktivitet", "opgavetype", "bogføring", "kategori"],
       },
       {
         label: "Enterprise-indstillinger",
@@ -1233,6 +1240,7 @@ export const routeLabels: Record<string, string> = {
   data: "Import og eksport",
   import: "Import",
   tags: "Tags",
+  "activity-types": "Aktivitetstyper",
   subscription: "Abonnement",
   gdpr: "GDPR & databeskyttelse",
   modules: "Moduler",

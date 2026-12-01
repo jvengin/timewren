@@ -39,6 +39,7 @@ type TimerState = {
   clientId: string | null;
   sessionId: string | null;
   version: number;
+  lastSyncedAt: string | null;
 };
 
 type Entry = {
@@ -101,6 +102,32 @@ async function entriesFor(
     pagination: { total: number };
   };
   return { entries: body.data, total: body.pagination.total };
+}
+
+// Prod-kørslen (hver time) og manuelle kørsler mod beta bruger SAMME konto og
+// database. Overlapper to kørsler, rydder den ene den andens timer og
+// posteringer væk, og begge fejler (29/11-2026: beta-kørsel kl. 06:46 UTC
+// mod prod-kørslen kl. 06:45). Vent derfor, til kontoens timer har været
+// stille i QUIET_MS: en kørsel synkroniserer højst ~45 s fra hinanden
+// (B's gem → A's reload-tjek → Fortsæt).
+const QUIET_MS = 75_000;
+const QUIET_MAX_WAIT_MS = 3 * 60_000;
+
+async function waitForQuietAccount() {
+  const until = Date.now() + QUIET_MAX_WAIT_MS;
+  for (;;) {
+    const st = await timerState();
+    const last = st.lastSyncedAt ? Date.parse(st.lastSyncedAt) : 0;
+    const quietFor = Date.now() - last;
+    if (!st.isRunning && quietFor >= QUIET_MS) return;
+    if (Date.now() >= until) {
+      console.warn(
+        `::warning::Kontoen er stadig i brug (kører: ${st.isRunning}, sidste sync for ${Math.round(quietFor / 1000)} s siden); fortsætter alligevel`,
+      );
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 10_000));
+  }
 }
 
 async function cleanup(clientId: string) {
@@ -248,6 +275,8 @@ test("timer startet på enhed A ses, stoppes og gemmes én gang fra enhed B", as
   if (!clientId)
     throw new Error(`Kunden "${CLIENT_NAME}" findes ikke på kontoen`);
 
+  // En anden kørsel på samme konto (prod/beta) må ikke ryddes væk midt i
+  await waitForQuietAccount();
   // Rester fra en tidligere, afbrudt kørsel
   await cleanup(clientId);
 

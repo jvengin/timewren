@@ -2,7 +2,8 @@
 
 import { Clock, History, Plus, Save, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 interface MobileActionsSheetProps {
   isOpen: boolean;
@@ -18,6 +19,8 @@ interface MobileActionsSheetProps {
   canSave: boolean;
   projectName?: string;
   clientName?: string;
+  /** Timerens aktivitetsvælger (#1418); tegner intet uden aktivitetstyper */
+  activitySlot?: ReactNode;
 }
 
 export function MobileActionsSheet({
@@ -34,28 +37,32 @@ export function MobileActionsSheet({
   canSave,
   projectName,
   clientName,
+  activitySlot,
 }: MobileActionsSheetProps) {
   const t = useTranslations("timer");
   const sheetRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Keyboard handling
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    },
-    [onClose],
-  );
+  // Keyboard handling. onClose kommer ofte inline fra en forælder, der tegnes
+  // hvert sekund (timeren); via en ref forbliver handleren stabil, så
+  // fokus-effekten nedenfor kun kører ved åbning og lukning.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      // Håndteret her: genveje (fx Escape = annullér timer) skal ikke også reagere
+      e.preventDefault();
+      onCloseRef.current();
+    }
+  }, []);
 
   // Focus trap
   const handleTabKey = useCallback((e: KeyboardEvent) => {
     if (e.key !== "Tab" || !sheetRef.current) return;
 
     const focusableElements = sheetRef.current.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
     );
 
     if (focusableElements.length === 0) return;
@@ -74,25 +81,26 @@ export function MobileActionsSheet({
 
   // Setup focus management
   useEffect(() => {
-    if (isOpen) {
-      previousActiveElement.current = document.activeElement as HTMLElement;
-      document.addEventListener("keydown", handleKeyDown);
-      document.addEventListener("keydown", handleTabKey);
-      document.body.style.overflow = "hidden";
+    if (!isOpen) return;
+    // Elementet med fokus ved åbning (typisk "Flere muligheder"-knappen) får
+    // fokus igen ved lukning. Oprydningen kører kun ved lukning/afmontering,
+    // så den ved selv, at arket lukker.
+    previousActiveElement.current = document.activeElement as HTMLElement;
+    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("keydown", handleTabKey);
+    document.body.style.overflow = "hidden";
 
-      setTimeout(() => {
-        textareaRef.current?.focus();
-      }, 50);
-    }
+    const focusTimer = setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 50);
 
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      clearTimeout(focusTimer);
+      document.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("keydown", handleTabKey);
       document.body.style.overflow = "";
-
-      if (!isOpen && previousActiveElement.current) {
-        previousActiveElement.current.focus();
-      }
+      previousActiveElement.current?.focus();
+      previousActiveElement.current = null;
     };
   }, [isOpen, handleKeyDown, handleTabKey]);
 
@@ -106,7 +114,11 @@ export function MobileActionsSheet({
     return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
-  return (
+  // Portal til body: topbjælken er sticky (z-10) og danner sin egen stacking
+  // context, så sidens sticky overskrifter og bundmenuen ellers lagde sig
+  // over arket og tog klikkene.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     // biome-ignore lint/a11y/useKeyWithClickEvents: klik udenfor lukker dialogen som musegenvej; tastaturvejen er Escape og dialogens egen luk-knap
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center animate-in fade-in duration-200"
@@ -187,6 +199,8 @@ export function MobileActionsSheet({
             />
           </div>
 
+          {activitySlot}
+
           {/* Quick action buttons grid */}
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -253,6 +267,7 @@ export function MobileActionsSheet({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

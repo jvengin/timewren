@@ -40,7 +40,7 @@ interface UseDragOptions {
     date: Date,
     startMinutes: number,
     endMinutes: number,
-  ) => void;
+  ) => void | Promise<void>;
   onResizeEnd: (
     blockId: string,
     startMinutes: number,
@@ -318,7 +318,7 @@ export function useCalendarDrag(options: UseDragOptions) {
 
       // Only fire move/resize if the mouse actually moved (not just a click)
       if (drag.type === "move" && drag.blockId && hasDragged.current) {
-        optionsRef.current.onMoveEnd(
+        void optionsRef.current.onMoveEnd(
           drag.blockId,
           drag.dateStr,
           drag.date,

@@ -19,6 +19,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { toIntlLocale } from "@/i18n/format-locale";
+import {
+  encodeImpersonationReason,
+  IMPERSONATION_REASON_HEADER,
+  IMPERSONATION_REASON_MAX,
+  IMPERSONATION_REASON_MIN,
+} from "@/lib/admin/impersonation-reason";
 import { authClient } from "@/lib/auth-client";
 import { toLocalDateStr } from "@/lib/format";
 import { trpc } from "@/providers/trpc-provider";
@@ -60,8 +66,6 @@ export function UserHeader({
     trpc.admin.resendVerificationEmail.useMutation();
   const sendPasswordResetMutation =
     trpc.admin.sendPasswordResetForUser.useMutation();
-  const logImpersonationMutation =
-    trpc.admin.security.logImpersonation.useMutation();
 
   const handleImpersonate = async () => {
     const reason = window.prompt(
@@ -72,20 +76,27 @@ export function UserHeader({
     );
     if (reason === null) return; // user cancelled
     const trimmedReason = reason.trim();
-    if (trimmedReason.length < 3) {
+    if (trimmedReason.length < IMPERSONATION_REASON_MIN) {
       toast.error(t("header.reasonTooShort"));
+      return;
+    }
+    if (trimmedReason.length > IMPERSONATION_REASON_MAX) {
+      toast.error(t("header.reasonTooLong", { max: IMPERSONATION_REASON_MAX }));
       return;
     }
     setIsImpersonating(true);
     try {
-      // Log the intent first — if the audit write fails we abort before
-      // touching the session cookie.
-      await logImpersonationMutation.mutateAsync({
+      // The server requires the reason and writes the audit row itself
+      // when the session is created (src/lib/admin/impersonation-audit.ts).
+      const { error } = await authClient.admin.impersonateUser({
         userId,
-        reason: trimmedReason,
+        fetchOptions: {
+          headers: {
+            [IMPERSONATION_REASON_HEADER]:
+              encodeImpersonationReason(trimmedReason),
+          },
+        },
       });
-
-      const { error } = await authClient.admin.impersonateUser({ userId });
       if (error) {
         toast.error(
           t("header.impersonateFailed", {

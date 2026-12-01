@@ -1,8 +1,24 @@
 {
+  "domainBans": {
+    "title": "Banned domains",
+    "empty": "No banned domains on this page.",
+    "unban": "Allow signups",
+    "confirm": "Allow signups from {domain}?",
+    "unbanned": "Domain ban lifted.",
+    "loadError": "Could not load banned domains."
+  },
   "activeOrganizations": "Active organizations (30 days)",
   "includeTestAccounts": "Show test accounts",
+  "brandFilter": {
+    "label": "Brand",
+    "all": "Both brands",
+    "timetrack": "TimeTrack",
+    "timewren": "TimeWren",
+    "trafficNotConfigured": "Traffic for {brand} is not set up. Set the brand's Plausible site as plausibleSiteId in BRANDS_CONFIG, or choose both brands to see the instance site."
+  },
   "markTestOrganization": "Mark organization as test",
   "verifying": "Checking admin access...",
+  "stabilityUser": "User {id}",
   "nav": {
     "dashboard": "Dashboard",
     "users": "Users",
@@ -26,7 +42,11 @@
     "onboardingFunnel": "Onboarding funnel",
     "scenarios": "Scenarios",
     "security": "Security",
-    "gdpr": "GDPR"
+    "gdpr": "GDPR",
+    "retention": "Retention (cohorts)",
+    "supportTemplates": "Reply templates",
+    "cronJobs": "Cron jobs",
+    "betaSignups": "Beta sign-ups"
   },
   "sections": {
     "insights": "Insights",
@@ -95,19 +115,73 @@
     "auto": "(auto-refresh {seconds}s)",
     "refresh": "Refresh"
   },
-  "legacy": {
-    "adminPanel": "Admin panel",
-    "supporterPanel": "Supporter panel",
-    "adminDesc": "You have full administrator access. All actions are logged automatically.",
-    "supporterDesc": "You have supporter access. You can help users, but your access to sensitive data is limited.",
-    "auditActive": "Audit log active",
-    "tabs": {
-      "overview": "Overview",
-      "email": "Email",
-      "analytics": "Analytics",
-      "finance": "Finance",
-      "traffic": "Traffic",
-      "betaSignups": "Beta sign-ups"
+  "compliance": {
+    "desc": {
+      "security": "Sign-in activity, security actions and flag status (last 14 days)",
+      "gdpr": "Data export and deletion. GDPR Art. 12: at most 30 days to respond.",
+      "activity": "Every admin action is logged as an audit trail"
     }
+  },
+  "growth": {
+    "subtitle": "Attribution, customer journey, onboarding funnel and revenue scenarios",
+    "tabs": {
+      "overview": "Overview"
+    },
+    "links": {
+      "users": "User list",
+      "analytics": "Detailed analytics"
+    }
+  },
+  "growthWidget": {
+    "title": "Revenue and growth",
+    "details": "Details →",
+    "vsLastMonth": "subscription MRR vs. last month",
+    "arr": "ARR (projected)",
+    "arrHint": "MRR × 12",
+    "arpuHint": "per active subscription",
+    "churn": "Churn",
+    "canceled": "{count} canceled",
+    "active": "Active",
+    "trial": "Trial",
+    "pastDue": "Past due",
+    "retention": "Retained",
+    "retentionHint": "Active subscriptions out of active plus canceled",
+    "discountNote": "{loss}/mo goes to discounts ({avg} on average). Without discounts MRR would be {full}.",
+    "mrrByCurrency": "MRR per currency: {dkk} (DKK) and {eur} (EUR). Totals are in DKK, with EUR converted at the ERM II central rate {rate}."
+  },
+  "dashboard": {
+    "subtitle": "Overview of {brand}",
+    "totalUsers": "Total users",
+    "newThisMonth": "New this month",
+    "activeSubscriptions": "Active subscriptions",
+    "today": "Today",
+    "openTickets": "{count, plural, one {# open ticket} other {# open tickets}}",
+    "trialsEnding": "Trial ends within 7 days",
+    "noneTrialsEnding": "No trials end in the coming week",
+    "notActivated": "Not started (3-14 days, no time)",
+    "noneNotActivated": "Every new user has logged time",
+    "pastDue": "Payment failed",
+    "nonePastDue": "Nobody is past due",
+    "byBrand": "By brand",
+    "col": {
+      "brand": "Brand",
+      "signups7": "New, 7 days",
+      "signups30": "New, 30 days",
+      "activated": "Activated",
+      "active": "Paying",
+      "trialing": "Trial",
+      "pastDue": "Past due"
+    },
+    "activationHint": "Activated = share of the users who signed up 37 to 7 days ago who logged time within 7 days of signing up. Everyone in the group has had their 7 days. Staff accounts (admin and supporter) are left out. The funnel's \"Activated\" step counts every sign-up ever (all-time), so the two numbers are not directly comparable.",
+    "recentSignups": "Recent signups",
+    "recentChanges": "Recent changes",
+    "seeAll": "See all",
+    "unnamed": "Unnamed",
+    "noSignups": "No new signups",
+    "noActivity": "No changes yet",
+    "system": "System"
+  },
+  "funnel": {
+    "activatedHint": "\"Activated\" = users who logged time within 7 days of signing up, counted over every sign-up ever (all-time). The dashboard's activation rate is measured on a closed cohort (signed up 37 to 7 days ago). Staff accounts (admin and supporter) are left out."
   }
 }
