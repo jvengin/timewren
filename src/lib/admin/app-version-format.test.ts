@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -44,24 +44,29 @@ function runLine(
   }
 }
 
+// In the TimeWren export the overlay is the repository's own workflow
+// directory, and TimeTrack's Docker workflow is not there.
+const OVERLAY_IMAGE = "scripts/oss/overlay/.github/workflows/image.yml";
+const IMAGE_WORKFLOW = existsSync(join(ROOT, OVERLAY_IMAGE))
+  ? OVERLAY_IMAGE
+  : ".github/workflows/image.yml";
+const TIMETRACK_DOCKER = ".github/workflows/docker-build.yml";
+
 describe("APP_VERSION of release images", () => {
-  it("TimeTrack's tag build writes a version compareRelease reads", () => {
-    const line = workflowLine(
-      ".github/workflows/docker-build.yml",
-      /APP_VERSION=\$\{PKG\}/,
-    );
-    const output = runLine(line, "GITHUB_ENV", { PKG: "1.2.3" });
-    expect(output).toBe("APP_VERSION=1.2.3-0123456");
-    expect(compareRelease(output.slice("APP_VERSION=".length), "1.2.3")).toBe(
-      "current",
-    );
-  });
+  it.skipIf(!existsSync(join(ROOT, TIMETRACK_DOCKER)))(
+    "TimeTrack's tag build writes a version compareRelease reads",
+    () => {
+      const line = workflowLine(TIMETRACK_DOCKER, /APP_VERSION=\$\{PKG\}/);
+      const output = runLine(line, "GITHUB_ENV", { PKG: "1.2.3" });
+      expect(output).toBe("APP_VERSION=1.2.3-0123456");
+      expect(compareRelease(output.slice("APP_VERSION=".length), "1.2.3")).toBe(
+        "current",
+      );
+    },
+  );
 
   it("the TimeWren image build passes the computed version to the image", () => {
-    const workflow = readFileSync(
-      join(ROOT, "scripts/oss/overlay/.github/workflows/image.yml"),
-      "utf8",
-    );
+    const workflow = readFileSync(join(ROOT, IMAGE_WORKFLOW), "utf8");
     expect(workflow).toMatch(
       /^\s*APP_VERSION=\$\{\{ steps\.app-version\.outputs\.value \}\}$/m,
     );
@@ -73,10 +78,7 @@ describe("APP_VERSION of release images", () => {
     ["v1.2.2", "1.2.2-0123456", "available"],
     ["v1.2.3-rc.1", "1.2.3-rc.1-0123456", "available"],
   ])("the TimeWren image build turns %s into %s", (tag, version, status) => {
-    const line = workflowLine(
-      "scripts/oss/overlay/.github/workflows/image.yml",
-      /value=\$\{VERSION#v\}/,
-    );
+    const line = workflowLine(IMAGE_WORKFLOW, /value=\$\{VERSION#v\}/);
     expect(runLine(line, "GITHUB_OUTPUT", { VERSION: tag })).toBe(
       `value=${version}`,
     );
