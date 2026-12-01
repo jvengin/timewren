@@ -10,6 +10,8 @@ Groups: `Breaking` (needs a `Migration` group in the same release), `Added`, `Ch
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-01
+
 ### Added
 
 - Activity types for every account, not only with the enterprise module: define recurring task types such as bookkeeping, payroll or VAT once under **Settings → Activity types** and pick one when tracking time for any client, on the timer (the top bar next to the project on wide screens, otherwise under "More", and the timer widget), the save dialog after stopping, the quick entry, the new entry page and the edit dialog. A neutral starter set is one click away, the last activity used on a project is preselected, and the time list shows, filters and groups by activity. A project can limit which activity types are allowed, and the server rejects one the project does not allow. Owners and admins manage the list; members pick from it. The public API accepts `activityTypeId` on `POST` and `PATCH /api/v1/time-entries`, and the MCP server has `list_activity_types` and `activityTypeId` on `create_time_entry` and `update_time_entry` (#1418).
@@ -21,6 +23,7 @@ Groups: `Breaking` (needs a `Migration` group in the same release), `Added`, `Ch
 
 ### Security
 
+- `minimatch` is updated to 11.0.10 for CVE-2026-140008 (quadratic-time pattern matching).
 - Behaviour change for API users: the REST API (`/api/v1`) and the MCP endpoint with an API key now follow the account's subscription and modules. Every call needs the Public API module (`public_api`) to be enabled for the key's organization, otherwise it returns `403` with `MODULE_DISABLED` (MCP: `403` for the whole request). Writes (`POST`, `PUT`, `PATCH`, `DELETE`, including mark-paid, invoice lines, webhooks and `from-time-entries` with `dryRun`) need an active subscription by the same rule as the app, otherwise they return `402` with `SUBSCRIPTION_REQUIRED` (MCP: write tools return `Subscription required`). Reads keep working after a trial or subscription has expired. Before, switching the module off only hid the API-keys page, and an expired account could still write through an API key wherever the underlying operation did not check the subscription itself, for example the timer (`POST`/`DELETE /timer`) and batch import (`POST /time-entries/batch`); those now return `402` too. Other writes used to fail with a `403 FORBIDDEN` and now return `402 SUBSCRIPTION_REQUIRED`. The OpenAPI document lists the new `402` and `403` responses.
 
 ## [0.38.0] - 2026-11-29
