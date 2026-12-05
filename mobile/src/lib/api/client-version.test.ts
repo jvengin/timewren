@@ -66,6 +66,6 @@ describe('storeUrl', () => {
   it('peger på App Store på iOS og Google Play ellers', () => {
     expect(storeUrl('ios')).toBe(APP_STORE_URL);
     expect(storeUrl('android')).toBe(PLAY_STORE_URL);
-    expect(PLAY_STORE_URL).toContain('id=dk.timetrack.app');
+    expect(PLAY_STORE_URL).toContain('id=dk.mahoje.timetrack');
   });
 });

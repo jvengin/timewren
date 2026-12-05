@@ -74,6 +74,8 @@ export const storeBillingRouter = router({
       z.object({
         productId: z.string().min(1).max(100),
         purchaseToken: z.string().min(1).max(4_000),
+        /** Appens pakkenavn (nye builds). Uden den prøves de tilladte apps. */
+        packageName: z.string().min(1).max(200).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -84,6 +86,7 @@ export const storeBillingRouter = router({
         orgId: ctx.orgId,
         productId: input.productId,
         purchaseToken: input.purchaseToken,
+        packageName: input.packageName,
         client: getGooglePlayClient(),
       });
     }),

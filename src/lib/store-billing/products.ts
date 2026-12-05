@@ -8,7 +8,10 @@ export type StoreProvider = "apple" | "google";
 export type StorePlanTier = "privat" | "solo";
 export type StoreCycle = "monthly" | "yearly";
 
-/** iOS-bundle og Android-package (samme id på begge platforme). */
+/**
+ * iOS-bundle og den oprindelige Android-package. Den nye Android-app har et
+ * andet pakkenavn (`GOOGLE_PLAY_PACKAGE_NAMES`, se google.ts).
+ */
 export const STORE_APP_ID = "dk.timetrack.app";
 /** App Store Connect app-id (Apple ID), kræves af Apples verifier i Production. */
 export const APPLE_APP_APPLE_ID = 6812371822;

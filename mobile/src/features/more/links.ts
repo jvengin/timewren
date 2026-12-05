@@ -18,7 +18,7 @@ export function brandLinks(b: Brand) {
     terms: b.termsUrl,
     website: b.websiteUrl,
     appStore: `https://apps.apple.com/app/id${b.appStoreId}`,
-    playStore: `https://play.google.com/store/apps/details?id=${b.applicationId}`,
+    playStore: `https://play.google.com/store/apps/details?id=${b.androidPackage}`,
   };
 }
 
@@ -30,7 +30,7 @@ export const TERMS_URL = links.terms;
 export const APPLE_EULA_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 export const WEBSITE_URL = links.website;
 
-/** Butikssiderne for production-bundlen (TimeTrack `dk.timetrack.app`, TimeWren `com.timewren.app`). */
+/** Butikssiderne for production-bundlen (Play: TimeTrack `dk.mahoje.timetrack`, TimeWren `com.mahoje.timewren`; iOS: `dk.timetrack.app` og `com.timewren.app`). */
 export const APP_STORE_URL = links.appStore;
 export const PLAY_STORE_URL = links.playStore;
 

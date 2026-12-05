@@ -92,8 +92,12 @@ function appleNotification(params: {
 
 function fakeGoogle(purchases: Record<string, GooglePurchaseData>) {
   const acknowledged: Array<[string, string]> = [];
+  /** Pakkenavnet hvert opslag/acknowledge blev kaldt med (undefined = ingen hint). */
+  const lookups: Array<[string, string | undefined]> = [];
+  const acknowledgedPackages: Array<string | undefined> = [];
   const client: GooglePlayClient = {
-    getSubscription: async (token) => {
+    getSubscription: async (token, packageName) => {
+      lookups.push([token, packageName]);
       const p = purchases[token];
       if (!p) {
         const { GooglePlayPurchaseNotFoundError } = await import("../google");
@@ -101,13 +105,14 @@ function fakeGoogle(purchases: Record<string, GooglePurchaseData>) {
       }
       return p;
     },
-    acknowledge: async (productId, token) => {
+    acknowledge: async (productId, token, packageName) => {
       acknowledged.push([productId, token]);
+      acknowledgedPackages.push(packageName);
       const p = purchases[token];
       if (p) p.acknowledgementState = "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED";
     },
   };
-  return { client, acknowledged };
+  return { client, acknowledged, lookups, acknowledgedPackages };
 }
 
 function googlePurchase(
@@ -852,6 +857,102 @@ describe.skipIf(!TEST_DATABASE_URL)(
           status: "canceled",
           storeStatus: "expired",
         });
+      });
+
+      it("køb fra den gamle Android-app uden pakkenavn binder som før", async () => {
+        const orgId = await trialUser("g8");
+        const { client, lookups, acknowledgedPackages } = fakeGoogle({
+          "tok-g8": googlePurchase("g8"),
+        });
+        const result = await verifyGooglePurchase(db, {
+          userId: "g8",
+          orgId,
+          productId: "privat",
+          purchaseToken: "tok-g8",
+          client,
+          now: NOW,
+        });
+        expect(result).toMatchObject({ source: "google", status: "active" });
+        expect(lookups).toEqual([["tok-g8", undefined]]);
+        expect(acknowledgedPackages).toEqual([undefined]);
+      });
+
+      it("køb og RTDN fra den nye Android-app (dk.mahoje.timetrack) virker, når pakken er tilladt", async () => {
+        const before = process.env.GOOGLE_PLAY_PACKAGE_NAMES;
+        process.env.GOOGLE_PLAY_PACKAGE_NAMES =
+          "dk.timetrack.app,dk.mahoje.timetrack";
+        try {
+          const orgId = await trialUser("g9");
+          const purchases: Record<string, GooglePurchaseData> = {
+            "tok-g9": googlePurchase("g9"),
+          };
+          const { client, lookups, acknowledgedPackages } =
+            fakeGoogle(purchases);
+          await verifyGooglePurchase(db, {
+            userId: "g9",
+            orgId,
+            productId: "privat",
+            purchaseToken: "tok-g9",
+            packageName: "dk.mahoje.timetrack",
+            client,
+            now: NOW,
+          });
+          expect(await row("g9")).toMatchObject({
+            storeProvider: "google",
+            storePurchaseToken: "tok-g9",
+            planTier: "privat",
+            status: "active",
+          });
+          expect(lookups).toEqual([["tok-g9", "dk.mahoje.timetrack"]]);
+          expect(acknowledgedPackages).toEqual(["dk.mahoje.timetrack"]);
+
+          // Fornyelse via RTDN fra den nye app.
+          const renewed = new Date(NOW.getTime() + 60 * DAY).toISOString();
+          purchases["tok-g9"] = googlePurchase(
+            "g9",
+            { acknowledgementState: "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED" },
+            { expiryTime: renewed },
+          );
+          const r = await handleGooglePlayNotification(
+            db,
+            pubsub("msg-ny-app-1", {
+              packageName: "dk.mahoje.timetrack",
+              subscriptionNotification: {
+                notificationType: 2,
+                purchaseToken: "tok-g9",
+              },
+            }),
+            client,
+            NOW,
+          );
+          expect(r.outcome).toBe("applied");
+          expect(lookups.at(-1)).toEqual(["tok-g9", "dk.mahoje.timetrack"]);
+          expect((await row("g9"))?.currentPeriodEnd?.toISOString()).toBe(
+            renewed,
+          );
+        } finally {
+          if (before === undefined)
+            delete process.env.GOOGLE_PLAY_PACKAGE_NAMES;
+          else process.env.GOOGLE_PLAY_PACKAGE_NAMES = before;
+        }
+      });
+
+      it("RTDN fra den nye Android-app ignoreres, når kun den gamle er tilladt", async () => {
+        const { client, lookups } = fakeGoogle({});
+        const r = await handleGooglePlayNotification(
+          db,
+          pubsub("msg-ny-app-2", {
+            packageName: "dk.mahoje.timetrack",
+            subscriptionNotification: {
+              notificationType: 2,
+              purchaseToken: "tok-ny",
+            },
+          }),
+          client,
+          NOW,
+        );
+        expect(r.outcome).toBe("ignored_wrong_package");
+        expect(lookups).toEqual([]);
       });
 
       it("RTDN fra en anden app ignoreres", async () => {

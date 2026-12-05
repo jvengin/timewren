@@ -46,7 +46,7 @@ const BUNDLE_IDS = {
 const PACKAGES = {
   development: 'dk.timetrack.app.development',
   preview: 'dk.timetrack.app.preview',
-  production: 'dk.timetrack.app',
+  production: 'dk.mahoje.timetrack',
 } as const;
 
 const SCHEMES = {
@@ -66,7 +66,7 @@ const _env: z.infer<typeof envSchema> = {
   EXPO_PUBLIC_NAME: isTimeWren ? timewren.name : NAME,
   EXPO_PUBLIC_SCHEME: isTimeWren ? timewren.scheme : SCHEMES[EXPO_PUBLIC_APP_ENV],
   EXPO_PUBLIC_BUNDLE_ID: isTimeWren ? timewren.applicationId : BUNDLE_IDS[EXPO_PUBLIC_APP_ENV],
-  EXPO_PUBLIC_PACKAGE: isTimeWren ? timewren.applicationId : PACKAGES[EXPO_PUBLIC_APP_ENV],
+  EXPO_PUBLIC_PACKAGE: isTimeWren ? timewren.androidPackage : PACKAGES[EXPO_PUBLIC_APP_ENV],
   EXPO_PUBLIC_VERSION: packageJSON.version,
   EXPO_PUBLIC_API_URL: isTimeWren ? timewren.cloudUrl : process.env.EXPO_PUBLIC_API_URL ?? '',
   EXPO_PUBLIC_ASSOCIATED_DOMAIN: process.env.EXPO_PUBLIC_ASSOCIATED_DOMAIN,

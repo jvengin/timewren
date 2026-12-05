@@ -62,7 +62,7 @@
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",
         "EXPO_PUBLIC_API_URL": "https://app.timetrack.dk",
-        "APP_BUILD_NUMBER": "14",
+        "APP_BUILD_NUMBER": "15",
         "EXPO_PUBLIC_SENTRY_DSN": "https://6bdd4cad74c053658911a4711300c588@o1087332.ingest.us.sentry.io/4512040760573952",
         "SENTRY_ORG": "mahope",
         "SENTRY_PROJECT": "timetrack-app"
@@ -121,7 +121,7 @@
         "SENTRY_ORG": "",
         "SENTRY_PROJECT": "",
         "EXPO_PUBLIC_SENTRY_DSN": "",
-        "APP_BUILD_NUMBER": "4"
+        "APP_BUILD_NUMBER": "5"
       }
     }
   }

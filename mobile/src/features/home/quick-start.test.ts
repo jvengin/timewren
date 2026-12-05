@@ -35,6 +35,7 @@ function task(patch: Partial<RecentTask> = {}): RecentTask {
     projectId: 'p1',
     clientId: 'c1',
     taskId: null,
+    activityTypeId: null,
     description: 'Web',
     projectName: 'Website',
     clientName: 'Acme',

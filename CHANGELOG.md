@@ -10,6 +10,10 @@ Groups: `Breaking` (needs a `Migration` group in the same release), `Added`, `Ch
 
 ## [Unreleased]
 
+### Fixed
+
+- In-app purchases from a second Android app were rejected: the server read one Play package name, so the new TimeTrack Android app (`dk.mahoje.timetrack`, same subscription ids as the original `dk.timetrack.app`) could not buy anything. A purchase is now looked up against every package in the new `GOOGLE_PLAY_PACKAGE_NAMES` list (comma separated) and acknowledged on the package it was found in, and the Play notification webhook accepts every package on the list and ignores any other. `storeBilling.verifyGoogle` takes an optional `packageName` and rejects one that is not on the list. `GOOGLE_PLAY_PACKAGE_NAME` still works, and with neither variable set only `dk.timetrack.app` is accepted, as before.
+
 ## [0.39.0] - 2026-12-01
 
 ### Added

@@ -17,7 +17,7 @@ import type { AppleVerifier } from "./apple";
 import {
   type GooglePlayClient,
   GooglePlayPurchaseNotFoundError,
-  googlePlayPackageName,
+  isAllowedGooglePlayPackage,
 } from "./google";
 import {
   applyStoreSnapshot,
@@ -325,15 +325,29 @@ export async function verifyGooglePurchase(
     orgId: string | null | undefined;
     productId: string;
     purchaseToken: string;
+    /**
+     * Android-appen, købet kommer fra (appens pakkenavn). Valgfri: ældre
+     * builds sender den ikke, og så prøves de tilladte apps i rækkefølge.
+     */
+    packageName?: string;
     client: GooglePlayClient;
     now?: Date;
   },
 ): Promise<StoreBillingCurrent> {
   const now = params.now ?? new Date();
-  const { purchaseToken } = params;
+  const { purchaseToken, packageName } = params;
+  if (packageName && !isAllowedGooglePlayPackage(packageName)) {
+    console.warn(
+      `[StoreBilling] Google: køb fra pakken ${packageName} afvist (ikke i GOOGLE_PLAY_PACKAGE_NAMES)`,
+    );
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: sharedT("sharedLabels", "store.googleNotFound"),
+    });
+  }
   let purchase: Awaited<ReturnType<GooglePlayClient["getSubscription"]>>;
   try {
-    purchase = await params.client.getSubscription(purchaseToken);
+    purchase = await params.client.getSubscription(purchaseToken, packageName);
   } catch (err) {
     if (err instanceof GooglePlayPurchaseNotFoundError) {
       throw new TRPCError({
@@ -398,7 +412,11 @@ export async function verifyGooglePurchase(
     isLive(derived)
   ) {
     try {
-      await params.client.acknowledge(derived.productId, purchaseToken);
+      await params.client.acknowledge(
+        derived.productId,
+        purchaseToken,
+        packageName,
+      );
     } catch (err) {
       console.error("[StoreBilling] Google acknowledge fejlede:", err);
       throw new TRPCError({
@@ -606,7 +624,10 @@ export async function handleGooglePlayNotification(
     subscriptionId,
   });
 
-  if (notification.packageName !== googlePlayPackageName()) {
+  // Både den gamle og den nye Android-app (se googlePlayPackageNames); alt
+  // andet er ikke vores køb. Pakken følger med til opslag og acknowledge.
+  const packageName = notification.packageName;
+  if (!isAllowedGooglePlayPackage(packageName)) {
     return result("ignored_wrong_package");
   }
   if (eventId && (await storeEventSeen(db, "google", eventId))) {
@@ -633,7 +654,7 @@ export async function handleGooglePlayNotification(
 
   let purchase: Awaited<ReturnType<GooglePlayClient["getSubscription"]>>;
   try {
-    purchase = await client.getSubscription(token);
+    purchase = await client.getSubscription(token, packageName);
   } catch (err) {
     if (err instanceof GooglePlayPurchaseNotFoundError) {
       return finish("unknown_purchase", null);
@@ -674,7 +695,7 @@ export async function handleGooglePlayNotification(
     purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING" &&
     isLive(derived)
   ) {
-    await client.acknowledge(derived.productId, token);
+    await client.acknowledge(derived.productId, token, packageName);
   }
   return finish(outcome, row.id);
 }

@@ -5,7 +5,7 @@
  *
  * Brug:
  *   PLAY_SERVICE_ACCOUNT_JSON=/sti/til/noegle.json node scripts/upload-play.mjs \
- *     --package dk.timetrack.app --aab dist/release/timetrack-1.0.0-12.aab \
+ *     --package dk.mahoje.timetrack --aab dist/release/timetrack-1.0.0-12.aab \
  *     --track internal [--status draft|completed|inProgress] [--rollout 0.2] \
  *     [--version-code 12] [--release-notes-dir dir] [--dry-run]
  *

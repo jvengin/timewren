@@ -15,9 +15,9 @@ describe('android Firebase config', () => {
   });
 
   it.each([
-    { variant: 'timetrack', stage: 'production', variable: 'GOOGLE_SERVICES_JSON', fileVariant: 'timetrack', packageName: 'dk.timetrack.app' },
+    { variant: 'timetrack', stage: 'production', variable: 'GOOGLE_SERVICES_JSON', fileVariant: 'timetrack', packageName: 'dk.mahoje.timetrack' },
     { variant: 'timetrack', stage: 'preview', variable: 'GOOGLE_SERVICES_JSON', fileVariant: 'preview', packageName: 'dk.timetrack.app.preview' },
-    { variant: 'timewren', stage: 'production', variable: 'GOOGLE_SERVICES_JSON_TIMEWREN', fileVariant: 'timewren', packageName: 'com.timewren.app' },
+    { variant: 'timewren', stage: 'production', variable: 'GOOGLE_SERVICES_JSON_TIMEWREN', fileVariant: 'timewren', packageName: 'com.mahoje.timewren' },
   ])('selects Firebase config for $variant $stage', ({ variant, stage, variable, fileVariant, packageName }) => {
     const easFile = join(fixtureDir, 'uploaded.json');
     const localFile = `./credentials/google-services.${fileVariant}.json`;
@@ -38,7 +38,7 @@ describe('android Firebase config', () => {
       fixtureDir,
       variables: { GOOGLE_SERVICES_JSON: __filename, GOOGLE_SERVICES_JSON_TIMEWREN: 'missing.json' },
     });
-    expect(result.android).toMatchObject({ package: 'com.timewren.app' });
+    expect(result.android).toMatchObject({ package: 'com.mahoje.timewren' });
     expect(result.android).not.toHaveProperty('googleServicesFile');
     expect(result.warnings).toEqual([expect.stringContaining('GOOGLE_SERVICES_JSON_TIMEWREN')]);
     expect(result.warnings[0]).not.toContain('missing.json');

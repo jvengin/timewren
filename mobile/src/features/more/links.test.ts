@@ -28,7 +28,7 @@ describe('brandLinks', () => {
       terms: 'https://timetrack.dk/terms',
       website: 'https://timetrack.dk',
       appStore: 'https://apps.apple.com/app/id6812371822',
-      playStore: 'https://play.google.com/store/apps/details?id=dk.timetrack.app',
+      playStore: 'https://play.google.com/store/apps/details?id=dk.mahoje.timetrack',
     });
   });
 
@@ -38,7 +38,7 @@ describe('brandLinks', () => {
       terms: 'https://timewren.com/terms',
       website: 'https://timewren.com',
       appStore: 'https://apps.apple.com/app/id6832757501',
-      playStore: 'https://play.google.com/store/apps/details?id=com.timewren.app',
+      playStore: 'https://play.google.com/store/apps/details?id=com.mahoje.timewren',
     });
   });
 });
@@ -56,6 +56,6 @@ describe('links i et build', () => {
     expect(links.TERMS_URL).toBe('https://timewren.com/terms');
     expect(links.WEBSITE_URL).toBe('https://timewren.com');
     expect(links.storeUrl('ios')).toBe('https://apps.apple.com/app/id6832757501');
-    expect(links.storeUrl('android')).toBe('https://play.google.com/store/apps/details?id=com.timewren.app');
+    expect(links.storeUrl('android')).toBe('https://play.google.com/store/apps/details?id=com.mahoje.timewren');
   });
 });
