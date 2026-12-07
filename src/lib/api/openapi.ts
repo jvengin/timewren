@@ -2743,6 +2743,18 @@ export function buildOpenApiSpec() {
               items: { type: "string" },
               nullable: true,
             },
+            paymentTermsDays: {
+              type: "integer",
+              nullable: true,
+              description:
+                "Days until due when every entry on an invoice is from this project; null = the client's terms",
+            },
+            invoiceNote: {
+              type: "string",
+              nullable: true,
+              description:
+                "Invoice notes used when every entry is from this project and no notes are given",
+            },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
           },
@@ -2770,6 +2782,21 @@ export function buildOpenApiSpec() {
             startDate: { type: "string", format: "date" },
             endDate: { type: "string", format: "date" },
             urlPatterns: { type: "array", items: { type: "string" } },
+            paymentTermsDays: {
+              type: "integer",
+              minimum: 0,
+              maximum: 365,
+              nullable: true,
+              description:
+                "Days until due when every entry on an invoice is from this project; null = the client's terms",
+            },
+            invoiceNote: {
+              type: "string",
+              maxLength: 2000,
+              nullable: true,
+              description:
+                "Invoice notes used when every entry is from this project and no notes are given",
+            },
           },
         },
         TimeEntry: {

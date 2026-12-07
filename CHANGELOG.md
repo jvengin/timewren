@@ -10,6 +10,10 @@ Groups: `Breaking` (needs a `Migration` group in the same release), `Added`, `Ch
 
 ## [Unreleased]
 
+### Added
+
+- Payment terms and invoice text per project. A project can set its own days until due and a fixed text for the invoice notes, such as a purchase order or work order number. They apply when every time entry on an invoice belongs to that project, both when an invoice is generated from tracked time (web, desktop, REST and MCP) and when one is created with time entries; an invoice that mixes projects uses the client's terms as before. The due date now resolves as: an explicit due date, the project's terms, the client's, the template's, then 14 days. Typed notes still win over the project's text. The fields are on the project form and in the public API (`paymentTermsDays`, `invoiceNote` on `POST` and `PATCH /api/v1/projects`). One additive migration (`0172_project_payment_terms`).
+
 ## [0.39.1] - 2026-12-05
 
 ### Fixed

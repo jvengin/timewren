@@ -58,6 +58,27 @@ describe("mergeProjectPatch", () => {
     const data = mergeProjectPatch(project, { hourlyRate: 1100 });
     expect(data.hourlyRate).toBe("1100");
   });
+
+  it("bevarer projektets betalingsbetingelser og fakturatekst", () => {
+    const withTerms = {
+      ...project,
+      paymentTermsDays: 77,
+      invoiceNote: "Danfoss (Alsmart MBD)",
+    };
+    const data = mergeProjectPatch(withTerms, { status: "completed" });
+    expect(data.paymentTermsDays).toBe(77);
+    expect(data.invoiceNote).toBe("Danfoss (Alsmart MBD)");
+  });
+
+  it("rydder betalingsbetingelser og fakturatekst ved eksplicit null", () => {
+    const withTerms = { ...project, paymentTermsDays: 77, invoiceNote: "PO" };
+    const data = mergeProjectPatch(withTerms, {
+      paymentTermsDays: null,
+      invoiceNote: null,
+    });
+    expect(data.paymentTermsDays).toBeNull();
+    expect(data.invoiceNote).toBeNull();
+  });
 });
 
 const pkg = {

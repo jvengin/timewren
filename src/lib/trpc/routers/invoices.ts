@@ -39,6 +39,11 @@ import {
 import { lockInvoiceStatus } from "@/lib/invoices/lock-status";
 import { invoicePdfTotals } from "@/lib/invoices/pdf-totals";
 import {
+  invoiceNotesWithProjectDefault,
+  projectOrClientTerms,
+  singleProjectDefaults,
+} from "@/lib/invoices/project-defaults";
+import {
   findUncertainProviderEmail,
   getProviderEmailStates,
   resolveUncertainProviderEmail,
@@ -699,11 +704,35 @@ export const invoicesRouter = router({
           }
         }
 
-        // Forfaldsdato-fallback (#201): kunde -> template -> 14 dage
+        // Projektets betingelser og tekst, når alle poster er fra ét projekt
+        const projectDefaults =
+          input.timeEntryIds && input.timeEntryIds.length > 0
+            ? singleProjectDefaults(
+                await tx.query.timeEntries.findMany({
+                  where: and(
+                    inArray(timeEntries.id, input.timeEntryIds),
+                    ctx.orgId
+                      ? eq(timeEntries.organizationId, ctx.orgId)
+                      : eq(timeEntries.userId, userId),
+                  ),
+                  columns: { projectId: true },
+                  with: {
+                    project: {
+                      columns: { paymentTermsDays: true, invoiceNote: true },
+                    },
+                  },
+                }),
+              )
+            : null;
+
+        // Forfaldsdato-fallback (#201): projekt -> kunde -> template -> 14 dage
         const issueDateParsed = new Date(input.issueDate);
         let dueDate = input.dueDate ? new Date(input.dueDate) : null;
         if (!dueDate) {
-          let terms: number | null = client.paymentTermsDays ?? null;
+          let terms = projectOrClientTerms(
+            projectDefaults,
+            client.paymentTermsDays,
+          );
           if (terms == null) {
             const templateScope = ctx.orgId
               ? eq(invoiceTemplates.organizationId, ctx.orgId)
@@ -742,7 +771,9 @@ export const invoicesRouter = router({
             issueDate: issueDateParsed,
             dueDate,
             templateId: input.templateId || null,
-            notes: input.notes || null,
+            notes:
+              invoiceNotesWithProjectDefault(input.notes, projectDefaults) ||
+              null,
             // Fastfrosset fra kunden (#1359), se invoices.vatTreatment.
             vatTreatment: clientVatTreatmentSql(input.clientId),
           })
@@ -1293,6 +1324,9 @@ export const invoicesRouter = router({
       ) {
         throw Errors.timeEntriesNotFound();
       }
+      // Projektets betingelser og tekst, når alle poster er fra ét projekt
+      const projectDefaults = singleProjectDefaults(entries);
+
       // Linjerne i datoorden (ældste først), som på en timeseddel.
       entries.sort(
         (a, b) =>
@@ -1368,10 +1402,13 @@ export const invoicesRouter = router({
           await getOrgLanguage(ctx.db, ctx.orgId, userId),
         );
 
-        // Forfaldsdato-fallback (#201)
+        // Forfaldsdato-fallback (#201): projekt -> kunde -> template -> 14
         let generatedDueDate = input.dueDate ? new Date(input.dueDate) : null;
         if (!generatedDueDate) {
-          let terms: number | null = client.paymentTermsDays ?? null;
+          let terms = projectOrClientTerms(
+            projectDefaults,
+            client.paymentTermsDays,
+          );
           if (terms == null) {
             const tpl = await tx.query.invoiceTemplates.findFirst({
               where: and(
@@ -1412,8 +1449,12 @@ export const invoicesRouter = router({
           )
           .join("\n");
 
-        const fullNotes = input.notes
-          ? `${input.notes}\n\n${st("invoices.specHeading")}\n${formattedLineItems}`
+        const notes = invoiceNotesWithProjectDefault(
+          input.notes,
+          projectDefaults,
+        );
+        const fullNotes = notes
+          ? `${notes}\n\n${st("invoices.specHeading")}\n${formattedLineItems}`
           : `${st("invoices.specHeading")}\n${formattedLineItems}`;
 
         // Create invoice
