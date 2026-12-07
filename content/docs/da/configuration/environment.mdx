@@ -138,6 +138,11 @@ Mail og adgangskode, magiske links og passkeys virker uden nogen af disse. Hver 
 | `MICROSOFT_CLIENT_ID` | ingen | nej | nej | Login med Microsoft Entra ID (Azure AD), for eksempel virksomhedens SSO. Callback: `{NEXT_PUBLIC_APP_URL}/api/auth/callback/microsoft-entra-id`. |
 | `MICROSOFT_CLIENT_SECRET` | ingen | nej | nej | Hemmelighed til Entra ID-appen. |
 | `MICROSOFT_TENANT_ID` | `common` | nej | nej | `common`, `organizations` eller et tenant-GUID. |
+| `OIDC_DISCOVERY_URL` | ingen | nej | nej | Generisk OpenID Connect-login (Authelia, Keycloak, …): udbyderens discovery-URL, kun https (http for localhost). Callback: `{NEXT_PUBLIC_APP_URL}/api/auth/callback/oidc`. Se [Godkendelse](/da/docs/configuration/authentication). |
+| `OIDC_CLIENT_ID` | ingen | nej | nej | Client ID registreret hos OpenID Connect-udbyderen. |
+| `OIDC_CLIENT_SECRET` | ingen | nej | nej | Client secret til OpenID Connect-udbyderen. |
+| `OIDC_PROVIDER_NAME` | `SSO` | nej | nej | Navnet på OpenID Connect-loginknappen. |
+| `OIDC_SCOPES` | `openid profile email` | nej | nej | Scopes, der bedes om hos OpenID Connect-udbyderen, adskilt af mellemrum eller komma. `openid` tilføjes altid. |
 | `APPLE_CLIENT_ID` | ingen | nej | nej | Log ind med Apple: Services ID, der bruges til login på web. |
 | `APPLE_TEAM_ID` | ingen | nej | nej | Apples udvikler-team-ID. |
 | `APPLE_KEY_ID` | ingen | nej | nej | ID på nøglen til Log ind med Apple. |
@@ -334,6 +339,7 @@ Compose sætter selv nogle af disse. De står her, så du ved, hvor de kommer fr
 | `TIMEWREN_MICROSOFT_CLIENT_ID` | ingen | nej | nej | Client ID for TimeWren Clouds Microsoft Entra ID-app. Sammen med secret'en vises Microsoft Entra ID-login på TimeWren-hosts; uden den er knappen skjult, og udbyderen er ikke registreret dér. TimeTracks nøgler bruges aldrig på TimeWren-hosts. |
 | `TIMEWREN_MICROSOFT_CLIENT_SECRET` | ingen | nej | nej | Client secret for TimeWren Clouds Microsoft Entra ID-app. |
 | `TIMEWREN_MICROSOFT_TENANT_ID` | `common` | nej | nej | Microsoft-tenant for login på TimeWren Cloud, som `MICROSOFT_TENANT_ID`. |
+| `TIMEWREN_OIDC_DISCOVERY_URL` | ingen | nej | nej | Generisk OpenID Connect-login på TimeWren-hostene, som `OIDC_DISCOVERY_URL`. `TIMEWREN_OIDC_CLIENT_ID`, `TIMEWREN_OIDC_CLIENT_SECRET`, `TIMEWREN_OIDC_PROVIDER_NAME` og `TIMEWREN_OIDC_SCOPES` virker som deres `OIDC_`-modstykker. `OIDC_`-nøglerne bruges aldrig på TimeWren-hosts. |
 | `TIMEWREN_GOOGLE_REDIRECT_URI` | `https://<TimeWren-host>/api/integrations/google/callback` | nej | nej | Google Kalender-redirect for TimeWren Cloud-konti. Google Kalender på TimeWren bruger `TIMEWREN_GOOGLE_CLIENT_ID` og `TIMEWREN_GOOGLE_CLIENT_SECRET`; uden dem ser TimeWren-konti "kommer snart". |
 | `TIMEWREN_OUTLOOK_CLIENT_ID` | ingen | nej | nej | Client ID for TimeWren Clouds Outlook-kalenderapp. Uden den bruges TimeWrens Microsoft-login-app (`TIMEWREN_MICROSOFT_CLIENT_ID`) også til kalenderen, hvis den er sat. |
 | `TIMEWREN_OUTLOOK_CLIENT_SECRET` | ingen | nej | nej | Client secret for TimeWren Clouds Outlook-kalenderapp. |

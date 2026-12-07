@@ -1,10 +1,20 @@
 "use client";
 
-import { AlertCircle, Fingerprint, Loader2, Mail, Phone } from "lucide-react";
+import {
+  AlertCircle,
+  Fingerprint,
+  KeyRound,
+  Loader2,
+  Mail,
+  Phone,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useBrand } from "@/components/BrandContext";
-import { translateAuthError } from "@/lib/auth/login-helpers";
+import {
+  DEFAULT_LOGIN_REDIRECT,
+  translateAuthError,
+} from "@/lib/auth/login-helpers";
 import { authClient } from "@/lib/auth-client";
 import { brand as buildBrand } from "@/lib/brand";
 
@@ -13,6 +23,10 @@ export interface AuthProviders {
   github: boolean;
   discord: boolean;
   microsoft: boolean;
+  /** Generisk OIDC (selvhostet IdP, fx Authelia eller Keycloak). */
+  oidc?: boolean;
+  /** Knapteksten for OIDC (OIDC_PROVIDER_NAME). */
+  oidcName?: string | null;
   email: boolean;
   magicLink: boolean;
   phone: boolean;
@@ -35,6 +49,8 @@ export function fallbackProviders(
     github: oauth,
     discord: oauth,
     microsoft: false,
+    oidc: false,
+    oidcName: null,
     email: true,
     magicLink: true,
     phone: true,
@@ -48,6 +64,8 @@ export function visibleAuthMethods(
   mode: "login" | "register",
 ): string[] {
   const methods: string[] = [];
+  // En selvhostet IdP er sat op med vilje og er typisk den primære vej ind.
+  if (providers.oidc) methods.push("oidc");
   if (providers.google) methods.push("google");
   if (providers.microsoft) methods.push("microsoft");
   if (providers.github) methods.push("github");
@@ -57,6 +75,42 @@ export function visibleAuthMethods(
   if (providers.phone) methods.push("phone");
   if (providers.passkey && mode === "login") methods.push("passkey");
   return methods;
+}
+
+/**
+ * Hvor login/tilmelding ender. Planen bæres gennem OAuth-redirectet, ligesom
+ * email-signup gør via callbackURL — ellers mister fx en Virksomhed-signup
+ * via Google sit forvalg. Login rammer login-sidens ?redirect= (fx
+ * OAuth-flowet for MCP-klienter, der skal tilbage til /oauth2/authorize) og
+ * ellers brugerens valgte startside (#startside).
+ *
+ * Nye OAuth-brugere lander med ?signup=oauth så dashboardet kan fyre
+ * signup-konverteringen (email-flowet fyrer på /register, men OAuth-flowet
+ * ramte aldrig det kodepath). Har login et eksplicit mål, går nye brugere
+ * også dertil.
+ */
+export function authCallbackUrls(
+  mode: "login" | "register",
+  planTier?: string,
+  redirectTo?: string,
+): { dashboardUrl: string; newUserCallbackURL: string | undefined } {
+  const planQuery = planTier ? `plan=${encodeURIComponent(planTier)}` : "";
+  const explicitTarget =
+    mode === "login" && redirectTo && redirectTo !== DEFAULT_LOGIN_REDIRECT
+      ? redirectTo
+      : undefined;
+  const dashboardUrl =
+    mode === "login"
+      ? (explicitTarget ?? DEFAULT_LOGIN_REDIRECT)
+      : planQuery
+        ? `/dashboard?${planQuery}`
+        : "/dashboard";
+  return {
+    dashboardUrl,
+    newUserCallbackURL: explicitTarget
+      ? undefined
+      : `/dashboard?signup=oauth${planQuery ? `&${planQuery}` : ""}`,
+  };
 }
 
 // Social provider icons as SVG components
@@ -128,27 +182,28 @@ interface SocialAuthButtonsProps {
   onSuccess?: () => void;
   /** Plan der skal forvælges i onboardingen efter signup (?plan= på /dashboard). */
   planTier?: string;
+  /**
+   * Intern sti login skal ende på (login-sidens ?redirect=, allerede
+   * valideret med safeRedirectPath). Bruges af fx OAuth-flowet for MCP-
+   * klienter (/auth/oauth/login), der skal tilbage til /oauth2/authorize.
+   */
+  redirectTo?: string;
 }
 
 export function SocialAuthButtons({
   mode,
   onSuccess,
   planTier,
+  redirectTo,
 }: SocialAuthButtonsProps) {
   const t = useTranslations("auth");
   const tSocial = useTranslations("auth.social");
   const brandId = useBrand().id;
-  // Bær den valgte plan gennem OAuth-redirectet, ligesom email-signup gør via
-  // callbackURL — ellers mister fx en Virksomhed-signup via Google sit forvalg.
-  // Login har aldrig en plan at bære, og skal i stedet ramme brugerens valgte
-  // startside (#startside) frem for altid /dashboard.
-  const planQuery = planTier ? `plan=${encodeURIComponent(planTier)}` : "";
-  const dashboardUrl =
-    mode === "login"
-      ? "/dashboard/start"
-      : planQuery
-        ? `/dashboard?${planQuery}`
-        : "/dashboard";
+  const { dashboardUrl, newUserCallbackURL } = authCallbackUrls(
+    mode,
+    planTier,
+    redirectTo,
+  );
   const [activeMethod, setActiveMethod] = useState<AuthMethod | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -197,10 +252,7 @@ export function SocialAuthButtons({
       await authClient.signIn.social({
         provider,
         callbackURL: dashboardUrl,
-        // Nye OAuth-brugere lander med ?signup=oauth så dashboardet kan
-        // fyre signup-konverteringen (email-flowet fyrer på /register,
-        // men OAuth-flowet ramte aldrig det kodepath).
-        newUserCallbackURL: `/dashboard?signup=oauth${planQuery ? `&${planQuery}` : ""}`,
+        newUserCallbackURL,
       });
     } catch (err) {
       setError(
@@ -227,6 +279,28 @@ export function SocialAuthButtons({
         err instanceof Error
           ? err.message
           : tSocial("oauthFailed", { provider: "Microsoft" }),
+      );
+      setIsLoading(false);
+    }
+  };
+
+  // Generisk OIDC er registreret via genericOAuth med id'et "oidc" (se
+  // lib/auth/oidc.ts) og bruger samme social-flow som de andre udbydere.
+  const oidcName = providers?.oidcName || "SSO";
+  const handleOidcSignIn = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      await authClient.signIn.social({
+        provider: "oidc",
+        callbackURL: dashboardUrl,
+        newUserCallbackURL,
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : tSocial("oauthFailed", { provider: oidcName }),
       );
       setIsLoading(false);
     }
@@ -346,7 +420,11 @@ export function SocialAuthButtons({
 
   // Check if any OAuth providers are available
   const hasOAuthProviders =
-    show("google") || show("github") || show("discord") || show("microsoft");
+    show("oidc") ||
+    show("google") ||
+    show("github") ||
+    show("discord") ||
+    show("microsoft");
 
   // Magic link and passkey only work for login, not registration
   const showMagicLink = show("magicLink");
@@ -388,6 +466,18 @@ export function SocialAuthButtons({
       {/* OAuth Buttons - only show if any are available */}
       {hasOAuthProviders && (
         <div className="space-y-2">
+          {show("oidc") && (
+            <button
+              type="button"
+              onClick={handleOidcSignIn}
+              disabled={isLoading}
+              className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <KeyRound className="h-5 w-5" />
+              {tSocial("continueWith", { provider: oidcName })}
+            </button>
+          )}
+
           {show("google") && (
             <button
               type="button"

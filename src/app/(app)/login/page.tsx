@@ -125,7 +125,7 @@ function LoginForm() {
 
         {/* Social Auth Buttons */}
         <div className="rounded-lg bg-white dark:bg-gray-800 p-6 shadow-md">
-          <SocialAuthButtons mode="login" />
+          <SocialAuthButtons mode="login" redirectTo={redirectTo} />
         </div>
 
         {/* Divider */}

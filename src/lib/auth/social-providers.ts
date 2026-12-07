@@ -11,6 +11,8 @@
  */
 
 import { type BrandKey, DEFAULT_BRAND_KEY } from "@/lib/brands/registry";
+import { brandEnvPrefix } from "./brand-env";
+import { oidcSettings } from "./oidc";
 
 export type SocialProvider =
   | "google"
@@ -27,11 +29,6 @@ export const SOCIAL_PROVIDERS: readonly SocialProvider[] = [
   "apple",
 ];
 
-const ENV_PREFIX: Record<BrandKey, string> = {
-  timetrack: "",
-  timewren: "TIMEWREN_",
-};
-
 const ENV_NAME: Record<SocialProvider, string> = {
   google: "GOOGLE",
   github: "GITHUB",
@@ -46,7 +43,7 @@ export function providerEnvName(
   provider: SocialProvider,
   suffix: "CLIENT_ID" | "CLIENT_SECRET" | "TENANT_ID",
 ): string {
-  return `${ENV_PREFIX[brand]}${ENV_NAME[provider]}_${suffix}`;
+  return `${brandEnvPrefix(brand)}${ENV_NAME[provider]}_${suffix}`;
 }
 
 export interface SocialClient {
@@ -88,17 +85,24 @@ export interface OAuthAvailability {
   github: boolean;
   discord: boolean;
   microsoft: boolean;
+  /** Generisk OIDC (OIDC_*), se auth/oidc.ts. */
+  oidc: boolean;
+  /** Knapteksten for OIDC; null når OIDC ikke er sat op. */
+  oidcName: string | null;
 }
 
 export function oauthAvailability(
   brand: BrandKey = DEFAULT_BRAND_KEY,
   env: NodeJS.ProcessEnv = process.env,
 ): OAuthAvailability {
+  const oidc = oidcSettings(brand, env);
   return {
     google: Boolean(socialClient(brand, "google", env)),
     github: Boolean(socialClient(brand, "github", env)),
     discord: Boolean(socialClient(brand, "discord", env)),
     microsoft: Boolean(socialClient(brand, "microsoft", env)),
+    oidc: Boolean(oidc),
+    oidcName: oidc?.name ?? null,
   };
 }
 
@@ -116,5 +120,6 @@ export function linkableProviders(
     github: a.github,
     discord: a.discord,
     "microsoft-entra-id": a.microsoft,
+    oidc: a.oidc,
   };
 }

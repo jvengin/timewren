@@ -90,6 +90,30 @@ Hinweise:
 - Microsoft: `MICROSOFT_TENANT_ID` ist standardmäßig `common` (jedes Microsoft-Konto). Setze eine Tenant-GUID, um die Anmeldung auf eine Organisation zu beschränken. Die Azure-Schritte stehen in `docs/MICROSOFT-LOGIN-SETUP.md` im Repository.
 - Konten von Google und GitHub werden automatisch verknüpft, wenn die E-Mail-Adresse zu einem bestehenden Konto passt. Discord-Konten werden nur verknüpft, wenn Discord die E-Mail-Adresse als verifiziert meldet.
 
+## OpenID Connect (Authelia, Keycloak, Authentik, …)
+
+Wenn du einen eigenen Identitätsanbieter betreibst, kann TimeWren ihn über Standard-OpenID-Connect für die Anmeldung nutzen. Jeder Anbieter, der ein Discovery-Dokument veröffentlicht, funktioniert, zum Beispiel Authelia, Keycloak, Authentik, Zitadel, Pocket ID oder Kanidm.
+
+Registriere TimeWren beim Anbieter als vertraulichen Client mit dem Authorization-Code-Flow und der Redirect-URI `{NEXT_PUBLIC_APP_URL}/api/auth/callback/oidc`. Setze dann:
+
+```dotenv
+OIDC_DISCOVERY_URL=https://auth.example.com/.well-known/openid-configuration
+OIDC_CLIENT_ID=timewren
+OIDC_CLIENT_SECRET=dein-client-secret
+OIDC_PROVIDER_NAME=Authelia
+```
+
+Der Anbieter wird nur angeboten, wenn Discovery-URL, Client-ID und Client-Secret alle gesetzt sind. Eine unvollständige Konfiguration oder eine Discovery-URL ohne https wird beim Start protokolliert, und die Schaltfläche bleibt ausgeblendet. Einfaches http wird nur für localhost akzeptiert.
+
+- Die Schaltfläche lautet "Weiter mit" und `OIDC_PROVIDER_NAME` (Standard `SSO`). Sie steht über den anderen Anbietern.
+- `OIDC_SCOPES` legt die angeforderten Scopes fest, getrennt durch Leerzeichen oder Kommas (Standard `openid profile email`). `openid` ist immer enthalten.
+- Das ID-Token wird immer gegen die vom Anbieter veröffentlichten Schlüssel geprüft, und PKCE wird immer verwendet. Das Discovery-Dokument muss deshalb einen `issuer` und eine `jwks_uri` enthalten. Ist der Anbieter beim Start von TimeWren nicht erreichbar, wird die Discovery bei der nächsten Anmeldung wiederholt.
+- Ein Konto beim Anbieter wird nur dann mit einem bestehenden Konto mit derselben E-Mail verknüpft, wenn der Anbieter die E-Mail als bestätigt meldet (`email_verified`). Nutzer können es auch selbst unter Einstellungen, Sicherheit verknüpfen.
+- `ADMIN_EMAIL` funktioniert wie gewohnt: Das Konto mit dieser bestätigten Adresse wird Instanz-Admin.
+- Die Zwei-Faktor-Authentifizierung von TimeWren gilt nur für die Anmeldung mit E-Mail und Passwort. Verlange Zwei-Faktor stattdessen in deinem Identitätsanbieter.
+- Eine Abmeldung bei TimeWren meldet dich nicht beim Identitätsanbieter ab.
+- MCP-Clients, die sich über OAuth verbinden, nutzen dieselbe Anmeldeseite. Sie können sich also auch mit OIDC anmelden und werden danach zum Autorisierungsschritt zurückgeleitet.
+
 ## Vertrauenswürdige Origins
 
 Browser senden Anfragen vom Origin von `NEXT_PUBLIC_APP_URL`, dem immer vertraut wird. Wird die App auch von einem anderen Web-Origin erreicht (zum Beispiel einer zweiten Domain), füge ihn hinzu:

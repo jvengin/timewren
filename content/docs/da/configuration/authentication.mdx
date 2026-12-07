@@ -90,6 +90,30 @@ Bemærkninger:
 - Microsoft: `MICROSOFT_TENANT_ID` er som standard `common` (alle Microsoft-konti). Sæt et tenant-GUID for at begrænse login til én organisation. Se `docs/MICROSOFT-LOGIN-SETUP.md` i repositoryet for trinene i Azure.
 - Konti fra Google og GitHub knyttes automatisk sammen, når e-mailadressen passer med en eksisterende konto. Discord-konti knyttes kun sammen, når Discord melder e-mailadressen som verificeret.
 
+## OpenID Connect (Authelia, Keycloak, Authentik, …)
+
+Kører du din egen identitetsudbyder, kan TimeWren bruge den til login via standard OpenID Connect. Alle udbydere, der udgiver et discovery-dokument, virker, fx Authelia, Keycloak, Authentik, Zitadel, Pocket ID og Kanidm.
+
+Registrér TimeWren hos udbyderen som en fortrolig klient med authorization code-flowet og redirect-URI'en `{NEXT_PUBLIC_APP_URL}/api/auth/callback/oidc`. Sæt derefter:
+
+```dotenv
+OIDC_DISCOVERY_URL=https://auth.example.com/.well-known/openid-configuration
+OIDC_CLIENT_ID=timewren
+OIDC_CLIENT_SECRET=din-client-secret
+OIDC_PROVIDER_NAME=Authelia
+```
+
+Udbyderen tilbydes kun, når discovery-URL, client ID og client secret alle er sat. En ufuldstændig opsætning eller en discovery-URL uden https logges ved opstart, og knappen forbliver skjult. Almindelig http accepteres kun for localhost.
+
+- Knappen hedder "Fortsæt med" og `OIDC_PROVIDER_NAME` (standard `SSO`). Den vises over de andre udbydere.
+- `OIDC_SCOPES` angiver de scopes, der bedes om, adskilt af mellemrum eller komma (standard `openid profile email`). `openid` er altid med.
+- ID-tokenet verificeres altid mod de nøgler, udbyderen udgiver, og PKCE bruges altid, så discovery-dokumentet skal angive en `issuer` og en `jwks_uri`. Kan udbyderen ikke nås, når TimeWren starter, prøves discovery igen ved næste login.
+- En konto hos udbyderen kobles kun til en eksisterende konto med samme e-mail, når udbyderen melder e-mailen bekræftet (`email_verified`). Brugerne kan også selv koble den under Indstillinger, Sikkerhed.
+- `ADMIN_EMAIL` virker som ellers: kontoen med den bekræftede adresse bliver instansadministrator.
+- TimeWrens egen totrinsgodkendelse gælder kun login med e-mail og adgangskode. Kræv i stedet totrinsgodkendelse i din identitetsudbyder.
+- Logger du ud af TimeWren, logges du ikke ud af identitetsudbyderen.
+- MCP-klienter, der forbinder via OAuth, bruger samme login-side, så de kan også logge ind med OIDC og sendes bagefter tilbage til godkendelsestrinnet.
+
 ## Betroede origins
 
 Browsere sender forespørgsler fra originen i `NEXT_PUBLIC_APP_URL`, som altid er betroet. Nås appen også fra en anden web-origin (for eksempel et ekstra domæne), så tilføj den:

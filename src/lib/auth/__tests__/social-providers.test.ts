@@ -2,6 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type AuthProviders,
+  authCallbackUrls,
   fallbackProviders,
   visibleAuthMethods,
 } from "@/components/auth/SocialAuthButtons";
@@ -143,6 +144,8 @@ describe("env-navne og klienter", () => {
       github: false,
       discord: false,
       microsoft: false,
+      oidc: false,
+      oidcName: null,
     });
   });
 
@@ -286,12 +289,14 @@ describe("(a) udbydere registreret pr. host", () => {
       github: true,
       discord: false,
       "microsoft-entra-id": true,
+      oidc: false,
     });
     expect(linkableProviders("timewren")).toEqual({
       google: false,
       github: false,
       discord: false,
       "microsoft-entra-id": false,
+      oidc: false,
     });
   });
 });
@@ -420,6 +425,64 @@ describe("(c) login-knapper pr. brand", () => {
     expect(await buttons("timewren.com", "register")).toEqual(["google"]);
   });
 
+  it("OIDC_*: OIDC-knappen først, med OIDC_PROVIDER_NAME", async () => {
+    vi.stubEnv(
+      "OIDC_DISCOVERY_URL",
+      "https://auth.example.com/.well-known/openid-configuration",
+    );
+    vi.stubEnv("OIDC_CLIENT_ID", "oidc-id");
+    vi.stubEnv("OIDC_CLIENT_SECRET", "oidc-secret");
+    vi.stubEnv("OIDC_PROVIDER_NAME", "Authelia");
+    expect(await buttons("timetrack.dk", "login")).toEqual([
+      "oidc",
+      "google",
+      "microsoft",
+      "github",
+      "passkey",
+    ]);
+    const { GET } = await import("@/app/api/auth/providers/route");
+    const providers = (await GET(
+      new Request("https://x/api/auth/providers", {
+        headers: { host: "timetrack.dk" },
+      }),
+    ).then((r) => r.json())) as AuthProviders;
+    expect(providers.oidcName).toBe("Authelia");
+    // TimeWren-hosts læser kun TIMEWREN_OIDC_*.
+    expect(await buttons("timewren.com", "register")).toEqual([]);
+  });
+
+  it("OIDC registreres kun med fuld opsætning", async () => {
+    const ids = (plugins: { id: string }[] | undefined) =>
+      (plugins ?? []).map((pl) => pl.id);
+    {
+      const { mod } = await loadAuth();
+      expect(ids(mod.auth.options.plugins)).not.toContain("generic-oauth");
+    }
+    vi.stubEnv(
+      "OIDC_DISCOVERY_URL",
+      "https://auth.example.com/.well-known/openid-configuration",
+    );
+    vi.stubEnv("OIDC_CLIENT_ID", "oidc-id");
+    {
+      // Uden secret: logges og springes over.
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { mod } = await loadAuth();
+      expect(ids(mod.auth.options.plugins)).not.toContain("generic-oauth");
+      expect(warn).toHaveBeenCalledWith(
+        "[auth] OIDC login disabled: OIDC_CLIENT_SECRET not set",
+      );
+      warn.mockRestore();
+    }
+    vi.stubEnv("OIDC_CLIENT_SECRET", "oidc-secret");
+    {
+      const { mod } = await loadAuth();
+      expect(ids(mod.auth.options.plugins)).toContain("generic-oauth");
+      expect(ids(timewrenInstance(mod).options.plugins)).not.toContain(
+        "generic-oauth",
+      );
+    }
+  });
+
   it("SMS-login kun på timetrack.dk, ikke på timewren.com", async () => {
     vi.stubEnv("MESSAGEBIRD_API_KEY", "mb-test");
     const { GET } = await import("@/app/api/auth/providers/route");
@@ -483,5 +546,33 @@ describe("kalender og betaling pr. brand", () => {
   it("checkout kun for TimeTrack", () => {
     expect(isCheckoutAvailableForBrand("timetrack")).toBe(true);
     expect(isCheckoutAvailableForBrand("timewren")).toBe(false);
+  });
+});
+
+describe("authCallbackUrls", () => {
+  it("login uden mål: startsiden, nye brugere til signup-tracking", () => {
+    expect(authCallbackUrls("login")).toEqual({
+      dashboardUrl: "/dashboard/start",
+      newUserCallbackURL: "/dashboard?signup=oauth",
+    });
+    expect(authCallbackUrls("login", undefined, "/dashboard/start")).toEqual({
+      dashboardUrl: "/dashboard/start",
+      newUserCallbackURL: "/dashboard?signup=oauth",
+    });
+  });
+
+  it("login med ?redirect= (fx MCP-OAuth): både eksisterende og nye brugere", () => {
+    const back = "/auth/oauth/login?client_id=c&sig=s";
+    expect(authCallbackUrls("login", undefined, back)).toEqual({
+      dashboardUrl: back,
+      newUserCallbackURL: undefined,
+    });
+  });
+
+  it("tilmelding bærer planen og ignorerer redirect", () => {
+    expect(authCallbackUrls("register", "business", "/x")).toEqual({
+      dashboardUrl: "/dashboard?plan=business",
+      newUserCallbackURL: "/dashboard?signup=oauth&plan=business",
+    });
   });
 });

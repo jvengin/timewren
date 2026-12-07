@@ -10,6 +10,14 @@ Groups: `Breaking` (needs a `Migration` group in the same release), `Added`, `Ch
 
 ## [Unreleased]
 
+### Added
+
+- Sign-in with your own OpenID Connect identity provider (Authelia, Keycloak, Authentik, Zitadel, …). Set `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`, and optionally `OIDC_PROVIDER_NAME` and `OIDC_SCOPES`; the callback is `/api/auth/callback/oidc`. The ID token is always verified and PKCE is always used. Accounts are linked by email only when the provider reports it verified, and users can link the provider under Settings, Security.
+
+### Fixed
+
+- Social sign-in, magic link and passkey on the login page ignored `?redirect=` and always went to the start page, so connecting an MCP client through OAuth ended on the dashboard instead of returning to the authorization step when you signed in with anything but email and password.
+
 ## [0.39.1] - 2026-12-05
 
 ### Fixed

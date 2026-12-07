@@ -90,6 +90,30 @@ Notes:
 - Microsoft: `MICROSOFT_TENANT_ID` defaults to `common` (any Microsoft account). Set a tenant GUID to restrict sign-in to one organization. See `docs/MICROSOFT-LOGIN-SETUP.md` in the repository for the Azure steps.
 - Accounts from Google and GitHub are linked automatically when the email address matches an existing account. Discord accounts are only linked when Discord reports the email address as verified.
 
+## OpenID Connect (Authelia, Keycloak, Authentik, …)
+
+If you run your own identity provider, TimeWren can use it for sign-in through standard OpenID Connect. Any provider that publishes a discovery document works, for example Authelia, Keycloak, Authentik, Zitadel, Pocket ID or Kanidm.
+
+Register TimeWren with the provider as a confidential client using the authorization code flow, with the redirect URI `{NEXT_PUBLIC_APP_URL}/api/auth/callback/oidc`. Then set:
+
+```dotenv
+OIDC_DISCOVERY_URL=https://auth.example.com/.well-known/openid-configuration
+OIDC_CLIENT_ID=timewren
+OIDC_CLIENT_SECRET=your-client-secret
+OIDC_PROVIDER_NAME=Authelia
+```
+
+The provider is offered only when the discovery URL, client ID and client secret are all set. An incomplete setup, or a discovery URL without https, is logged at startup and the button stays hidden. Plain http is accepted for localhost only.
+
+- The button reads "Continue with" and `OIDC_PROVIDER_NAME` (default `SSO`). It is shown above the other providers.
+- `OIDC_SCOPES` sets the requested scopes, separated by spaces or commas (default `openid profile email`). `openid` is always included.
+- The ID token is always verified against the keys the provider publishes, and PKCE is always used, so the discovery document must list an `issuer` and a `jwks_uri`. If the provider cannot be reached when TimeWren starts, discovery is retried at the next sign-in.
+- A provider account is linked to an existing account with the same email only when the provider reports the email as verified (`email_verified`). Users can also link it themselves under Settings, Security.
+- `ADMIN_EMAIL` works as usual: the account with that verified address becomes instance admin.
+- TimeWren's own two-factor authentication applies to email and password sign-in only. Require two-factor in your identity provider instead.
+- Signing out of TimeWren does not sign you out of the identity provider.
+- MCP clients that connect through OAuth use the same sign-in page, so they can sign in with OIDC too and are sent back to the authorization step afterwards.
+
 ## Trusted origins
 
 Browsers send requests from the origin of `NEXT_PUBLIC_APP_URL`, which is always trusted. If the app is also reached from another web origin (for example a second domain), add it:

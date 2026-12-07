@@ -138,6 +138,11 @@ E-Mail und Passwort, Magic Links und Passkeys funktionieren ohne diese Variablen
 | `MICROSOFT_CLIENT_ID` | keiner | nein | nein | Anmeldung mit Microsoft Entra ID (Azure AD), zum Beispiel Firmen-SSO. Callback: `{NEXT_PUBLIC_APP_URL}/api/auth/callback/microsoft-entra-id`. |
 | `MICROSOFT_CLIENT_SECRET` | keiner | nein | nein | Secret der Entra-ID-App. |
 | `MICROSOFT_TENANT_ID` | `common` | nein | nein | `common`, `organizations` oder eine Tenant-GUID. |
+| `OIDC_DISCOVERY_URL` | keiner | nein | nein | Generische OpenID-Connect-Anmeldung (Authelia, Keycloak, …): die Discovery-URL des Anbieters, nur https (http für localhost). Callback: `{NEXT_PUBLIC_APP_URL}/api/auth/callback/oidc`. Siehe [Authentifizierung](/de/docs/configuration/authentication). |
+| `OIDC_CLIENT_ID` | keiner | nein | nein | Beim OpenID-Connect-Anbieter registrierte Client-ID. |
+| `OIDC_CLIENT_SECRET` | keiner | nein | nein | Client-Secret für den OpenID-Connect-Anbieter. |
+| `OIDC_PROVIDER_NAME` | `SSO` | nein | nein | Name auf der OpenID-Connect-Anmeldeschaltfläche. |
+| `OIDC_SCOPES` | `openid profile email` | nein | nein | Beim OpenID-Connect-Anbieter angeforderte Scopes, getrennt durch Leerzeichen oder Kommas. `openid` wird immer ergänzt. |
 | `APPLE_CLIENT_ID` | keiner | nein | nein | Mit Apple anmelden: die Services-ID, für den Web-Login. |
 | `APPLE_TEAM_ID` | keiner | nein | nein | Team-ID des Apple-Entwicklerkontos. |
 | `APPLE_KEY_ID` | keiner | nein | nein | ID des Schlüssels für "Mit Apple anmelden". |
@@ -334,6 +339,7 @@ Compose setzt einige davon selbst; sie sind aufgelistet, damit du weißt, woher 
 | `TIMEWREN_MICROSOFT_CLIENT_ID` | keiner | nein | nein | Client-ID der Microsoft Entra ID-App von TimeWren Cloud. Zusammen mit dem Secret wird der Microsoft Entra ID-Login auf den TimeWren-Hosts angeboten; ohne sie ist der Button ausgeblendet und der Anbieter dort nicht registriert. Die TimeTrack-Schlüssel werden auf TimeWren-Hosts nie verwendet. |
 | `TIMEWREN_MICROSOFT_CLIENT_SECRET` | keiner | nein | nein | Client-Secret der Microsoft Entra ID-App von TimeWren Cloud. |
 | `TIMEWREN_MICROSOFT_TENANT_ID` | `common` | nein | nein | Microsoft-Tenant für den Login bei TimeWren Cloud, wie `MICROSOFT_TENANT_ID`. |
+| `TIMEWREN_OIDC_DISCOVERY_URL` | keiner | nein | nein | Generische OpenID-Connect-Anmeldung auf den TimeWren-Hosts, wie `OIDC_DISCOVERY_URL`. `TIMEWREN_OIDC_CLIENT_ID`, `TIMEWREN_OIDC_CLIENT_SECRET`, `TIMEWREN_OIDC_PROVIDER_NAME` und `TIMEWREN_OIDC_SCOPES` funktionieren wie ihre `OIDC_`-Gegenstücke. Die `OIDC_`-Schlüssel werden auf TimeWren-Hosts nie verwendet. |
 | `TIMEWREN_GOOGLE_REDIRECT_URI` | `https://<TimeWren-Host>/api/integrations/google/callback` | nein | nein | Google-Kalender-Redirect für TimeWren Cloud-Konten. Google-Kalender auf TimeWren verwendet `TIMEWREN_GOOGLE_CLIENT_ID` und `TIMEWREN_GOOGLE_CLIENT_SECRET`; ohne sie sehen TimeWren-Konten "demnächst". |
 | `TIMEWREN_OUTLOOK_CLIENT_ID` | keiner | nein | nein | Client-ID der Outlook-Kalender-App von TimeWren Cloud. Ohne sie wird die Microsoft-Login-App von TimeWren (`TIMEWREN_MICROSOFT_CLIENT_ID`) auch für den Kalender verwendet, falls gesetzt. |
 | `TIMEWREN_OUTLOOK_CLIENT_SECRET` | keiner | nein | nein | Client-Secret der Outlook-Kalender-App von TimeWren Cloud. |

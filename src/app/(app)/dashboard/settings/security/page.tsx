@@ -8,6 +8,7 @@ import {
   EyeOff,
   Fingerprint,
   Key,
+  KeyRound,
   Loader2,
   Lock,
   Monitor,
@@ -113,7 +114,17 @@ const providerInfo: Record<
     icon: MicrosoftIcon,
     color: "text-blue-600",
   },
+  // Generisk OIDC; navnet erstattes af OIDC_PROVIDER_NAME (oidcName).
+  oidc: {
+    name: "SSO",
+    icon: OidcIcon,
+    color: "text-gray-700 dark:text-gray-300",
+  },
 };
+
+function OidcIcon({ className }: { className?: string }) {
+  return <KeyRound className={className} aria-hidden="true" />;
+}
 
 function MicrosoftIcon({ className }: { className?: string }) {
   return (
@@ -192,6 +203,14 @@ export default function SecuritySettingsPage() {
     trpc.security.getSecuritySummary.useQuery(undefined, { retry: 1 });
   const { data: connectedAccounts, isLoading: accountsLoading } =
     trpc.security.getConnectedAccounts.useQuery(undefined, { retry: 1 });
+  // OIDC-udbyderens navn kommer fra instansens env, ikke fra providerInfo.
+  const infoFor = (provider: string) =>
+    provider === "oidc"
+      ? {
+          ...providerInfo.oidc,
+          name: connectedAccounts?.oidcName || providerInfo.oidc.name,
+        }
+      : providerInfo[provider];
   const { data: passkeys, isLoading: passkeysLoading } =
     trpc.security.getPasskeys.useQuery(undefined, { retry: 1 });
   const { data: sessions, isLoading: sessionsLoading } =
@@ -298,7 +317,7 @@ export default function SecuritySettingsPage() {
 
   // Handlers
   const handleConnectOAuth = async (
-    provider: "google" | "github" | "discord" | "microsoft-entra-id",
+    provider: "google" | "github" | "discord" | "microsoft-entra-id" | "oidc",
   ) => {
     setIsConnecting(provider);
     try {
@@ -1137,7 +1156,7 @@ export default function SecuritySettingsPage() {
               {connectedAccounts?.accounts
                 .filter((a) => a.providerId !== "credential")
                 .map((account) => {
-                  const info = providerInfo[account.providerId];
+                  const info = infoFor(account.providerId);
                   if (!info) return null;
                   const Icon = info.icon;
 
@@ -1187,7 +1206,7 @@ export default function SecuritySettingsPage() {
                       ),
                   )
                   .map(([provider]) => {
-                    const info = providerInfo[provider];
+                    const info = infoFor(provider);
                     if (!info) return null;
                     const Icon = info.icon;
 
@@ -1201,7 +1220,8 @@ export default function SecuritySettingsPage() {
                               | "google"
                               | "github"
                               | "discord"
-                              | "microsoft-entra-id",
+                              | "microsoft-entra-id"
+                              | "oidc",
                           )
                         }
                         disabled={isConnecting === provider}
@@ -1228,7 +1248,8 @@ export default function SecuritySettingsPage() {
                 !connectedAccounts?.availableProviders?.discord &&
                 !connectedAccounts?.availableProviders?.[
                   "microsoft-entra-id"
-                ] && (
+                ] &&
+                !connectedAccounts?.availableProviders?.oidc && (
                   <p className="text-sm text-gray-500 dark:text-gray-400 italic">
                     {t("noSocialSignInProviders")}
                   </p>
