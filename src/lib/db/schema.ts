@@ -498,6 +498,11 @@ export const projects = pgTable(
     // Samlet timebudget for hele projektet ("kunden har købt 10 timers
     // optimering") — valgfrit. Forbrug = SUM(hours) over alle poster.
     budgetHours: decimal("budget_hours", { precision: 7, scale: 2 }),
+    // Betalingsbetingelser og fakturatekst pr. projekt: bruges når alle
+    // poster på en faktura er fra dette projekt. null = kundens betingelser
+    // → skabelonens → 14 dage (se src/lib/invoices/project-defaults.ts).
+    paymentTermsDays: integer("payment_terms_days"),
+    invoiceNote: text("invoice_note"),
     status: varchar("status", { length: 50 }).default("active"),
     startDate: timestamp("start_date"),
     endDate: timestamp("end_date"),

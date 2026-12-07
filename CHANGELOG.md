@@ -13,10 +13,12 @@ Groups: `Breaking` (needs a `Migration` group in the same release), `Added`, `Ch
 ### Added
 
 - Sign-in with your own OpenID Connect identity provider (Authelia, Keycloak, Authentik, Zitadel, …). Set `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`, and optionally `OIDC_PROVIDER_NAME` and `OIDC_SCOPES`; the callback is `/api/auth/callback/oidc`. The ID token is always verified and PKCE is always used. Accounts are linked by email only when the provider reports it verified, and users can link the provider under Settings, Security.
+- Payment terms and invoice text per project. A project can set its own days until due and a fixed text for the invoice notes, such as a purchase order or work order number. They apply when every time entry on an invoice belongs to that project, both when an invoice is generated from tracked time (web, desktop, REST and MCP) and when one is created with time entries; an invoice that mixes projects uses the client's terms as before. The due date now resolves as: an explicit due date, the project's terms, the client's, the template's, then 14 days. Typed notes still win over the project's text. The fields are on the project form and in the public API (`paymentTermsDays`, `invoiceNote` on `POST` and `PATCH /api/v1/projects`). One additive migration (`0172_project_payment_terms`).
 
 ### Fixed
 
 - Social sign-in, magic link and passkey on the login page ignored `?redirect=` and always went to the start page, so connecting an MCP client through OAuth ended on the dashboard instead of returning to the authorization step when you signed in with anything but email and password.
+- Exporting an invoice to Billy or Dinero always proposed 14 days of payment terms, so the client's or project's terms were lost unless retyped. The export dialog now starts with the invoice's own terms (its due date minus its issue date).
 
 ## [0.39.1] - 2026-12-05
 

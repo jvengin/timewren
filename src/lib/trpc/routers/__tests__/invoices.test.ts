@@ -686,6 +686,80 @@ describe("invoices.generateFromTimeEntries — beløbet", () => {
   });
 });
 
+describe("invoices.generateFromTimeEntries — projektets betingelser", () => {
+  const PROJECT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const PROJECT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const danfoss = {
+    projectId: PROJECT_A,
+    project: {
+      name: "Danfoss",
+      clientId: CLIENT_ID,
+      paymentTermsDays: 77,
+      invoiceNote: "Danfoss (Alsmart MBD)",
+    },
+  };
+  const vestas = {
+    id: ENTRY_2,
+    projectId: PROJECT_B,
+    project: {
+      name: "Vestas",
+      clientId: CLIENT_ID,
+      paymentTermsDays: 65,
+      invoiceNote: "Work order 20260831",
+    },
+  };
+
+  const inserted = (inserts: { table: unknown; values: unknown }[]) =>
+    inserts.find((i) => i.table === invoices)?.values as {
+      dueDate: Date;
+      notes: string;
+    };
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("bruger projektets frist og tekst når alle poster er fra ét projekt", async () => {
+    const single = generateDb([entryRow(danfoss)]);
+    await generate(single.db, [ENTRY_1]);
+    // Blandede projekter: kundens 14 dage, ingen projekttekst.
+    const mixed = generateDb([entryRow(danfoss), entryRow(vestas)]);
+    await generate(mixed.db, [ENTRY_1, ENTRY_2]);
+
+    const a = inserted(single.inserts);
+    const b = inserted(mixed.inserts);
+    expect((a.dueDate.getTime() - b.dueDate.getTime()) / DAY).toBe(77 - 14);
+    expect(a.notes.startsWith("Danfoss (Alsmart MBD)\n\n")).toBe(true);
+    expect(b.notes).not.toContain("Danfoss (Alsmart MBD)");
+    expect(b.notes).not.toContain("Work order");
+  });
+
+  it("lader indtastede bemærkninger og forfaldsdato gå forud", async () => {
+    const { db, inserts } = generateDb([entryRow(danfoss)]);
+    await caller(db).generateFromTimeEntries({
+      clientId: CLIENT_ID,
+      timeEntryIds: [ENTRY_1],
+      notes: "November 2026",
+      dueDate: "2027-03-01",
+    });
+    const v = inserted(inserts);
+    expect(v.dueDate.toISOString().slice(0, 10)).toBe("2027-03-01");
+    expect(v.notes.startsWith("November 2026\n\n")).toBe(true);
+    expect(v.notes).not.toContain("Alsmart");
+  });
+
+  it("falder tilbage til kunden når projektet ingen frist har", async () => {
+    const noTerms = {
+      projectId: PROJECT_A,
+      project: { name: "P", clientId: CLIENT_ID, paymentTermsDays: null },
+    };
+    const withProject = generateDb([entryRow(noTerms)]);
+    await generate(withProject.db, [ENTRY_1]);
+    const without = generateDb([entryRow()]);
+    await generate(without.db, [ENTRY_1]);
+    expect(inserted(withProject.inserts).dueDate.getTime()).toBe(
+      inserted(without.inserts).dueDate.getTime(),
+    );
+  });
+});
+
 describe("invoices.generateFromTimeEntries — første faktura", () => {
   /** Ingen fakturaer endnu; `profile` er virksomhedsprofilen eller undefined. */
   function firstInvoiceDb(profile: { id: string } | undefined) {

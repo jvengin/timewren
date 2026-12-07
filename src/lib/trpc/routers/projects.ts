@@ -93,6 +93,10 @@ const projectInput = z
       .nullable()
       .optional(),
     roundingMethod: z.enum(["up", "nearest", "down"]).nullable().optional(),
+    // Betalingsbetingelser og fakturatekst pr. projekt, se
+    // src/lib/invoices/project-defaults.ts. null = ryd (kundens gælder).
+    paymentTermsDays: z.number().int().min(0).max(365).nullable().optional(),
+    invoiceNote: z.string().max(2000).nullable().optional(),
   })
   .superRefine((data, ctx) => {
     if (
@@ -514,6 +518,8 @@ export const projectsRouter = router({
             roundingEnabled: input.roundingEnabled,
             roundingMinutes: input.roundingMinutes,
             roundingMethod: input.roundingMethod,
+            paymentTermsDays: input.paymentTermsDays ?? null,
+            invoiceNote: input.invoiceNote?.trim() || null,
           })
           .returning();
 
@@ -649,6 +655,13 @@ export const projectsRouter = router({
           roundingEnabled: input.data.roundingEnabled,
           roundingMinutes: input.data.roundingMinutes,
           roundingMethod: input.data.roundingMethod,
+          // Udeladt = uændret, null = ryd (som afrundingsfelterne).
+          ...(input.data.paymentTermsDays !== undefined
+            ? { paymentTermsDays: input.data.paymentTermsDays }
+            : {}),
+          ...(input.data.invoiceNote !== undefined
+            ? { invoiceNote: input.data.invoiceNote?.trim() || null }
+            : {}),
           updatedAt: new Date(),
         })
         .where(and(eq(projects.id, input.id), ownershipFilter))

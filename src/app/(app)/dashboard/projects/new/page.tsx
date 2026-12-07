@@ -24,6 +24,9 @@ const createProjectSchema = (t: (key: string) => string) =>
     fixedPrice: z.string().optional(),
     monthlyBudgetHours: z.string().optional(),
     budgetHours: z.string().optional(),
+    // Tom = kundens betalingsbetingelser
+    paymentTermsDays: z.string().optional(),
+    invoiceNote: z.string().optional(),
     status: z.enum(["active", "completed", "on_hold", "archived"]).optional(),
     startDate: z.string().optional(),
     endDate: z.string().optional(),
@@ -89,6 +92,10 @@ function NewProjectPageContent() {
       await createMutation.mutateAsync({
         ...data,
         clientId: data.clientId || null,
+        paymentTermsDays: data.paymentTermsDays
+          ? Number.parseInt(data.paymentTermsDays, 10)
+          : null,
+        invoiceNote: data.invoiceNote?.trim() || null,
       });
     } catch {
       // Fejlen vises af mutationens onError.
@@ -196,6 +203,36 @@ function NewProjectPageContent() {
                 placeholder="20"
                 hint={t("form.monthlyBudgetHintNew")}
               />
+            </div>
+
+            <Input
+              label={t("form.paymentTerms")}
+              {...register("paymentTermsDays")}
+              type="number"
+              min="0"
+              max="365"
+              placeholder="30"
+              hint={t("form.paymentTermsHint")}
+            />
+
+            <div>
+              <label
+                htmlFor="invoiceNote"
+                className="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              >
+                {t("form.invoiceNote")}
+              </label>
+              <textarea
+                id="invoiceNote"
+                {...register("invoiceNote")}
+                rows={2}
+                maxLength={2000}
+                className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-1.5 text-sm text-gray-900 dark:text-white focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500/20"
+                placeholder={t("form.invoiceNotePlaceholder")}
+              />
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                {t("form.invoiceNoteHint")}
+              </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

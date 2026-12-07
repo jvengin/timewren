@@ -43,6 +43,7 @@
 - **Opret projekter** - Definer projekter med navn, beskrivelse, kunde, budget, deadline og status
 - **Projekt-til-kunde tilknytning** - Link projekter til specifikke kunder for korrekt time- og økonomistyring
 - **Projektbudget** - Angiv timebudget og se løbende forbrug i forhold til estimat. Projektlisten og projektsiden viser budgetstatus som tekst med brugte og budgetterede timer.
+- **Betalingsbetingelser og fakturatekst pr. projekt** - Et projekt kan have sin egen betalingsfrist og en fast tekst til fakturaen (fx indkøbs- eller arbejdsordrenummer). De bruges, når alle poster på en faktura er fra projektet; ellers gælder kundens betingelser. Nyttigt når én kunde (fx en mellemmand) fakturerer flere slutkunder med hver sine vilkår.
 - **Projektstatus** - Workflow med statusser: Ikke startet, I gang, On hold, Afsluttet, Faktureret
 - **Projektoversigt** - Dashboard med alle projekter, deres status, timeforbrug og økonomi
 

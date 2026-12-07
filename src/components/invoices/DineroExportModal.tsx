@@ -31,6 +31,8 @@ interface DineroExportModalProps {
   invoiceId: string;
   clientEmail?: string;
   isLoading?: boolean;
+  /** Fakturaens egne betalingsbetingelser; ellers 14 dage. */
+  defaultPaymentTermsDays?: number;
 }
 
 // Available template variables (the {{...}} tokens are technical keys and stay as-is)
@@ -54,6 +56,7 @@ export function DineroExportModal({
   clientEmail,
   invoiceId,
   isLoading = false,
+  defaultPaymentTermsDays,
 }: DineroExportModalProps) {
   const fid = useId();
   const t = useTranslations("invoices");
@@ -63,7 +66,16 @@ export function DineroExportModal({
   const [accountNumber, setAccountNumber] = useState<number | undefined>(
     undefined,
   );
-  const [paymentTermsDays, setPaymentTermsDays] = useState<number>(14);
+  const [paymentTermsDays, setPaymentTermsDays] = useState<number>(
+    defaultPaymentTermsDays ?? 14,
+  );
+  // Start med fakturaens egne betingelser (projekt → kunde → skabelon), hver
+  // gang dialogen åbnes for den.
+  useEffect(() => {
+    if (isOpen && defaultPaymentTermsDays != null) {
+      setPaymentTermsDays(defaultPaymentTermsDays);
+    }
+  }, [isOpen, defaultPaymentTermsDays]);
   const [contactMessage, setContactMessage] = useState<string>("");
   const [lineType, setLineType] = useState<DineroLineType>("per_entry");
   const [lineTemplate, setLineTemplate] = useState<string>(DEFAULT_TEMPLATE);
