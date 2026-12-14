@@ -25,7 +25,7 @@ use crate::model::*;
 use crate::repo::Repository;
 use crate::report::{Names, build_report};
 use crate::core_rules::CoreRules;
-use crate::rules::BusinessRules;
+use crate::rules::{BusinessRules, RoundingConfig};
 use sql::*;
 
 pub type Clock = Arc<dyn Fn() -> DateTime<Utc> + Send + Sync>;
@@ -1521,17 +1521,41 @@ impl Repository for LocalRepo {
                 }
                 let now = (inner.clock)();
                 let invoice_id = new_id();
+                // Afrundede timer, som web's generateFromTimeEntries: projekt →
+                // kunde → bruger. Lokalt findes ingen brugerindstilling, så
+                // kunden og projektet afgør. Alle posterne har denne kunde.
+                let client_rounding = RoundingConfig::from_fields(
+                    client.rounding_enabled,
+                    client.rounding_minutes,
+                    client.rounding_method.as_deref(),
+                );
+                let billed_hours = |e: &TimeEntry| {
+                    let project = e
+                        .project_id
+                        .as_ref()
+                        .and_then(|id| PROJECTS.get::<Project>(&tx, id).ok())
+                        .map(|p| {
+                            RoundingConfig::from_fields(
+                                p.rounding_enabled,
+                                p.rounding_minutes,
+                                p.rounding_method.as_deref(),
+                            )
+                        })
+                        .unwrap_or_default();
+                    inner.rules.round_hours(e.hours, RoundingConfig::default(), client_rounding, project)
+                };
                 let lines: Vec<InvoiceLine> = picked
                     .iter()
                     .enumerate()
                     .map(|(i, e)| {
                         let price = e.billable_rate.unwrap_or_default();
+                        let hours = billed_hours(e);
                         InvoiceLine {
                             id: Some(new_id()),
                             description: e.description.clone().unwrap_or_default(),
-                            quantity: e.hours,
+                            quantity: hours,
                             unit_price: price,
-                            amount: (e.hours * price).round_dp(2),
+                            amount: (hours * price).round_dp(2),
                             time_entry_id: Some(e.id.clone()),
                             sort_order: i as i32,
                         }

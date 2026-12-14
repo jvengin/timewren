@@ -37,6 +37,13 @@ pub struct RoundingConfig {
     pub method: Option<RoundingMethod>,
 }
 
+impl RoundingConfig {
+    /// Et niveaus felter, som de står på en kunde eller et projekt.
+    pub fn from_fields(enabled: Option<bool>, minutes: Option<i32>, method: Option<&str>) -> Self {
+        RoundingConfig { enabled, minutes, method: method.map(RoundingMethod::parse) }
+    }
+}
+
 /// Resultatet af et klippekort-træk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Deduction {

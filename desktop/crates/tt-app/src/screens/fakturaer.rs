@@ -97,14 +97,22 @@ pub fn per_entry_lines(
             } else {
                 format!("{project}: {}", e.description.trim())
             };
+            // Web's kladde har én linje pr. post med de afrundede timer
+            // (generateFromTimeEntries). De timer og det gemte beløb følger
+            // med; postens egne minutter er de rå, uafrundede. Kun en linje
+            // med flere poster deles op efter posternes minutter.
+            let (minutes, stored) = match line.entry_ids.as_slice() {
+                [_] => (line.minutes, line.stored.clone()),
+                _ => (e.minutes, None),
+            };
             out.push((
                 e.date,
                 InvoiceLine {
                     description: format!("{}, {what}", format::date_short(e.date)),
-                    minutes: e.minutes,
+                    minutes,
                     rate: line.rate,
                     entry_ids: vec![e.id.clone()],
-                    stored: None,
+                    stored,
                 },
             ));
         }
@@ -2472,7 +2480,7 @@ mod tests {
         Filter, InvoiceStatus, hours_input, in_period, kroner_input, parse_kroner, parse_paid_date,
         parse_quantity, per_entry_lines,
     };
-    use crate::backend::{BackendError, Entry, Invoice, InvoiceLine, Mode, can_remind};
+    use crate::backend::{BackendError, Entry, Invoice, InvoiceLine, Mode, StoredLine, can_remind};
     use chrono::NaiveDate;
 
     #[test]
@@ -2628,6 +2636,26 @@ mod tests {
         let sum: u32 = lines.iter().map(|l| l.minutes).sum();
         assert_eq!(sum, 180, "ingen tid tabt");
         assert_eq!(in_period(&entries, d(21), d(22)).len(), 2);
+    }
+
+    #[test]
+    fn en_linje_pr_post_beholder_kladdens_afrundede_timer() {
+        // Posten er 65 min; web's kladde har den afrundet til 75 min (1,25 t).
+        let entries = vec![entry("e1", 22, Some("p1"), "Produktsider", 65)];
+        let stored = StoredLine { minutes: 75, rate: 100_000, hours: rust_decimal::Decimal::new(125, 2), amount: 125_000 };
+        let draft = vec![InvoiceLine {
+            description: "Webshop".into(),
+            minutes: 75,
+            rate: 100_000,
+            entry_ids: vec!["e1".into()],
+            stored: Some(stored.clone()),
+        }];
+        let projects = HashMap::from([("p1".to_string(), "Ny webshop".to_string())]);
+        let lines = per_entry_lines(&draft, &entries, &projects);
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].minutes, 75, "kladdens afrundede timer, ikke postens rå");
+        assert_eq!(lines[0].stored, Some(stored), "web's timer og beløb følger med");
+        assert_eq!(lines[0].amount(), 125_000);
     }
 
     #[test]
