@@ -10,6 +10,10 @@ Groups: `Breaking` (needs a `Migration` group in the same release), `Added`, `Ch
 
 ## [Unreleased]
 
+### Fixed
+
+- Invoices generated from time entries now bill the rounded hours, as the Time Rounding setting promises ("display, reports and invoicing"). The lines, the total and the hours in the invoice notes were priced from the raw hours, so with 15-minute rounding a 1 h 05 min entry was billed as 1.08 h while reports, `time.list` and the REST and MCP dry runs showed 1.25 h. Each entry is rounded by the project → client → user hierarchy, the way `time.list` does, in `invoices.generateFromTimeEntries` (web, desktop, `POST /api/v1/invoices/from-time-entries` and the MCP tool `invoice_from_time_entries`), in the Generate dialog's summary and in the "Invoice now" preview. In the desktop app, "One line per entry" keeps those rounded hours, and drafts made in local mode round by project and client. Drafts created before the upgrade keep their hours (#8).
+
 ## [0.39.1] - 2026-12-05
 
 ### Fixed
