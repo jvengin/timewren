@@ -30,6 +30,7 @@ import { canViewAllOrgTime } from "@/lib/permissions/server";
 import { copenhagenToday, entryDateFromStr } from "@/lib/time/copenhagen";
 import { endOfDayExclusive } from "@/lib/time/date-bounds";
 import { getAccessibleClientIds } from "@/lib/trpc/routers/clientAccess";
+import { ROUNDING_COLUMNS, roundEntryHours } from "@/lib/utils/rounding";
 import {
   evaluateInvoiceNudge,
   type InvoiceNudge,
@@ -191,7 +192,7 @@ export async function loadInvoicePreview(
         ? eq(clients.organizationId, scope.orgId)
         : eq(clients.userId, scope.userId),
     ),
-    columns: { id: true, name: true },
+    columns: { id: true, name: true, ...ROUNDING_COLUMNS },
   });
   if (!client) return null;
 
@@ -214,6 +215,9 @@ export async function loadInvoicePreview(
       billableRate: timeEntries.billableRate,
       projectId: timeEntries.projectId,
       projectName: projects.name,
+      projectRoundingEnabled: projects.roundingEnabled,
+      projectRoundingMinutes: projects.roundingMinutes,
+      projectRoundingMethod: projects.roundingMethod,
       date: timeEntries.date,
     })
     .from(timeEntries)
@@ -236,10 +240,38 @@ export async function loadInvoicePreview(
     )
     .orderBy(timeEntries.date);
 
+  // Timerne afrundes som fakturalinjerne (generateFromTimeEntries): projekt →
+  // kunde → den indloggede brugers indstilling. Alle rækker har denne kunde
+  // (RESOLVED_CLIENT_ID), så kundeniveauet er det samme for dem alle.
+  const userRounding = await db.query.users.findFirst({
+    where: eq(users.id, scope.userId),
+    columns: ROUNDING_COLUMNS,
+  });
+
   return {
     clientName: client.name,
     ...buildInvoicePreview(
-      rows.map((r) => ({ ...r, date: toDateStr(r.date) })),
+      rows.map(
+        ({
+          projectRoundingEnabled,
+          projectRoundingMinutes,
+          projectRoundingMethod,
+          ...r
+        }) => ({
+          ...r,
+          hours: roundEntryHours(
+            Number.parseFloat(r.hours ?? "0"),
+            userRounding,
+            client,
+            {
+              roundingEnabled: projectRoundingEnabled,
+              roundingMinutes: projectRoundingMinutes,
+              roundingMethod: projectRoundingMethod,
+            },
+          ),
+          date: toDateStr(r.date),
+        }),
+      ),
     ),
   };
 }

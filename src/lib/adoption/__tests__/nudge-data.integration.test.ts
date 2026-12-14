@@ -50,7 +50,10 @@ describe.skipIf(!TEST_DATABASE_URL)("nudge-data (integration)", () => {
     await admin.unsafe(`
       CREATE TABLE ${schema}."user" (
         id text PRIMARY KEY,
-        dismissed_banners text[] DEFAULT '{}'
+        dismissed_banners text[] DEFAULT '{}',
+        rounding_enabled boolean,
+        rounding_minutes integer,
+        rounding_method varchar(20)
       );
       CREATE TABLE ${schema}.clients (
         id uuid PRIMARY KEY,
@@ -59,11 +62,17 @@ describe.skipIf(!TEST_DATABASE_URL)("nudge-data (integration)", () => {
         organization_id text,
         default_billable boolean DEFAULT true NOT NULL,
         default_hourly_rate numeric(10,2),
+        rounding_enabled boolean,
+        rounding_minutes integer,
+        rounding_method varchar(20),
         is_archived boolean DEFAULT false
       );
       CREATE TABLE ${schema}.projects (
         id uuid PRIMARY KEY,
         name varchar(255) NOT NULL,
+        rounding_enabled boolean,
+        rounding_minutes integer,
+        rounding_method varchar(20),
         client_id uuid
       );
       CREATE TABLE ${schema}.time_entries (
@@ -232,6 +241,44 @@ describe.skipIf(!TEST_DATABASE_URL)("nudge-data (integration)", () => {
     expect(preview?.groups.map((g) => [g.label, g.hours])).toEqual([
       ["Hjemmeside", 6],
       ["Direkte tid", 6],
+    ]);
+  });
+
+  it("forhåndsvisning: timerne afrundes som fakturalinjerne", async () => {
+    // Brugeren runder op til 15 min, projektet har slået afrunding fra.
+    await admin.unsafe(`
+      UPDATE ${schema}."user" SET rounding_enabled = true, rounding_minutes = 15,
+        rounding_method = 'up' WHERE id = '${USER}';
+      UPDATE ${schema}.time_entries SET hours = 4.1 WHERE client_id = '${C_BIG}'
+        AND date = '2026-08-01';
+      UPDATE ${schema}.time_entries SET hours = 6.1 WHERE project_id = '${P_WEB}';
+      UPDATE ${schema}.projects SET rounding_enabled = false WHERE id = '${P_WEB}';
+    `);
+    const preview = await loadInvoicePreview(db, scope, {
+      clientId: C_BIG,
+      period: "all",
+    });
+    // 4,10 → 4,25 (brugerens afrunding); 6,10 uændret (projektet); 2 uændret
+    expect(preview?.groups.map((g) => [g.label, g.hours])).toEqual([
+      ["Hjemmeside", 6.1],
+      ["Direkte tid", 6.25],
+    ]);
+    expect(preview?.totalHours).toBe(12.35);
+    // 4,25 × 800 + 6,1 × 800 (posten uden sats tæller 0)
+    expect(preview?.totalAmount).toBe(8280);
+
+    // Kundens afrunding (30 min op) går forud for brugerens.
+    await admin.unsafe(`
+      UPDATE ${schema}.clients SET rounding_enabled = true, rounding_minutes = 30,
+        rounding_method = 'up' WHERE id = '${C_BIG}';
+    `);
+    const byClient = await loadInvoicePreview(db, scope, {
+      clientId: C_BIG,
+      period: "all",
+    });
+    expect(byClient?.groups.map((g) => [g.label, g.hours])).toEqual([
+      ["Hjemmeside", 6.1],
+      ["Direkte tid", 6.5],
     ]);
   });
 

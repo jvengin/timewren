@@ -6,7 +6,7 @@ export interface RoundingConfig {
   method: RoundingMethod;
 }
 
-interface RoundingFields {
+export interface RoundingFields {
   roundingEnabled: boolean | null;
   roundingMinutes: number | null;
   roundingMethod: string | null;
@@ -74,4 +74,43 @@ export function roundHours(
     default:
       return hours;
   }
+}
+
+/** The columns rounding reads, for a Drizzle `columns` selection. */
+export const ROUNDING_COLUMNS = {
+  roundingEnabled: true,
+  roundingMinutes: true,
+  roundingMethod: true,
+} as const;
+
+type MaybeRounding = Partial<RoundingFields> | null | undefined;
+
+function roundingFields(row: MaybeRounding): RoundingFields {
+  return {
+    roundingEnabled: row?.roundingEnabled ?? null,
+    roundingMinutes: row?.roundingMinutes ?? null,
+    roundingMethod: row?.roundingMethod ?? null,
+  };
+}
+
+/**
+ * Billable hours of one time entry: `hours` rounded by the project → client →
+ * user hierarchy, the way `time.list` computes `roundedHours`. Pass the
+ * entry's own client, or its project's client when it has none. Invoices,
+ * their previews and the REST/MCP dry runs all bill this figure.
+ */
+export function roundEntryHours(
+  hours: number,
+  user: MaybeRounding,
+  client: MaybeRounding,
+  project: MaybeRounding,
+): number {
+  return roundHours(
+    hours,
+    resolveRoundingConfig(
+      roundingFields(user),
+      roundingFields(client),
+      roundingFields(project),
+    ),
+  );
 }
