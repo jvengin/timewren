@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { resolveRoundingConfig, roundHours } from "../rounding";
+import {
+  resolveRoundingConfig,
+  roundEntryHours,
+  roundHours,
+} from "../rounding";
 
 describe("roundHours", () => {
   it("rounds up to nearest 15 minutes", () => {
@@ -105,5 +109,38 @@ describe("resolveRoundingConfig", () => {
       nullConfig,
     );
     expect(result).toEqual({ enabled: false, minutes: 15, method: "up" });
+  });
+});
+
+describe("roundEntryHours", () => {
+  const quarterUp = {
+    roundingEnabled: true,
+    roundingMinutes: 15,
+    roundingMethod: "up",
+  };
+
+  it("rounds with the user's setting when client and project have none", () => {
+    // 1 t 05 min → 1,25 t
+    expect(roundEntryHours(65 / 60, quarterUp, null, null)).toBe(1.25);
+  });
+
+  it("treats missing rows and undefined fields as no setting", () => {
+    expect(roundEntryHours(1.1, undefined, undefined, undefined)).toBe(1.1);
+    expect(roundEntryHours(1.1, {}, { roundingEnabled: null }, null)).toBe(1.1);
+  });
+
+  it("lets the project switch rounding off", () => {
+    expect(
+      roundEntryHours(1.1, quarterUp, null, { roundingEnabled: false }),
+    ).toBe(1.1);
+  });
+
+  it("lets the client override the user", () => {
+    const client = {
+      roundingEnabled: true,
+      roundingMinutes: 30,
+      roundingMethod: "up",
+    };
+    expect(roundEntryHours(1.1, quarterUp, client, null)).toBe(1.5);
   });
 });

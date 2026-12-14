@@ -686,6 +686,97 @@ describe("invoices.generateFromTimeEntries — beløbet", () => {
   });
 });
 
+describe("invoices.generateFromTimeEntries — afrunding", () => {
+  // Brugerens afrunding: 15 minutter op (som time.list og rapporter).
+  const roundingUser = {
+    findFirst: async () => ({
+      ...AUTH_ROWS.users,
+      roundingEnabled: true,
+      roundingMinutes: 15,
+      roundingMethod: "up",
+    }),
+  };
+
+  it("fakturerer de afrundede timer, ikke de rå", async () => {
+    const { db, inserts } = generateDb([
+      // 1,10 t → 1,25 t
+      entryRow({ hours: "1.10", billableRate: "1000.00" }),
+      // Allerede på et kvarter: uændret
+      entryRow({
+        id: ENTRY_2,
+        hours: "0.50",
+        billableRate: "1000.00",
+        date: new Date("2026-10-02T00:00:00Z"),
+      }),
+    ]);
+    Object.assign(db.query, { users: roundingUser });
+
+    const result = await generate(db, [ENTRY_1, ENTRY_2]);
+
+    expect(result.lines.map((l) => l.quantity)).toEqual(["1.25", "0.50"]);
+    expect(result.lines.map((l) => l.amount)).toEqual(["1250.00", "500.00"]);
+    expect(result.totalAmount).toBe(1750);
+    expect(result.invoice.amount).toBe("1750.00");
+    // Specifikationen i noterne bruger de samme timer.
+    const notes = (inserts[0].values as { notes: string }).notes;
+    expect(notes).toMatch(/1[,.]25/);
+    expect(notes).not.toMatch(/1[,.]1\b/);
+  });
+
+  it("lader projektets 'ingen afrunding' vinde over brugerens", async () => {
+    const { db } = generateDb([
+      entryRow({
+        hours: "1.10",
+        billableRate: "1000.00",
+        project: {
+          name: "Projekt",
+          clientId: CLIENT_ID,
+          roundingEnabled: false,
+          roundingMinutes: null,
+          roundingMethod: null,
+        },
+      }),
+    ]);
+    Object.assign(db.query, { users: roundingUser });
+
+    const result = await generate(db, [ENTRY_1]);
+
+    expect(result.lines.map((l) => l.quantity)).toEqual(["1.10"]);
+    expect(result.totalAmount).toBe(1100);
+  });
+
+  it("bruger postens egen kundes afrunding før brugerens", async () => {
+    const { db } = generateDb([
+      entryRow({
+        hours: "1.10",
+        billableRate: "1000.00",
+        client: {
+          id: CLIENT_ID,
+          roundingEnabled: true,
+          roundingMinutes: 30,
+          roundingMethod: "up",
+        },
+      }),
+    ]);
+    Object.assign(db.query, { users: roundingUser });
+
+    const result = await generate(db, [ENTRY_1]);
+
+    expect(result.lines.map((l) => l.quantity)).toEqual(["1.50"]);
+  });
+
+  it("fakturerer rå timer, når ingen afrunding er sat", async () => {
+    const { db } = generateDb([
+      entryRow({ hours: "1.10", billableRate: "1000.00" }),
+    ]);
+
+    const result = await generate(db, [ENTRY_1]);
+
+    expect(result.lines.map((l) => l.quantity)).toEqual(["1.10"]);
+    expect(result.totalAmount).toBe(1100);
+  });
+});
+
 describe("invoices.generateFromTimeEntries — første faktura", () => {
   /** Ingen fakturaer endnu; `profile` er virksomhedsprofilen eller undefined. */
   function firstInvoiceDb(profile: { id: string } | undefined) {

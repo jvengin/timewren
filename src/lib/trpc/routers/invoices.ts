@@ -57,6 +57,7 @@ import { formatDanishDate } from "@/lib/recurring-invoices/schedule";
 import { trackEvent } from "@/lib/telemetry/track";
 import { copenhagenToday, entryDateFromStr } from "@/lib/time/copenhagen";
 import { rateLimiter, userRateLimitKey } from "@/lib/utils/rate-limiter";
+import { ROUNDING_COLUMNS, roundEntryHours } from "@/lib/utils/rounding";
 import { emitWebhookEvent } from "@/lib/webhooks/events";
 import { appCodeError } from "../app-code";
 import { badRequest, conflict, Errors } from "../errors";
@@ -1103,13 +1104,27 @@ export const invoicesRouter = router({
         },
         with: {
           project: {
-            columns: { id: true, name: true, clientId: true },
+            columns: {
+              id: true,
+              name: true,
+              clientId: true,
+              ...ROUNDING_COLUMNS,
+            },
             with: {
-              client: { columns: { id: true, name: true } },
+              client: {
+                columns: { id: true, name: true, ...ROUNDING_COLUMNS },
+              },
             },
           },
-          client: { columns: { id: true, name: true } },
+          client: { columns: { id: true, name: true, ...ROUNDING_COLUMNS } },
         },
+      });
+
+      // Afrunding (projekt → kunde → bruger) med den indloggede brugers
+      // egen indstilling som nederste niveau, som time.list.
+      const userRounding = await ctx.db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: ROUNDING_COLUMNS,
       });
 
       // Group by client
@@ -1146,7 +1161,13 @@ export const invoicesRouter = router({
         }
         summary.entries.push(entry);
 
-        const hours = parseFloat(entry.hours || "0");
+        // Afrundet som fakturalinjerne (generateFromTimeEntries).
+        const hours = roundEntryHours(
+          parseFloat(entry.hours || "0"),
+          userRounding,
+          entry.client ?? entry.project?.client,
+          entry.project,
+        );
         const rate = entry.billableRate ? parseFloat(entry.billableRate) : 0;
         const amount = hours * rate;
 
@@ -1280,6 +1301,7 @@ export const invoicesRouter = router({
           project: {
             with: { client: true },
           },
+          client: true,
         },
       });
 
@@ -1300,11 +1322,27 @@ export const invoicesRouter = router({
           input.timeEntryIds.indexOf(a.id) - input.timeEntryIds.indexOf(b.id),
       );
 
+      // Afrunding (projekt → kunde → bruger) med den indloggede brugers
+      // egen indstilling som nederste niveau, som time.list.
+      const userRounding = await ctx.db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: ROUNDING_COLUMNS,
+      });
+      const billedHours = (entry: (typeof entries)[number]) =>
+        roundEntryHours(
+          parseFloat(entry.hours || "0"),
+          userRounding,
+          entry.client ?? entry.project?.client,
+          entry.project,
+        );
+
       // Én fakturalinje pr. post (som tilbagevendende fakturaer): så holder
       // invarianten "faktureret ⟺ har en linje", linje-editoren starter med
-      // posterne, og beløbet er summen af de afrundede linjer.
+      // posterne, og beløbet er summen af de afrundede linjer. Timerne er
+      // afrundede som i rapporter og time.list ("Afrunding påvirker visning,
+      // rapporter og fakturering").
       const invoiceLineRows = entries.map((entry, i) => {
-        const hours = parseFloat(entry.hours || "0");
+        const hours = billedHours(entry);
         const rate = entry.billableRate ? parseFloat(entry.billableRate) : 0;
         const dateStr = entry.date.toISOString().slice(0, 10);
         const projectPrefix = entry.project?.name
@@ -1332,7 +1370,7 @@ export const invoicesRouter = router({
       }> = [];
 
       for (const entry of entries) {
-        const hours = parseFloat(entry.hours || "0");
+        const hours = billedHours(entry);
         const rate = entry.billableRate ? parseFloat(entry.billableRate) : 0;
         const amount = hours * rate;
 
